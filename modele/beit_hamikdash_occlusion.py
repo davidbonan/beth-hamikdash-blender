@@ -32,6 +32,8 @@ MALGRE_AIRE = {"yessod", "keranot", "revouva", "kippa_beit_hamoked", "shaarei_be
                "lishkat_lechem_hapanim", "lishkat_hachotamot", "lishkat_beit_hamoked", "rovadim_beit_hamoked",
                "rashei_pispasin", "tavla_hamaftechot", "kesatot_beit_hamoked", "ritzpa_meshuna"}
 TAILLE = (128, 2048)
+# Les douze bœufs du Yam font 140 000 faces lisses : la règle des faces le porterait au plafond, quand 512 ne se distingue pas de 2048.
+TAILLE_DE = {"yam": 512}
 ECHANTILLONS = 256
 PORTEE = 8.0
 # La sonde de visite/sonde.js écarte déjà le ciel du Heikhal : une portée longue y éteindrait la Menora.
@@ -43,7 +45,7 @@ EXCLUS = {"kodesh_hakodashim", "sculptures_murs"}
 
 # Le soleil de visite/visite.js et le ciel vu de visite/ciel.js, en repère Blender : (x, y, z) three = (x, z, -y).
 SOLEIL = Vector((150.0, -55.0, 160.0)).normalized()
-SOLEIL_COULEUR = 0xFFE6C8
+SOLEIL_COULEUR = 0xFFEAD6
 SOLEIL_FORCE = 4.9
 DIAMETRE_SOLEIL = 0.0093
 CIEL = {"haut": 0x2F5FA6, "bas": 0xA8C6E6, "sol": 0xA89C86, "horizon": 6.0}
@@ -91,9 +93,12 @@ def taille_de(surface, faces, texel):
 def retenus(fusionnes):
     for ident, obj in sorted(fusionnes.items()):
         surface = aire(obj)
-        taille = taille_de(surface, obj["faces_sans_chanfrein"], TEXEL_DE.get(ident, TEXEL))
         if ident in EXCLUS or (surface < AIRE_MIN and ident not in MALGRE_AIRE):
             continue
+        if ident in TAILLE_DE:
+            yield ident, obj, TAILLE_DE[ident]
+            continue
+        taille = taille_de(surface, obj["faces_sans_chanfrein"], TEXEL_DE.get(ident, TEXEL))
         # Compté sans chanfrein : il multiplie les faces sans rendre l'objet plus fin.
         if taille * taille / obj["faces_sans_chanfrein"] < TEXELS_PAR_FACE_MIN:
             print(f"  écarté    {ident:26s} {obj['faces_sans_chanfrein']} faces pour {taille} px", flush=True)

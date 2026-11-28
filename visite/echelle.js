@@ -13,13 +13,14 @@ const PAUSE_S = 15;
 const PAUSE_MAX_S = 120;
 // Au dernier palier, la médiane restée sous la moitié de la cadence visée ce nombre d'images de suite : la machine ne tient pas ce profil.
 const IMAGES_A_BOUT = 600;
-// Au premier palier, la médiane restée vive ce nombre d'images de suite, une minute : la machine tiendrait mieux.
+// À `aise` ou plus fin, la médiane ramenée à `aise` restée vive ce nombre d'images de suite, une minute : la machine tiendrait mieux.
 const IMAGES_A_L_AISE = 3600;
 
-// `paliers` du plus fin au plus grossier ; on part de `depart`, en visant `cadence` images par seconde. `quandABout` : le dernier palier ne suffit pas ; `quandALAise` : le premier est tenu sans peine.
-export function regulerEchelle({ paliers, depart, cadence }, { quandABout, quandALAise }) {
+// `paliers` du plus fin au plus grossier ; on part de `depart`, en visant `cadence` images par seconde. `quandABout` : le dernier palier ne suffit pas ; `quandALAise` : `aise` est tenu sans peine.
+export function regulerEchelle({ paliers, depart, aise, cadence }, { quandABout, quandALAise }) {
   const lentMs = LENT_MS[cadence], intenableMs = LENT_MS[cadence / 2], imageMs = 1000 / cadence;
   let palier = paliers.indexOf(depart), images = 0, attente = IMAGES_ENTRE_CHANGEMENTS;
+  const palierAise = paliers.indexOf(aise);
   let montee = -Infinity, remontee = 0, pause = PAUSE_S, intenables = 0, vives = 0;
   const durees = new Float32Array(IMAGES_ENTRE_CHANGEMENTS);
   const mediane = () => {
@@ -46,7 +47,7 @@ export function regulerEchelle({ paliers, depart, cadence }, { quandABout, quand
       } else {
         intenables = typique > intenableMs ? intenables + 1 : 0;
         if (intenables === IMAGES_A_BOUT) quandABout();
-        vives = palier === 0 && typique < VIF_MS ? vives + 1 : 0;
+        vives = palier <= palierAise && typique * (aise / paliers[palier]) ** 2 < VIF_MS ? vives + 1 : 0;
         if (vives === IMAGES_A_L_AISE) quandALAise();
         return null;
       }

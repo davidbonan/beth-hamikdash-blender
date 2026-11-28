@@ -36,7 +36,8 @@ const MINERAUX = new Set([PIERRE, MARBRE, MARBRE_HERODE, TAMBOUR, MONOLITHE, MAI
 // Celles dont le fil suit chaque pièce, que l'export oriente.
 const BOISEES = new Set([BOIS, LAMBRIS, BUCHE]);
 // Celles dont les joints se calent sur les arêtes de chaque face, aux profils `assises`.
-const CALEES = new Set([PIERRE, MURAILLE]);
+// Le marbre d'Hérode aussi : en coordonnée monde, un lit tombait à y = 0 et cernait le pied du Beit d'un trait noir.
+const CALEES = new Set([PIERRE, MURAILLE, MARBRE_HERODE]);
 // Celles qui gardent leur appareil au profil sobre : les murs, les sols, l'or, et l'étoffe pour les keruvim de la Parokhet.
 const ESSENTIELLES = new Set([PIERRE, DALLE, METAL, ETOFFE]);
 // Le dôme éclairant est beige et désaturé : à 1, l'or au soleil n'en reflétait qu'un gris-vert.
@@ -177,8 +178,10 @@ const CARREAU = {
 };
 
 // Aux profils `fines`, la pierre de taille et le dallage prennent un calcaire scié à ses vacuoles, deux fois plus fin, et appuyé.
+// Au-delà de sa photo, couleur 1,6 et relief ×1,5 : à distance de marche, le mipmap en moyennait les vacuoles et la cour se lisait en aplat.
+// Le parement s'en tient à sa photo : à 1,6, à l'ombre, ses vacuoles le criblaient de points noirs. Son relief les porte au soleil.
 const NAPPE_FINE_DE = { 1: "meleke", 10: "meleke", 14: "meleke", 26: "meleke", 13: "dallage" };
-const CARREAU_FIN = { meleke: [2.0, 1.0, 0.7, 0.9, 0.8], dallage: [2.2, 1.0, 0.6, 0.6, 0.6] };
+const CARREAU_FIN = { meleke: [2.0, 1.0, 0.7, 1.35, 0.8], dallage: [2.2, 1.6, 0.6, 0.9, 0.6] };
 
 const FAMILLES = {
   Pierre_claire: PIERRE, Pierre_muraille: MURAILLE, Sol: DALLE,
@@ -646,10 +649,10 @@ Bloc tailler(vec3 P, vec3 N, Appareil a){
 }
 
 // Les stylolithes du meleke : des coutures sombres, fines et dentées, qui courent dans le lit de la pierre et s'arrêtent à
-// son bord. Une pierre sur trois en porte, rarement deux — même table que les *_STYLOLITHE de pierre.py, en amot.
-const float PART_STYLOLITHEE = 0.35, DEUX_STYLOLITHES = 0.12, LARGEUR_STYLOLITHE = 0.02;
+// son bord. Une pierre sur sept en porte, presque jamais deux — même table que les *_STYLOLITHE de pierre.py, en amot.
+const float PART_STYLOLITHEE = 0.15, DEUX_STYLOLITHES = 0.03, LARGEUR_STYLOLITHE = 0.015;
 const vec2 ONDE_STYLOLITHE = vec2(0.8, 0.25), DENTS_STYLOLITHE = vec2(0.06, 0.04);   // pas, amplitude
-const vec3 OMBRE_STYLOLITHE = vec3(0.55, 0.51, 0.45);
+const vec3 OMBRE_STYLOLITHE = vec3(0.72, 0.69, 0.63);
 
 float stylolithe(vec3 P, Bloc b, Appareil a, float graine){
   float assise = b.taille.y / AMA;
@@ -1435,7 +1438,8 @@ void matiere(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, ou
 #endif
   vec3 rapport = c.rgb / uMoyenne;
   rapport = mix(vec3(dot(rapport, vec3(0.2126, 0.7152, 0.0722))), rapport, uChroma);
-  teinte *= mix(vec3(1.0), rapport, uCarreau.y);
+  // Poussé au-delà de 1, l'écart rendrait une vacuole négative.
+  teinte *= max(mix(vec3(1.0), rapport, uCarreau.y), vec3(0.15));
   rugo += (c.a - uRugoMoy) * uCarreau.w;
 #endif
 #endif

@@ -66,10 +66,18 @@ class Collees:
         return self.faces[k][1].length > 0 and all(any(self.couvrantes(point, k)) for point in self.temoins(k))
 
     # Recouverte en partie seulement, elle reste ; la plus petite des deux recule derrière l'autre.
+    # Pas le dessous posé sur le dallage : il ne se voit pas, et reculé il soulevait d'un centimètre le pied de tous ses murs.
     def a_reculer(self, k):
         return self.faces[k][1].length > 0 and not self.mince(k) and any(
             devant <= TOLERANCE and self.cles[g] > self.cles[k]
-            for point in self.temoins(k) for g, devant in self.couvrantes(point, k))
+            for point in self.temoins(k) for g, devant in self.couvrantes(point, k)) and not self.posee(k)
+
+    def posee(self, k):
+        """Vrai si chaque témoin de la face touche, dos à dos, une face d'un autre volume."""
+        normale = self.faces[k][1]
+        return all(any(normale.dot(self.faces[self.face_de[t]][1]) < -PARALLELE and self.coins[k].isdisjoint(self.coins[self.face_de[t]])
+                       for _, _, t, _ in self.arbre.find_nearest_range(point, TOLERANCE))
+                   for point in self.temoins(k))
 
     def mince(self, k):
         triangle, normale = self.faces[k][0][0], self.faces[k][1]

@@ -1,6 +1,10 @@
 // Le décor se rend par tuiles, chacune au niveau le plus léger dont l'écart tient sous celui du profil, un pixel ou deux : un téléphone ne peut pas trier dix millions de triangles par image.
 import * as THREE from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { PROFIL } from "./qualite.js";
+
+// `?archiver` : tout se recalcule, et chaque résultat se garde pour niveaux.mjs.
+const ARCHIVER = new URLSearchParams(location.search).has("archiver");
 
 // Sous un pixel et demi de rayon, une silhouette lointaine ne se lit plus : elle ne vaut pas son appel de dessin.
 const RAYON_VISIBLE = 1.5;
@@ -57,6 +61,38 @@ function present(maillage) {
   return true;
 }
 
+// Ce que l'ouvrier lit d'un maillage, résumé : l'index trié par l'arbre de collision et quelques sommets. Un maillage retouché change de clé et se recalcule.
+const SONDES_DE_CLE = 64;
+export function cleDe(maillage) {
+  const { attributes: { position }, index } = maillage.geometry;
+  const pas = Math.max(1, Math.floor(index.count / SONDES_DE_CLE));
+  let somme = 0;
+  for (let i = 0; i < index.count; i += pas) {
+    const s = index.array[i];
+    somme = (Math.imul(somme, 31) + s + Math.round(position.getX(s) * 1000) * 7 + Math.round(position.getY(s) * 1000) * 13 + Math.round(position.getZ(s) * 1000)) | 0;
+  }
+  return [maillage.name, position.count, index.count, somme >>> 0, Math.round(maillage.matrixWorld.getMaxScaleOnAxis() * 1e6)].join(":");
+}
+
+// Les niveaux que `.claude/skills/publier/niveaux.mjs` a calculés au build : sur un iPhone, les calculer à l'ouverture prenait plus de trois minutes.
+async function niveauxPrecalcules() {
+  const calcules = new Map();
+  if (ARCHIVER) return calcules;
+  const reponse = await fetch("./niveaux.bin").catch(() => null);
+  if (!reponse?.ok) return calcules;
+  const octets = new Uint8Array(await new Response(reponse.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const longueur = new DataView(octets.buffer).getUint32(0, true);
+  const { maillages } = JSON.parse(new TextDecoder().decode(octets.subarray(4, 4 + longueur)));
+  const debut = (4 + longueur + 3) & ~3;
+  await MeshoptDecoder.ready;
+  for (const { cle, taille, nombre, octets: [depuis, combien], tuiles } of maillages) {
+    const allege = new Uint8Array(nombre * taille);
+    MeshoptDecoder.decodeGltfBuffer(allege, nombre, taille, octets.subarray(debut + depuis, debut + depuis + combien), "TRIANGLES");
+    calcules.set(cle, { allege: taille === 2 ? new Uint16Array(allege.buffer) : new Uint32Array(allege.buffer), tuiles });
+  }
+  return calcules;
+}
+
 export function niveauxDeDetail(scene, camera) {
   const groupe = new THREE.Group();
   // Les tuiles ne bougent pas : leur matrice est posée une fois, et three ne la recalcule plus à chaque image.
@@ -68,6 +104,9 @@ export function niveauxDeDetail(scene, camera) {
   const mobiles = new WeakSet();
   let ouvriers = null;
   let attente = null;
+  const precalcules = niveauxPrecalcules();
+  let confiesEnLecture = 0;
+  const archive = ARCHIVER ? [] : null;
 
   // La tuile lit sur son maillage ce que la visite y règle : sa matière, et ses ombres la nuit.
   function tuileDe(maillage, geometrie) {
@@ -111,7 +150,7 @@ export function niveauxDeDetail(scene, camera) {
   }
 
   // Le tas WebAssembly d'un ouvrier ne rend jamais ce qu'il a pris : ouvriers gardés, la page pesait 400 Mo de plus dans Safari d'iPhone.
-  const enCalcul = () => file.length + (ouvriers?.filter((o) => o.maillage).length ?? 0);
+  const enCalcul = () => confiesEnLecture + file.length + (ouvriers?.filter((o) => o.maillage).length ?? 0);
 
   function rendreCompte() {
     if (!attente) return;
@@ -155,6 +194,7 @@ export function niveauxDeDetail(scene, camera) {
   function demarrer() {
     const ouvrier = { calcul: new Worker(new URL("./simplification.js", import.meta.url), { type: "module" }), maillage: null };
     ouvrier.calcul.onmessage = ({ data }) => {
+      archive?.push({ cle: cleDe(ouvrier.maillage), ...data });
       installer(ouvrier.maillage, data);
       ouvrier.maillage = null;
       envoyer();
@@ -164,8 +204,17 @@ export function niveauxDeDetail(scene, camera) {
   }
 
   // Les plus lourds d'abord : ce sont eux qui font ramer.
-  function confier(maillages) {
-    file.push(...maillages.filter((m) => m.visible && m.geometry.index));
+  async function confier(maillages) {
+    const retenus = maillages.filter((m) => m.visible && m.geometry.index);
+    confiesEnLecture += retenus.length;
+    const calcules = await precalcules;
+    confiesEnLecture -= retenus.length;
+    const aCalculer = retenus.filter((m) => {
+      const calcule = calcules.get(cleDe(m));
+      if (calcule) installer(m, calcule);
+      return !calcule;
+    });
+    file.push(...aCalculer);
     file.sort((a, b) => b.geometry.index.count - a.geometry.index.count);
     envoyer();
   }
@@ -184,6 +233,7 @@ export function niveauxDeDetail(scene, camera) {
   let voilees = [];
   return {
     confier,
+    archive: () => archive,
     // Tenue quand plus rien de ce qui a été confié n'est en calcul : jusque-là le décor se trace entier.
     acheve(avancer) {
       return new Promise((finir) => {

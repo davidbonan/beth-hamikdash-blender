@@ -38,20 +38,39 @@ const LISSAGE_REGARD = 0.045;
 const HAUT_DU_MONDE = 400;   // m : au-dessus du plus haut toit
 const BAS_DU_MONDE = -200;   // m : sous le fond de la ville basse
 
+const SOLS_GARDES = 4;
+
 export function marcheur(camera, murs, vis) {
   const BAS = new THREE.Vector3(0, -1, 0);
   const versLeBas = new THREE.Raycaster();
   const versLAvant = new THREE.Raycaster();
+  versLAvant.firstHitOnly = true;
   const versLaVerticale = new THREE.Raycaster();
 
   const sonde = new THREE.Vector3();
   const normale = new THREE.Vector3(), glisse = new THREE.Vector3(), ecart = new THREE.Vector3();
 
+  // Immobile ou en vol stationnaire, le même rayon se tirait à chaque image : ses derniers sols se gardent, tant que les murs ne changent pas.
+  const solsTires = [];
+  let mursConnus = murs.length;
   function solSous(origine, portee) {
+    if (murs.length !== mursConnus) {
+      solsTires.length = 0;
+      mursConnus = murs.length;
+    }
+    const tire = solsTires.find((t) => t.portee === portee && t.origine.equals(origine));
+    if (tire) return tire.sol;
+    const sol = premierSol(origine, portee);
+    solsTires.unshift({ origine: origine.clone(), portee, sol });
+    solsTires.length = Math.min(solsTires.length, SOLS_GARDES);
+    return sol;
+  }
+
+  // Une face tournée vers le bas — le dessous d'un mur posé sur la dalle — n'est pas
+  // un sol : sans ce filtre on marche à l'intérieur des murs.
+  function premierSol(origine, portee) {
     versLeBas.set(origine, BAS);
     versLeBas.far = portee;
-    // Une face tournée vers le bas — le dessous d'un mur posé sur la dalle — n'est pas
-    // un sol : sans ce filtre on marche à l'intérieur des murs.
     for (const t of versLeBas.intersectObjects(murs, false)) {
       if (!t.face || t.face.normal.y > 0.25) return t.point.y;
     }

@@ -24,7 +24,7 @@ const coeurs = navigator.hardwareConcurrency || 8;
 // Seul Chrome d'Android dit sa mémoire : un iPhone faible ne se reconnaît qu'à l'usage, par `seReplier`, et le téléphone pris pour faible se dément par `seRelever`.
 const faible = tactile && navigator.deviceMemory <= 4;
 // Changer `REGLES_EN_VIGUEUR` fait oublier les profils retenus sous les règles d'avant.
-const REGLES = "visite-profil-regles", REGLES_EN_VIGUEUR = "3";
+const REGLES = "visite-profil-regles", REGLES_EN_VIGUEUR = "5";
 const RETENU = "visite-profil-tenu-a-30-images", REPLIS = "visite-profil-replis-a-30-images", CHOISI = "visite-profil-choisi", INACHEVE = "visite-chargement-inacheve";
 // Du plus riche au plus pauvre.
 export const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
@@ -32,8 +32,8 @@ export const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
 const REPLIABLES = NIVEAUX.slice(NIVEAUX.indexOf("basse"));
 // Une remontée qui a échoué ce nombre de fois ne se retente plus : le profil battrait d'une visite à l'autre.
 const REPLIS_MAX = 2;
-// Mesuré sur le programme du banc, contexte froid : 10 à 20 ms sur un iPhone et le simulateur, 60 à 4 800 sur l'iPad qui tombe.
-const LIAISON_LENTE_MS = 40;
+// Mesuré sur le programme du banc, contexte froid : 10 à 46 ms sur un iPhone et le simulateur, 60 à 4 800 sur l'iPad qui tombe.
+const LIAISON_LENTE_MS = 50;
 // Une machine vive dépasse le délai un chargement sur dix, quand le processus graphique défait encore la page d'avant : seule la lenteur répétée est la sienne.
 const LIAISONS_JUGEES = 3;
 const VERSION = new URL(import.meta.url).search;
@@ -107,7 +107,8 @@ const LOURD = { etalonnage: { exposition: 0.85, releve: 0.6 }, dprMax: 2, defini
 
 // Un téléphone part à `echelleDepart`, monte tant que le palier du dessus tiendrait ses 30 images et ne descend que sous elles : chaque iPhone trouve la sienne.
 // `preProfondeur` : à 390 × 844 elle coûte plus de géométrie qu'elle n'épargne de pixels (50 → 39 ms mesurés sans elle).
-const LEGER = { dprMax: 1.5, definitionMax: 1, echelles: [1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
+// `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
+const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: 1024, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
@@ -116,7 +117,7 @@ const LEGER = { dprMax: 1.5, definitionMax: 1, echelles: [1.5, 1.25, 1, 0.85, 0.
 
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.
 // Pays simplifié, nappes en 512, parokhet en 1024 : c'est le pic du chargement qu'iOS juge, et ce qui l'abaisse en perdant le moins.
-const TRES_LEGER = { ...LEGER, dprMax: 1, echelles: [1, 0.85, 0.7, 0.55], echelleDepart: 0.7, paysage: "./pays_leger.glb",
+const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 0.55], echelleDepart: 0.7, paysage: "./pays_leger.glb",
   textures: { decor: 512, figurants: 256, nappes: 512, parokhet: 1024, nuages: 512 }, ecartDetail: 2,
   occlusion: null, halo: null, rayons: null,
   fumee: { pas: 8, octaves: 1 }, feuDeLAutel: null };
@@ -126,7 +127,7 @@ const TRES_LEGER = { ...LEGER, dprMax: 1, echelles: [1, 0.85, 0.7, 0.55], echell
 // `antiCrenelage` nul : la cible de la scène n'est plus multi-échantillonnée, le FXAA de la chaîne reste seul sur les arêtes.
 // `sondes` fausses : chaque matière qui reflète sa salle ou sa cour est un programme de plus, 42 gros au lieu de 22.
 // `porteeDetail` : du parvis, le Kotel et ses abords, derrière les murs, faisaient encore un quart des triangles tracés.
-const SOBRE = { ...TRES_LEGER, antiCrenelage: 0, habillageEssentiel: true, paysage: null, figurants: { presents: false, ombre: false },
+const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7, 0.55], antiCrenelage: 0, habillageEssentiel: true, paysage: null, figurants: { presents: false, ombre: false },
   textures: { decor: 512, figurants: 256, nappes: null, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
 
 const PROFILS = { haute: LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };
@@ -178,6 +179,8 @@ export const AUTOMATIQUE = !manuel;
 
 export const NIVEAU = force ? demande : manuel ? choisi : await niveauDeLaMachine();
 export const PROFIL = avecLaPoseDemandee(PROFILS[NIVEAU]);
+// Tenue ici sans peine, la définition dirait que le profil du dessus tiendrait son départ.
+export const ECHELLE_A_L_AISE = PROFILS[REPLIABLES[REPLIABLES.indexOf(NIVEAU) - 1]]?.echelleDepart ?? PROFIL.echelles[0];
 
 let chargementEnCours = !force;
 // Quittée, rechargée ou passée à l'arrière-plan en plein chargement, la page n'a pas été tuée : seule la page visible porte la marque.
@@ -210,12 +213,18 @@ let bascule = false;
 const rang = REPLIABLES.indexOf(NIVEAU);
 
 // Contexte perdu, rythme lent au dernier palier.
-export function seReplier() {
+function seReplier() {
   if (force || manuel || bascule) return;
   bascule = replierDepuis(NIVEAU);
 }
 
-// Le profil tenu sans peine à son premier palier repart au cran du dessus à la visite suivante.
+// Le profil moyen ne se quitte pas pour la lenteur : un iPhone y saccade un peu, mais au très léger il perdait sa définition et son occlusion.
+export function seReplierSurLaLenteur() {
+  if (NIVEAU === "basse") return;
+  seReplier();
+}
+
+// Le profil tenu sans peine à `ECHELLE_A_L_AISE` repart au cran du dessus à la visite suivante.
 export function seRelever() {
   if (force || manuel || bascule || rang < 1 || replis() >= REPLIS_MAX) return;
   bascule = true;

@@ -34,7 +34,7 @@
       "max": [
         -184.10174560546875,
         -7.679999828338623,
-        107.00491333007812
+        107.0050048828125
       ]
     },
     "aron": {
@@ -75,12 +75,12 @@
     },
     "beit_avtinas": {
       "min": [
-        -8.160004615783691,
+        -8.160003662109375,
         12.0,
         34.79999542236328
       ],
       "max": [
-        -3.3600010871887207,
+        -3.3600008487701416,
         17.760000228881836,
         40.56000518798828
       ]
@@ -232,13 +232,13 @@
     "contenu_aron": {
       "min": [
         -71.16188049316406,
-        2.9380884170532227,
+        2.935835838317871,
         -0.36000075936317444
       ],
       "max": [
-        -70.85092163085938,
+        -70.84888458251953,
         3.914707660675049,
-        0.5816210508346558
+        0.582217276096344
       ]
     },
     "couronne_helene": {
@@ -328,7 +328,7 @@
     "gefen_zahav": {
       "min": [
         -43.993038177490234,
-        2.8566393852233887,
+        2.8551018238067627,
         -2.8134443759918213
       ],
       "max": [
@@ -472,7 +472,7 @@
     "kevesh_hapara": {
       "min": [
         108.4800033569336,
-        -67.02252960205078,
+        -67.02412414550781,
         -2.4000000953674316
       ],
       "max": [
@@ -646,7 +646,7 @@
       "max": [
         -43.20000076293945,
         11.039999961853027,
-        32.407283782958984
+        32.410640716552734
       ]
     },
     "lishkat_hamelach": {
@@ -700,7 +700,7 @@
     "lishkat_hatlaim": {
       "min": [
         -14.399999618530273,
-        4.701991684896711e-09,
+        4.5135948312236e-09,
         -33.60000228881836
       ],
       "max": [
@@ -712,7 +712,7 @@
     "lishkat_lechem_hapanim": {
       "min": [
         -5.28000020980835,
-        7.177141103653639e-10,
+        6.518547923661799e-10,
         -31.920000076293945
       ],
       "max": [
@@ -838,7 +838,7 @@
       "max": [
         -22.124160766601562,
         0.0979200005531311,
-        12.276165008544922
+        12.277955055236816
       ]
     },
     "magrefa": {
@@ -988,7 +988,7 @@
     "mesiba": {
       "min": [
         -84.0,
-        2.8831846714019775,
+        2.880000114440918,
         -14.399999618530273
       ],
       "max": [
@@ -1108,7 +1108,7 @@
     "parokhet": {
       "min": [
         -67.2099380493164,
-        2.8773012161254883,
+        2.869569778442383,
         -4.803127765655518
       ],
       "max": [
@@ -1144,7 +1144,7 @@
     "place_kotel": {
       "min": [
         -317.0916442871094,
-        -26.548776626586914,
+        -26.551233291625977,
         63.171783447265625
       ],
       "max": [
@@ -1431,14 +1431,14 @@
     },
     "shofarot": {
       "min": [
-        66.23273468017578,
+        66.23040008544922,
         -4.800000190734863,
-        -11.263260841369629
+        -11.265600204467773
       ],
       "max": [
-        66.8232650756836,
+        66.82559967041016,
         -4.056000232696533,
-        12.847261428833008
+        12.849599838256836
       ]
     },
     "shulchan": {
@@ -2741,50 +2741,74 @@
     "_non_classe": {
       "carte": "lumiere/_non_classe.webp",
       "canal": 0,
-      "echelle": 2.25,
+      "echelle": 2.5,
       "secondes": 22
+    },
+    "aliyah": {
+      "carte": "lumiere/aliyah.webp",
+      "canal": 0,
+      "echelle": 1.25,
+      "secondes": 11
     },
     "arche_wilson": {
       "carte": "lumiere/arche_wilson.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 10
+      "secondes": 12
+    },
+    "azara": {
+      "carte": "lumiere/azara.webp",
+      "canal": 0,
+      "echelle": 2.5,
+      "secondes": 84
+    },
+    "batiment": {
+      "carte": "lumiere/batiment.webp",
+      "canal": 0,
+      "echelle": 2.5,
+      "secondes": 17
     },
     "beit_avtinas": {
       "carte": "lumiere/beit_avtinas.webp",
       "canal": 0,
-      "echelle": 2.25,
-      "secondes": 15
+      "echelle": 2.0,
+      "secondes": 9
     },
     "beit_din_haazara": {
       "carte": "lumiere/beit_din_haazara.webp",
       "canal": 0,
       "echelle": 1.0,
-      "secondes": 12
+      "secondes": 3
     },
     "beit_din_har_habayit": {
       "carte": "lumiere/beit_din_har_habayit.webp",
       "canal": 0,
       "echelle": 0.75,
-      "secondes": 6
+      "secondes": 3
     },
     "beit_even": {
       "carte": "lumiere/beit_even.webp",
       "canal": 1,
       "echelle": 1.75,
-      "secondes": 9
+      "secondes": 8
     },
     "beit_hahalifot": {
       "carte": "lumiere/beit_hahalifot.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 110
+      "secondes": 121
+    },
+    "beit_hamitbahayim": {
+      "carte": "lumiere/beit_hamitbahayim.webp",
+      "canal": 0,
+      "echelle": 3.25,
+      "secondes": 22
     },
     "beit_hamoked": {
       "carte": "lumiere/beit_hamoked.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 35
+      "secondes": 38
     },
     "beit_hanitzotz": {
       "carte": "lumiere/beit_hanitzotz.webp",
@@ -2795,8 +2819,8 @@
     "beit_hatevila": {
       "carte": "lumiere/beit_hatevila.webp",
       "canal": 0,
-      "echelle": 5.25,
-      "secondes": 11
+      "echelle": 5.0,
+      "secondes": 15
     },
     "beit_tevila_har_hamishcha": {
       "carte": "lumiere/beit_tevila_har_hamishcha.webp",
@@ -2808,13 +2832,13 @@
       "carte": "lumiere/candelabres_shoeva.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 7
+      "secondes": 8
     },
     "chalal": {
       "carte": "lumiere/chalal.webp",
       "canal": 0,
       "echelle": 0.25,
-      "secondes": 9
+      "secondes": 11
     },
     "doukhan": {
       "carte": "lumiere/doukhan.webp",
@@ -2822,65 +2846,77 @@
       "echelle": 1.25,
       "secondes": 3
     },
+    "douze_marches_oulam": {
+      "carte": "lumiere/douze_marches_oulam.webp",
+      "canal": 0,
+      "echelle": 3.5,
+      "secondes": 4
+    },
     "esplanade_herode": {
       "carte": "lumiere/esplanade_herode.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 135
+      "secondes": 155
     },
     "ezrat_israel": {
       "carte": "lumiere/ezrat_israel.webp",
       "canal": 0,
       "echelle": 1.0,
-      "secondes": 4
+      "secondes": 6
     },
     "ezrat_nashim": {
       "carte": "lumiere/ezrat_nashim.webp",
       "canal": 0,
-      "echelle": 2.5,
-      "secondes": 309
+      "echelle": 2.25,
+      "secondes": 335
     },
     "gefen_zahav": {
       "carte": "lumiere/gefen_zahav.webp",
       "canal": 0,
       "echelle": 3.0,
-      "secondes": 8
+      "secondes": 9
     },
     "gezuztra": {
       "carte": "lumiere/gezuztra.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 29
+      "secondes": 33
+    },
+    "heikhal": {
+      "carte": "lumiere/heikhal.webp",
+      "canal": 0,
+      "echelle": 2.0,
+      "secondes": 17
     },
     "heil": {
       "carte": "lumiere/heil.webp",
       "canal": 0,
-      "echelle": 2.25,
-      "secondes": 57
+      "echelle": 2.5,
+      "secondes": 60
     },
     "kaleh_orev": {
       "carte": "lumiere/kaleh_orev.webp",
       "canal": 0,
-      "echelle": 3.5,
-      "secondes": 5
+      "echelle": 3.25,
+      "secondes": 4
     },
     "keranot": {
       "carte": "lumiere/keranot.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 9
+      "secondes": 8
     },
     "kesatot_beit_hamoked": {
       "carte": "lumiere/kesatot_beit_hamoked.webp",
       "canal": 0,
-      "echelle": 3.5,
-      "secondes": 7
+      "echelle": 2.5,
+      "secondes": 4
     },
     "kevashim_ketanim": {
       "carte": "lumiere/kevashim_ketanim.webp",
       "canal": 0,
       "echelle": 3.5,
-      "secondes": 4
+      "secondes": 3
     },
     "kevesh": {
       "carte": "lumiere/kevesh.webp",
@@ -2892,61 +2928,61 @@
       "carte": "lumiere/kevesh_hapara.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 31
+      "secondes": 61
     },
     "kippa_beit_hamoked": {
       "carte": "lumiere/kippa_beit_hamoked.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 6
+      "secondes": 7
     },
     "kotel": {
       "carte": "lumiere/kotel.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 22
+      "secondes": 26
     },
     "lishkat_beit_hamoked": {
       "carte": "lumiere/lishkat_beit_hamoked.webp",
       "canal": 0,
       "echelle": 7.25,
-      "secondes": 6
+      "secondes": 8
     },
     "lishkat_beit_shemanya": {
       "carte": "lumiere/lishkat_beit_shemanya.webp",
       "canal": 1,
-      "echelle": 2.75,
-      "secondes": 23
+      "echelle": 2.5,
+      "secondes": 25
     },
     "lishkat_chashaim": {
       "carte": "lumiere/lishkat_chashaim.webp",
       "canal": 1,
-      "echelle": 2.0,
+      "echelle": 1.75,
       "secondes": 4
     },
     "lishkat_hachotamot": {
       "carte": "lumiere/lishkat_hachotamot.webp",
       "canal": 0,
-      "echelle": 1.5,
+      "echelle": 1.25,
       "secondes": 5
     },
     "lishkat_haetz": {
       "carte": "lumiere/lishkat_haetz.webp",
       "canal": 1,
-      "echelle": 2.5,
-      "secondes": 48
+      "echelle": 2.25,
+      "secondes": 56
     },
     "lishkat_haetzim": {
       "carte": "lumiere/lishkat_haetzim.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 20
+      "secondes": 23
     },
     "lishkat_hagazit": {
       "carte": "lumiere/lishkat_hagazit.webp",
       "canal": 1,
       "echelle": 2.0,
-      "secondes": 96
+      "secondes": 106
     },
     "lishkat_hagola": {
       "carte": "lumiere/lishkat_hagola.webp",
@@ -2958,181 +2994,187 @@
       "carte": "lumiere/lishkat_hakelim.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 6
+      "secondes": 4
     },
     "lishkat_hamedichin": {
       "carte": "lumiere/lishkat_hamedichin.webp",
       "canal": 1,
       "echelle": 1.75,
-      "secondes": 46
+      "secondes": 47
     },
     "lishkat_hamelach": {
       "carte": "lumiere/lishkat_hamelach.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 49
+      "secondes": 60
     },
     "lishkat_hametzoraim": {
       "carte": "lumiere/lishkat_hametzoraim.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 24
+      "secondes": 26
     },
     "lishkat_hanezirim": {
       "carte": "lumiere/lishkat_hanezirim.webp",
       "canal": 1,
       "echelle": 3.0,
-      "secondes": 26
+      "secondes": 29
     },
     "lishkat_haparva": {
       "carte": "lumiere/lishkat_haparva.webp",
       "canal": 1,
-      "echelle": 2.75,
-      "secondes": 37
+      "echelle": 2.5,
+      "secondes": 49
     },
     "lishkat_hatlaim": {
       "carte": "lumiere/lishkat_hatlaim.webp",
       "canal": 0,
       "echelle": 1.0,
-      "secondes": 6
+      "secondes": 7
     },
     "lishkat_lechem_hapanim": {
       "carte": "lumiere/lishkat_lechem_hapanim.webp",
       "canal": 0,
-      "echelle": 6.75,
-      "secondes": 5
+      "echelle": 4.5,
+      "secondes": 6
     },
     "lishkat_osei_chavitin": {
       "carte": "lumiere/lishkat_osei_chavitin.webp",
       "canal": 1,
-      "echelle": 3.75,
+      "echelle": 4.0,
       "secondes": 10
     },
     "lishkat_parhedrin": {
       "carte": "lumiere/lishkat_parhedrin.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 8
+      "secondes": 12
     },
     "lishkat_pinchas": {
       "carte": "lumiere/lishkat_pinchas.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 26
+      "secondes": 30
     },
     "lishkot_haleviim": {
       "carte": "lumiere/lishkot_haleviim.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 4
+      "secondes": 5
     },
     "maake": {
       "carte": "lumiere/maake.webp",
       "canal": 0,
-      "echelle": 3.75,
-      "secondes": 6
+      "echelle": 4.0,
+      "secondes": 7
     },
     "maarakhat_hapara": {
       "carte": "lumiere/maarakhat_hapara.webp",
       "canal": 0,
-      "echelle": 2.5,
-      "secondes": 3
+      "echelle": 2.25,
+      "secondes": 5
     },
     "maarakhot": {
       "carte": "lumiere/maarakhot.webp",
       "canal": 0,
-      "echelle": 10.5,
-      "secondes": 6
+      "echelle": 10.75,
+      "secondes": 8
     },
     "makom_hasereifa": {
       "carte": "lumiere/makom_hasereifa.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 21
+      "secondes": 24
     },
     "medurat_beit_hamoked": {
       "carte": "lumiere/medurat_beit_hamoked.webp",
       "canal": 0,
-      "echelle": 18.5,
-      "secondes": 6
+      "echelle": 17.5,
+      "secondes": 8
     },
     "mehilat_parva": {
       "carte": "lumiere/mehilat_parva.webp",
       "canal": 0,
-      "echelle": 1.5,
-      "secondes": 3
+      "echelle": 1.25,
+      "secondes": 4
     },
     "mehilot_haaron": {
       "carte": "lumiere/mehilot_haaron.webp",
       "canal": 0,
       "echelle": 0.25,
-      "secondes": 8
+      "secondes": 9
     },
     "mekhonot": {
       "carte": "lumiere/mekhonot.webp",
       "canal": 0,
       "echelle": 3.0,
-      "secondes": 34
+      "secondes": 42
     },
     "mesiba": {
       "carte": "lumiere/mesiba.webp",
       "canal": 0,
-      "echelle": 2.75,
-      "secondes": 14
+      "echelle": 2.5,
+      "secondes": 16
     },
     "mesiba_bira": {
       "carte": "lumiere/mesiba_bira.webp",
       "canal": 0,
-      "echelle": 1.0,
+      "echelle": 1.75,
       "secondes": 5
     },
     "mizbeach": {
       "carte": "lumiere/mizbeach.webp",
       "canal": 0,
       "echelle": 5.5,
-      "secondes": 76
+      "secondes": 92
     },
     "mur_har_habayit": {
       "carte": "lumiere/mur_har_habayit.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 272
+      "secondes": 316
     },
     "mur_herode": {
       "carte": "lumiere/mur_herode.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 90
+      "secondes": 101
     },
     "oulam": {
       "carte": "lumiere/oulam.webp",
       "canal": 0,
       "echelle": 3.75,
-      "secondes": 60
+      "secondes": 71
+    },
+    "parokhet": {
+      "carte": "lumiere/parokhet.webp",
+      "canal": 0,
+      "echelle": 1.5,
+      "secondes": 88
     },
     "petah_oulam": {
       "carte": "lumiere/petah_oulam.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 10
+      "secondes": 11
     },
     "place_kotel": {
       "carte": "lumiere/place_kotel.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 117
+      "secondes": 132
     },
     "pont_maghrebins": {
       "carte": "lumiere/pont_maghrebins.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 7
+      "secondes": 6
     },
     "porat_yosef": {
       "carte": "lumiere/porat_yosef.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 29
+      "secondes": 33
     },
     "porte_est_ezrat_nashim": {
       "carte": "lumiere/porte_est_ezrat_nashim.webp",
@@ -3143,7 +3185,7 @@
     "portes_azara": {
       "carte": "lumiere/portes_azara.webp",
       "canal": 1,
-      "echelle": 3.0,
+      "echelle": 2.75,
       "secondes": 10
     },
     "portes_heikhal": {
@@ -3156,37 +3198,37 @@
       "carte": "lumiere/portes_houlda.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 4
+      "secondes": 5
     },
     "portiques": {
       "carte": "lumiere/portiques.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 171
+      "secondes": 198
     },
     "quinze_marches": {
       "carte": "lumiere/quinze_marches.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 6
+      "secondes": 7
     },
     "rashei_pispasin": {
       "carte": "lumiere/rashei_pispasin.webp",
       "canal": 0,
       "echelle": 0.75,
-      "secondes": 4
+      "secondes": 5
     },
     "revouva": {
       "carte": "lumiere/revouva.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 5
+      "secondes": 6
     },
     "ritzpa_meshuna": {
       "carte": "lumiere/ritzpa_meshuna.webp",
       "canal": 0,
-      "echelle": 1.0,
-      "secondes": 5
+      "echelle": 1.25,
+      "secondes": 4
     },
     "rovadim_beit_hamoked": {
       "carte": "lumiere/rovadim_beit_hamoked.webp",
@@ -3210,19 +3252,19 @@
       "carte": "lumiere/shaar_kiponus.webp",
       "canal": 1,
       "echelle": 1.5,
-      "secondes": 6
+      "secondes": 5
     },
     "shaar_nikanor": {
       "carte": "lumiere/shaar_nikanor.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 13
+      "secondes": 14
     },
     "shaar_shushan": {
       "carte": "lumiere/shaar_shushan.webp",
       "canal": 1,
-      "echelle": 2.5,
-      "secondes": 5
+      "echelle": 2.75,
+      "secondes": 6
     },
     "shaar_tadi": {
       "carte": "lumiere/shaar_tadi.webp",
@@ -3233,14 +3275,26 @@
     "shaarei_beit_hamoked": {
       "carte": "lumiere/shaarei_beit_hamoked.webp",
       "canal": 1,
-      "echelle": 2.0,
+      "echelle": 2.25,
       "secondes": 7
+    },
+    "sol_har_habayit": {
+      "carte": "lumiere/sol_har_habayit.webp",
+      "canal": 0,
+      "echelle": 1.5,
+      "secondes": 318
     },
     "soreg": {
       "carte": "lumiere/soreg.webp",
       "canal": 0,
-      "echelle": 2.75,
+      "echelle": 2.5,
       "secondes": 5
+    },
+    "taim": {
+      "carte": "lumiere/taim.webp",
+      "canal": 0,
+      "echelle": 2.25,
+      "secondes": 40
     },
     "tavla_hamaftechot": {
       "carte": "lumiere/tavla_hamaftechot.webp",
@@ -3258,203 +3312,149 @@
       "carte": "lumiere/yam.webp",
       "canal": 0,
       "echelle": 3.5,
-      "secondes": 253
-    },
-    "aliyah": {
-      "carte": "lumiere/aliyah.webp",
-      "canal": 0,
-      "echelle": 1.5,
-      "secondes": 10
-    },
-    "batiment": {
-      "carte": "lumiere/batiment.webp",
-      "canal": 0,
-      "echelle": 2.5,
-      "secondes": 15
-    },
-    "heikhal": {
-      "carte": "lumiere/heikhal.webp",
-      "canal": 0,
-      "echelle": 2.0,
-      "secondes": 16
-    },
-    "parokhet": {
-      "carte": "lumiere/parokhet.webp",
-      "canal": 0,
-      "echelle": 1.5,
-      "secondes": 60
-    },
-    "taim": {
-      "carte": "lumiere/taim.webp",
-      "canal": 0,
-      "echelle": 2.0,
-      "secondes": 34
-    },
-    "azara": {
-      "carte": "lumiere/azara.webp",
-      "canal": 0,
-      "echelle": 2.75,
-      "secondes": 82
-    },
-    "beit_hamitbahayim": {
-      "carte": "lumiere/beit_hamitbahayim.webp",
-      "canal": 0,
-      "echelle": 3.25,
-      "secondes": 16
-    },
-    "douze_marches_oulam": {
-      "carte": "lumiere/douze_marches_oulam.webp",
-      "canal": 0,
-      "echelle": 3.5,
-      "secondes": 4
-    },
-    "sol_har_habayit": {
-      "carte": "lumiere/sol_har_habayit.webp",
-      "canal": 0,
-      "echelle": 1.5,
-      "secondes": 322
+      "secondes": 12
     },
     "yessod": {
       "carte": "lumiere/yessod.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 5
+      "secondes": 4
     }
   },
   "empreintes": {
-    "_non_classe": "ff21dd9ec33601f46768bd1b7ecd29ac9fc3137e",
-    "aliyah": "3b55bd7e7317aeadeee1dd7923719811f6e875bf",
-    "arche_wilson": "554b0fc607d3d3befe4aaaa5428193bcf3ccac08",
-    "aron": "750b5aed15e7e318cf26b4223802f1ea1b7cb216",
-    "azara": "06ce0ae0a4f71f4464a94b026b440f60811d9c6f",
-    "batiment": "da3154f448170fa8eaf75a3e7b2ec5e8c4d2f1f6",
-    "beit_avtinas": "931a65471442b9c5266172c05860487c043f56e9",
-    "beit_din_haazara": "a70067272810ea53192f9fb63625990ab14e9c34",
-    "beit_din_har_habayit": "fd2841a826e5ddf473a26337a55c57adba79a251",
-    "beit_even": "d1bce21cb5d12613c46b49d724c370f51a628c32",
-    "beit_hahalifot": "9fa1e8a6d437a81ca8302ca5a34ee1e64015ed6b",
-    "beit_hamitbahayim": "fd80660897675b134ceacaeb9ea877afd0adc454",
-    "beit_hamoked": "277457ceedecd7026fed61b890494e203eccf3d6",
-    "beit_hanitzotz": "855ce98058a5e9a093024d8e3f85953467d4cf42",
-    "beit_hatevila": "528831e48455db9b139ed86736fea2781a626b4b",
-    "beit_tevila_har_hamishcha": "123f59527c1861c81a805d9038c5239628ede3b5",
-    "candelabres_shoeva": "06711a21cc104ff3cfcc46a5036bc60d3ba49c4f",
-    "chaines_devir": "b5040b109967bbbc7d0705fe37510f64478b4a40",
-    "chalal": "380f633303d147f54eedc08f7ab854734daf46fa",
-    "contenu_aron": "d4b18ce89451c729731c8e0cb8a70a86132f1306",
-    "couronne_helene": "dffa5f11a2c55d0cbd86f2e283e0096e44d5edd3",
-    "doukhan": "8ba14e39c448a2f0b5f4c2c468822436b240ecb4",
-    "douze_marches_oulam": "d249b496b5a65ed8b3fa7c1c6a2306fdee5294b0",
-    "esplanade_herode": "e1693b7437846bf1c802f938177c39bca29040aa",
-    "even_hashetiya": "d9b2354a77e577496f54f2b82c4ad0c4fee1d237",
-    "ezrat_israel": "37cf7f6c891616225c07f678ad1eab4e483357bb",
-    "ezrat_nashim": "e46545ff4345a58a4c29e3e759f787174044838c",
-    "gefen_zahav": "b6a71665a3ccfb180c6e397c34211639e3185f6f",
-    "gezuztra": "50d760aea741776f8b81db3813bcb9a6f84d01f8",
-    "heikhal": "39fb3edae9a7e6163009b9f66c5d709bc9a88895",
-    "heil": "c68fa061f209eb3432dd2dc60c85ffb99c6f3033",
-    "hout_hasikra": "9f7ad22945a331a8bab679443032bda4051245f0",
-    "kaleh_orev": "76dcee3b88f4fd77add080f4f185fe01d2b6bfe2",
-    "kaporet": "97492e586fc17e45e63d969a65836c6b7a46f9e6",
-    "kelalim": "20bcc6f2340ae063f6305a25645c8e4dc46febc9",
-    "keranot": "c58f9f6c71ce505c7ffd22766e5f648ded627cc0",
-    "kesatot_beit_hamoked": "30b7ee6027da230159dd6689075c9291251a6795",
-    "kevashim_ketanim": "aef8d0758dcc2f6bc930307467b1177cf52d8746",
-    "kevesh": "8a3396c084b3f405e48bd04c0dd08b3a993505e4",
-    "kevesh_hapara": "d19f9fd2f4ce251c632024bc5d011f4302adff67",
-    "kippa_beit_hamoked": "356af5cedc4a15f480fe4f8e4af30b521dc6b303",
-    "kiyor": "bf0c9bc0144c63be6fc5d7c2de683e5355d630b0",
-    "kodesh_hakodashim": "462eea0c0789f99022a33eef28b1789587c74ec0",
-    "kotel": "4820c647a4f953260473e96b3ffb55dd51a1a41e",
-    "lishkat_beit_hamoked": "99da96ba7e669511772d09ac002657f51db42f62",
-    "lishkat_beit_shemanya": "7f970ef389fca27c3a5876a410dc91772350c82b",
-    "lishkat_chashaim": "959dd7abc233af0c53529cf0dac4548f17665681",
-    "lishkat_hachotamot": "fe2216797269fb8db942d8da14d41dd4d9281556",
-    "lishkat_haetz": "a32cf6a5b3f1eced16f53a4d58a6737e8e972185",
-    "lishkat_haetzim": "6f072a2bc9ed04f17ceeef8bc6b55b153b151f26",
-    "lishkat_hagazit": "21071d55c7f46aec74a7f6071042eaeb43a2315f",
-    "lishkat_hagola": "337f197b85bc395e931aa288d77ab699ee1f6a34",
-    "lishkat_hakelim": "db5ef5638ae81662bf9704dc6fd5aacb5d93a898",
-    "lishkat_hamedichin": "ed9589eeb4fcd1d1bad02efb00cc4a19309cd21c",
-    "lishkat_hamelach": "04e5b6815d9f3190f1a675805aaea9b037d7f238",
-    "lishkat_hametzoraim": "d4df213bc591495219ae9b22cbcbeaa8c7b00cbc",
-    "lishkat_hanezirim": "1a7e5eb89658d3e2ba02b2ce1151fed0d5eedf6b",
-    "lishkat_haparva": "c8c6b275b38ea4792f5f24a0c53df8413b202fd1",
-    "lishkat_hatlaim": "26d67cab9067c18551d7de37234fc41ff714ce4a",
-    "lishkat_lechem_hapanim": "fbd7e82bbb06c9067cc1e0fa13bf5b326f83eb9b",
-    "lishkat_osei_chavitin": "fd6b16f815279c131b71a2a3ea13800f138e039f",
-    "lishkat_parhedrin": "fbd384dd3a6856387dd599042ec56d6bf8c0925c",
-    "lishkat_pinchas": "6080ea9c737d3cceb1ae63383bba225e0e98518c",
-    "lishkot_haleviim": "6b037289b3f710f300b649da80e15fa5249c1f46",
-    "maake": "3dbabafc1cf61f43de8e553210ec0d89529d4f51",
-    "maarakha_kippour": "bfeb6ddd6f8f9cad4a97d2915e4c079271749152",
-    "maarakhat_hapara": "88c3e2e14f6edbc2ed02fa939b879b9741030dbb",
-    "maarakhot": "12ed3186f82add7eb66700c265c2c6f1b12ebc44",
-    "machta": "286884db55ee906261c2ff10b46e5f183231ce46",
-    "machta_kessef": "ebc9e0d42ce453930c9300179f6d2f5d50a67426",
-    "magrefa": "49bc73ea0f7dd1e5431ef44c9b51cb8a2ffd5588",
-    "magrefot_tsinorot": "ecb45a56ea654cfa83743d625816ad6bc7e36536",
-    "makom_hadeshen": "6442576d0c0dcc1de205fed609cc67dfef454f8a",
-    "makom_hasereifa": "b9000d851af4412142d26cb83c8331dd4c194af3",
-    "medurat_beit_hamoked": "ed7be49d6ac40b4673f947d771d99ea9f18e13ed",
-    "mehilat_parva": "89b46ff52a424e96fcf92c24ae798f38b24ff4e2",
-    "mehilot_haaron": "498296c393dd907d1dfe9f258ed07fe078caf720",
-    "mekhonot": "08deb5a8c7a8cda63b556d1e9cb716088772a5eb",
-    "melach_kevesh": "d938da842f6a47ef79964047781d293805951ff4",
-    "melach_rosh": "4a0e939d969c297e62dde51dcb0ac9c23039662c",
-    "menora": "a460f8050775f653d3cd04a88643e88f237f50b3",
-    "menora_d_or": "1de697703caf5900c9bd88b377c5d93c54aa7739",
-    "mesiba": "a2394c4c9fdc6c1f6ea19f8bd010dbc2dc535acc",
-    "mesiba_bira": "70fcccefb8439b271e520e1f2f6ec450833c3a8d",
-    "mizbeach": "5118586fe65ad709a215f7b50e6ce1cd3d063171",
-    "mizbeach_hazahav": "d4b511aa8ab40ba9eceb2d07d6273078209aa896",
-    "mukhni": "cf3aa5549c11960de20448d68ec0ea1db2aa3d65",
-    "mur_har_habayit": "d99850addfb3eff1f86ab4ce332068d35cd68d94",
-    "mur_herode": "8cecd1fb19b1963e9515085913f650b741da0439",
-    "netilat_yadayim": "cf3fe12cb50b8be9fe733091d56213454bc92053",
-    "niche_bilga": "27cea028dd281567fa5fc73bbaa55efbf0f8cc8d",
-    "oulam": "e51636bc1928b5ce250bd804816f9c5bc754de59",
-    "parokhet": "86af1e23172682d470e5f2b52ea63c3cc83a5e16",
-    "pesakhter": "717e56f274fa8af5408d3aec8f1d7d10c5255448",
-    "petah_oulam": "d1064b3a315b386582bb835d609601982ad9ab1a",
-    "place_kotel": "8e75ecd6ccb654d4d595c717ec69afa895149504",
-    "pont_maghrebins": "40646b1aac7014237619362d5c5dcab746be20c6",
-    "porat_yosef": "e3c151e7746416b28a1f68c780e16681fc37e190",
-    "porte_est_ezrat_nashim": "2287b38bbbe237cd81bd28c883d08a4514e4f2a5",
-    "portes_azara": "98d023f67f77890790d0efa6720cbe6c83b00268",
-    "portes_heikhal": "f3de4b11ee0993c8374799718af8ac745c972ad1",
-    "portes_houlda": "e96cf088f3aef30c242036eb93621c9a5ea03dce",
-    "portiques": "7d17e6710ef5e42160c946478ca68251feb81363",
-    "quinze_marches": "83ebbb10c7541bad857a2bae96c2dc680c0d7099",
-    "rashei_pispasin": "d6b0c40016d16d8d3241573c1ccfae48e3037562",
-    "revouva": "cfed08b9ed7ba2102296af119c5bdebed5ac8dd1",
-    "ritzpa_meshuna": "142a200044b0e2f4f98a6c9bcc7f132382ad9339",
-    "rovadim_beit_hamoked": "19b908b8c187e99a243b90d4df588bf32d7be52e",
-    "sculptures_murs": "efab43f1b7f1b21cf5df0961f84e239facebf78a",
-    "sefalim": "f0f49dc1946ec13428807c5b1e4fed9333b3149d",
-    "shaar_hamayim": "ae0dcfb5dd7e99433a535fcf535a658eb59da418",
-    "shaar_hanitzotz": "7750290a73e5f873d884341c2b29a1f84538ec12",
-    "shaar_kiponus": "474cbf95fe057bcac35d61488644b904c51dd070",
-    "shaar_nikanor": "5a0f8c7ecde950a305cae88cd039b4cd2c8f1f9e",
-    "shaar_shushan": "b2a30f4fc72b260942895bbae591f3cbf017dc67",
-    "shaar_tadi": "f5fc2f6c925ad311c947c8e05553bf9452fcb8f6",
-    "shaarei_beit_hamoked": "e9012494bd2b1111182bf2291b669e1200f52ac8",
-    "sharsherot_oulam": "ffdaac4646da9fcef1be411cec4346fe53b42fa3",
-    "shit": "e11dcc2c25bf2466b58d09659f00b2a54bfc6d3c",
-    "shofarot": "54cf01e609cbc75f2a8dd17b9ab307e4e4b35fab",
-    "shulchan": "e8c5b565beffbfe055398a5d0a1245d23fc5d177",
-    "shulchanot_kevesh": "be60e7ff1233d2fcbaee683a625b49aae184392d",
-    "sol_har_habayit": "4ace42b9d001d8edf27357a8e80c8ff60652f218",
-    "soreg": "52f891d843eb2f1c4814d006aad140440da9e152",
-    "tabaot": "fc5e551e25a7bd1731074cd9db29886606926d44",
-    "tables_oulam": "9ca36b3fa7b3722b56159840c84bdfc9efe2009b",
-    "taim": "527e6855209b9ccb8177feb77daf29030413f377",
-    "tapuach": "4feb8a8cf127d5eff0c0a58d2ccf31c31373682c",
-    "tavla_hamaftechot": "9668844bfe7a5898f36beeb49f14387556aecc37",
-    "tavla_hasota": "bd45ab2a4a1367343d3de48ae02276e902bfe4ea",
-    "tavla_helene": "9e1f6a1ad48748021d58cbe3e6afcdf368da7795",
-    "yakhin_boaz": "833b2564a3dc89204b932f747aae73dfe576b219",
-    "yam": "15aa070087427d1fe5b4dbb052096221f98516fb",
-    "yessod": "5293f5f38bf46e212ce95e99c5c2f0dbdc4809c0"
+    "_non_classe": "b1a0e80a2f074a881f747cd09ebd0c3e757a0bc2",
+    "aliyah": "37872d5810fd62e07b3c79c297ef1c1125fc4f42",
+    "arche_wilson": "c269bd83aa258b3421e3c425c9961748d92d4524",
+    "aron": "9d07bcfae7e88143484fe3c264e94515da1561b8",
+    "azara": "5a3aba4cd9d0d83e3d24b97eafe877f52ac129f5",
+    "batiment": "04be8c54ae197629cce10cdbff8112f92384d07f",
+    "beit_avtinas": "45c20aa1fa35649f9d12f2993ba4dbf2e16d221c",
+    "beit_din_haazara": "6bea243aaf02c9fb1e34f992caaee0dfd49c5d71",
+    "beit_din_har_habayit": "4b4f5095356cd9fc762505f4f626023188092def",
+    "beit_even": "cdf3b9ce7e1a69815e8780b0ef818432f427a846",
+    "beit_hahalifot": "ca159f52f15b2f32a8fa9e093fd582100e417264",
+    "beit_hamitbahayim": "29202bd9d91aa8a7f7757028c0f3e03fc7a5c98f",
+    "beit_hamoked": "4c4e9c011ae07d42f324025717dbe9ef13186cab",
+    "beit_hanitzotz": "56561f501dd1270072ffcd8168b0440172926ed4",
+    "beit_hatevila": "700540ca0edadc36632214a4faf027c62eaf9f12",
+    "beit_tevila_har_hamishcha": "3eea05072cb0af788ba5c2f3eb608a8c2bba35bc",
+    "candelabres_shoeva": "dc7231f87ee3e98c6d08fb8a865ba9dddd78c690",
+    "chaines_devir": "6dab7b881dc98859ca9f27333b0ee782a938d49e",
+    "chalal": "8c9239c4eceeb54d31a4e6ac6ac016c2ccd04734",
+    "contenu_aron": "51dcc38206e61f3d46f30d802d5ce40400f446d2",
+    "couronne_helene": "7f2be8f6e961c40884b0149ab45a40dbdd7635c5",
+    "doukhan": "a14c0e0b6b3080298403fd7845514757767bb7ef",
+    "douze_marches_oulam": "2f320a5bc707e48e84a01473e44fe3c1f6916d0a",
+    "esplanade_herode": "cf3064d2f628ae87379eb318454ce1b0c1cf7dc5",
+    "even_hashetiya": "ac3bb20ddf72f512e8dee3062206db49aa0bbf51",
+    "ezrat_israel": "a89fcf423e9b488db21b5c8fb6bcc3bf0693d363",
+    "ezrat_nashim": "457a9362979fd54e619b28f65ef44da299d7e6a9",
+    "gefen_zahav": "b5b05f0426185658660954207b5003e208ac04fd",
+    "gezuztra": "9526ae518aa607ed063faff7125e8afff193c031",
+    "heikhal": "54f12afb133c651398c9d51fdd74db37f6219ac4",
+    "heil": "ee54d352c6b76faf31469bd8ea45af0d48b49e5e",
+    "hout_hasikra": "1b5ae8f907be828b08c4554d2e53c795ae6bf293",
+    "kaleh_orev": "50801ebf04588dcc6c1f09e3e0a4ba3f8baf1d6b",
+    "kaporet": "8a5ec371c6e221883746f84fd8b342772a3b5a3c",
+    "kelalim": "7a08c9522b322f32b845f61e61c14ba1e6d65a27",
+    "keranot": "4cc3e972d5aaaea7791c252ea97376fb57801978",
+    "kesatot_beit_hamoked": "afc55210ec260b5ed59b4c75e544e0932569f332",
+    "kevashim_ketanim": "7f285e8e72b20bf87b13e455c7cef657d4d9b087",
+    "kevesh": "2fc5158b485bafbc38eaef933a950a961236ec62",
+    "kevesh_hapara": "6d587877c496a7740ea5fd829f7d4e7ac25cbef2",
+    "kippa_beit_hamoked": "d989d234375d568c905ca73a81336cf47252c34c",
+    "kiyor": "4f310e51c15e08bda5f1d9eee4d1317754a57002",
+    "kodesh_hakodashim": "aaef4914429ae21bd33f3e6718dc4b668cf33d2b",
+    "kotel": "eb728efa70d3caa1c90bf210725108a467dda7d2",
+    "lishkat_beit_hamoked": "b0cbf247fa6576dba1c5ac36232aa3436f7967ad",
+    "lishkat_beit_shemanya": "caca8e98067a083e0d3d465bc76578867931b0b4",
+    "lishkat_chashaim": "20b1fcb63e88a69b29c333e2ebcd1fec62c1cb0d",
+    "lishkat_hachotamot": "5d9de1efd3f0b9a50be9fe855995b61b704afb4a",
+    "lishkat_haetz": "28cc0e7636ac19653068c810a151fe0d89b21215",
+    "lishkat_haetzim": "41227a81c31f94064c35cc43e7c5f13bb077f8b3",
+    "lishkat_hagazit": "fe3468dc3dbd3a09bb6354a1a73097022beb6c42",
+    "lishkat_hagola": "308403781dd6ccb18a8f7c673f5c602333f4e08b",
+    "lishkat_hakelim": "15020508963da0b6e221e94d71fdf5301a3b3bcf",
+    "lishkat_hamedichin": "01997b5645f3b1ae9768c65c43d8c08f6ea44b4e",
+    "lishkat_hamelach": "6e85d90b37a60fece73b99f2356263aab06fe884",
+    "lishkat_hametzoraim": "13f059150637b6813f99330059bd8344a44db96c",
+    "lishkat_hanezirim": "859ee125ab255867e43b7910627d0f924d039865",
+    "lishkat_haparva": "b5a4980b1aa1e7834247bb5bec29d47be9fdd35d",
+    "lishkat_hatlaim": "1294e48d188f43eb76311501f4855465e942519a",
+    "lishkat_lechem_hapanim": "6021b7a0e8676881d9664d9ef2bd651ebbd18430",
+    "lishkat_osei_chavitin": "cd75df5ee6345d7be7dc3874d3895358266443ba",
+    "lishkat_parhedrin": "fcef52b765734485bf550204ab610c686c047b7f",
+    "lishkat_pinchas": "c8b072ce36705da91d8e0d762b6d4cf46e1b9dbf",
+    "lishkot_haleviim": "43505b15cc876927ba34a2fdd1c5c08959b04119",
+    "maake": "1afc8ccce3ebc688a893793fdfefba753f2b9ecd",
+    "maarakha_kippour": "120bfc42bee05d63e1daec30ed8e078069ee59b9",
+    "maarakhat_hapara": "e89de8225cfe0287153c74e5fb638f11b76aac96",
+    "maarakhot": "ebbaf159ac64615b1f6a742b366b62fd7879a8fb",
+    "machta": "bf640b9b340c376d4767169bdd17326232d6c7cf",
+    "machta_kessef": "c1aead05bcc9a5d0497a06fd69fe770519a2bf89",
+    "magrefa": "1b229c59aa19ac3e9e36e741f7ddc601162d29de",
+    "magrefot_tsinorot": "7bfc970e48bd0e3a7ce1097fbe1ebdbd3e446d03",
+    "makom_hadeshen": "b67ed318b46cc59a581aaf4c0474d4957131db4c",
+    "makom_hasereifa": "c185ba929b1dfba1cd9bb420ca187bf367faa9a7",
+    "medurat_beit_hamoked": "9b370ffeadde87387dd9ab8ea4fa601240f7b1e5",
+    "mehilat_parva": "b85de62fd944fe5947a114fdbdfbcb0b079fdcc5",
+    "mehilot_haaron": "89e259d146f626066a11ad96f2a245465c9b39ff",
+    "mekhonot": "5776f3df91566d77f94d489eeb8f658d3ea51695",
+    "melach_kevesh": "1f0c8cd01264972333f48126df43372f944739d8",
+    "melach_rosh": "52f4ae918e446f7e9bd7aac5156d45f9513dbf53",
+    "menora": "b3c3bde2dc1faed5437341fa93f6d70406df62e5",
+    "menora_d_or": "62f9a99f42f31cf3e502e3c7af7d38a807d511ee",
+    "mesiba": "6eedf8c1779200c5edac09caefb5e78c4093148d",
+    "mesiba_bira": "673f5aab6539b7e9da51a3f01f61f760c3446986",
+    "mizbeach": "9ee50b7d4c00bb50147beecf1ec80b0cbf98db01",
+    "mizbeach_hazahav": "321819dfcbcac17754b8026280cc75060240fb82",
+    "mukhni": "fd41cc325abf98576396edb7239a990506b37ad3",
+    "mur_har_habayit": "1d5bc6b3645cc915779dffe0f3f4bd0739d9d26e",
+    "mur_herode": "3fb84e3d38acecc30c9551824ad9131d82a41331",
+    "netilat_yadayim": "09800da2c5104e834ded29e54a29b57d783bba29",
+    "niche_bilga": "68599db7a5d0b63ef360bd381655ca2817fd8bdb",
+    "oulam": "3ed2e222ebdc877efd85ef15b3ce6c51606dc07c",
+    "parokhet": "b26145cfddf11de47691935ad31d167a3ee5eaed",
+    "pesakhter": "d09d0938f3818209de2cd59dc23c531ced5e2903",
+    "petah_oulam": "abaf88db93379907464c25c6e5564b6affb45106",
+    "place_kotel": "4364b34b816cd969cd3fb986eac1ea5b749bb0aa",
+    "pont_maghrebins": "85b857c8ed20ebd9d6183becdc9cf52856af46da",
+    "porat_yosef": "70892f18579b4a19089435b3dd513298022ef40d",
+    "porte_est_ezrat_nashim": "cdcd46bca47da54ceee70fc800769fab13c21de3",
+    "portes_azara": "08de71b4cd93ed8cadaca361c77f11c826aa3405",
+    "portes_heikhal": "1fc00217741491c1a74374ae7637e3cfd58381c3",
+    "portes_houlda": "41ff4a9d8cec7f9ac11b937d0fa3fc32231cb040",
+    "portiques": "45369dcb86b3e11edcb0840b34dbe3053c029fb6",
+    "quinze_marches": "4dd023a458638df9ae91b1ab701ee377d5102511",
+    "rashei_pispasin": "ae00e2f0d68765f380ffc84dc5865fa974608627",
+    "revouva": "642f0537f714cd28d564df3e5eecb33bb3669072",
+    "ritzpa_meshuna": "b16ad7060093785ad703dc2e1d4e21e1aaceb6c6",
+    "rovadim_beit_hamoked": "b0cc3ddf23046a32c87d09df3cca9e56bad6d22b",
+    "sculptures_murs": "ae9d8457f6fb83029ec4d2d5b0886a871fe019b7",
+    "sefalim": "6ade261b5a4f3c9997c97148f2f45525392da059",
+    "shaar_hamayim": "517535f86629ec63ad227dfbb57b81fc7efa0dd4",
+    "shaar_hanitzotz": "94980a16e20bcb09a119d674e191371fa089d9e6",
+    "shaar_kiponus": "28cc191efe70ab18e5d639008a5628083a0bb106",
+    "shaar_nikanor": "4cac464816b830dd2a9e10d3e3ea17afc4810640",
+    "shaar_shushan": "8161f3584760b331f6c33dbcea06772ec25ae120",
+    "shaar_tadi": "97f8953b1bf8469e930a4ca11af2474a81b3a8c8",
+    "shaarei_beit_hamoked": "e71d27f356030d9d21358b4af1b93df0f8a5d10b",
+    "sharsherot_oulam": "fa427bf00972e4a12722e611ae495c3a9605a94c",
+    "shit": "183c71b8869f10f801f5672bca6e173d3ced6987",
+    "shofarot": "a12e6c48f1607ce9864d686aab8156318dcba3fd",
+    "shulchan": "d9f79f7b83d430113843e191d8f8fdb87dcfe4c6",
+    "shulchanot_kevesh": "00314aacd9649657d29624e87c0131ed8d5fdf61",
+    "sol_har_habayit": "0987cf906bfc8ba0cfc013e024d710e82c7fc54d",
+    "soreg": "0b853b6d231abaf5aede772f068492ae30124a98",
+    "tabaot": "75ec6a721ec274c93effed9fa613c85f86011b26",
+    "tables_oulam": "f98b4126d4796dc5a9f62f8a9ffa94c596746628",
+    "taim": "fee4569a1d4539b19154280a2391b98b64e8a10f",
+    "tapuach": "6abcada91a5c94066bf7726520d2a1ea1ceea870",
+    "tavla_hamaftechot": "ecf04347fa406696a92362b3e4c9ce1bde70d697",
+    "tavla_hasota": "29fbe6512ef8241c26687574fddaf8cd7326bddc",
+    "tavla_helene": "c54c1377899f7277811c5b9bf70127f78fe856ff",
+    "yakhin_boaz": "e9c1d1795f1d4a878106bb07d2cfad5168f18abe",
+    "yam": "2160fb0d7776c9e1e426716bab252650b6ae753c",
+    "yessod": "c4e68042daa446646d2d0ec0ebbd595d2552a7d5"
   }
 }

@@ -312,11 +312,12 @@ COULURE_ENTRETENUE, COULURE_EXPOSEE = 0.08, 0.16
 
 # Les stylolithes du meleke : des coutures sombres, fines et dentées, qui courent dans le
 # lit de la pierre et s'arrêtent à son bord — c'est elles, pas des veines de marbre, que
-# montre un calcaire de Jérusalem scié. Une pierre sur trois en porte, rarement deux.
+# montre un calcaire de Jérusalem scié. Une pierre sur sept en porte, presque jamais deux :
+# une sur trois, à l'ombre, quadrillait le parement de fissures.
 # Tout est CHOIX, en amot, et la même table que `stylolithes` dans visite/matieres.js.
-PART_STYLOLITHEE, DEUX_STYLOLITHES, LARGEUR_STYLOLITHE = 0.35, 0.12, 0.02
+PART_STYLOLITHEE, DEUX_STYLOLITHES, LARGEUR_STYLOLITHE = 0.15, 0.03, 0.015
 ONDE_STYLOLITHE, DENTS_STYLOLITHE = (0.8, 0.25), (0.06, 0.04)   # pas, amplitude
-OMBRE_STYLOLITHE = (0.55, 0.51, 0.45)
+OMBRE_STYLOLITHE = (0.72, 0.69, 0.63)
 
 
 def _stylolithe(mat, dans, u, graine, assise):

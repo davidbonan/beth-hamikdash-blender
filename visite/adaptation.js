@@ -28,13 +28,24 @@ export function adaptation(obstacles) {
   let suivante = 0;
   let facteur = 1;
   let fermeture = 0;
+  // L'œil qui ne bouge pas a déjà sondé toutes ses directions : il n'en tire plus.
+  const sondeeDepuis = new THREE.Vector3(NaN, NaN, NaN);
+  let sondees = 0;
+  let ouverture = 1;
 
   function ouvertureEn(oeil) {
+    if (!oeil.equals(sondeeDepuis)) {
+      sondeeDepuis.copy(oeil);
+      sondees = 0;
+    }
+    if (sondees >= DIRECTIONS) return ouverture;
     for (let n = 0; n < RAYONS_PAR_IMAGE; n++, suivante = (suivante + 1) % DIRECTIONS) {
       rayon.set(oeil, directions[suivante]);
       ouverts[suivante] = rayon.intersectObjects(obstacles, false).length === 0 ? 1 : 0;
     }
-    return ouverts.reduce((somme, ouvert) => somme + ouvert, 0) / DIRECTIONS;
+    sondees += RAYONS_PAR_IMAGE;
+    ouverture = ouverts.reduce((somme, ouvert) => somme + ouvert, 0) / DIRECTIONS;
+    return ouverture;
   }
 
   function tendreVers(voulu, dt) {

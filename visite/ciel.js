@@ -106,11 +106,12 @@ const LUNE_COUCHANTE = new THREE.Vector3(-150, 35, -20).normalize();
 // `feu` : le feu de l'autel, qui brûle toute la nuit (Vayikra 6:2) et que le jour noie.
 // `projecteurs` : ceux de la place du Kotel d'aujourd'hui, allumés tant que le soleil n'est pas levé.
 const LUMIERES_DE_NUIT = { astre: { couleur: 0xa9bde0, intensite: 0.35 }, appoint: 0, ciel: 0.008, cuite: 0.05, shoeva: true, feu: true, projecteurs: true };
-// `chaleurCuite` : sous l'étalonnage d'un profil, ce que la lumière cuite du jour reprend en clarté et en chaleur.
+// `chaleurCuite` : sous l'étalonnage d'un profil, ce que la lumière cuite du jour reprend en clarté, à peine en chaleur : à (1,36 1,27 1,11), l'ombre des cours virait à l'ocre.
+// L'astre est le soleil de la cuisson, SOLEIL_COULEUR de modele/beit_hamikdash_occlusion.py.
 const CIELS = {
   jour: { vu: VU, eclairant: ECLAIRANT,
-          lumieres: { astre: { couleur: 0xffe6c8, intensite: 4.9 }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: false, projecteurs: false,
-                      chaleurCuite: [1.36, 1.27, 1.11] } },
+          lumieres: { astre: { couleur: 0xffead6, intensite: 4.9 }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: false, projecteurs: false,
+                      chaleurCuite: [1.29, 1.28, 1.24] } },
   nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, lumieres: LUMIERES_DE_NUIT },
   fin_de_nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, astre: LUNE_COUCHANTE, lumieres: LUMIERES_DE_NUIT },
   avant_l_aube: { vu: VU_AVANT_L_AUBE, eclairant: ECLAIRANT_AVANT_L_AUBE,

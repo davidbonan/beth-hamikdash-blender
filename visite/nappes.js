@@ -32,7 +32,7 @@ const JEUX = {
   etoffe: { normale: { 1024: "matieres/etoffe_n_1024.webp", 512: "matieres/etoffe_n_512.webp" } },
 };
 const FINES = {
-  meleke: { couleur: { 2048: "matieres/meleke_c_2048.webp" }, normale: { 2048: "matieres/meleke_n_2048.webp" }, moyenne: [0.7944, 0.6925, 0.5849], rugosite: 0.8110 },
+  meleke: { couleur: { 2048: "matieres/meleke_c_2048.webp" }, normale: { 2048: "matieres/meleke_n_2048.webp" }, moyenne: [0.8117, 0.7153, 0.6040], rugosite: 0.8110 },
   dallage: { couleur: { 2048: "matieres/dallage_c_2048.webp" }, normale: { 2048: "matieres/dallage_n_2048.webp" }, moyenne: [0.7890, 0.6751, 0.5412], rugosite: 0.6961 },
 };
 const COTE_DES_FINES = 2048;

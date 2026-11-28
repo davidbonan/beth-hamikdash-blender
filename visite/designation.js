@@ -12,6 +12,7 @@ const RECONTROLE = 15;     // images entre deux contrôles, ou deux recherches v
 
 export function designation({ camera, obstacles, concepts }) {
   const viseur = new THREE.Raycaster();
+  viseur.firstHitOnly = true;
   const ecran = new THREE.Vector2();
 
   const normaliser = (clientX, clientY) =>
@@ -61,8 +62,20 @@ export function designation({ camera, obstacles, concepts }) {
     ({ clientX: ((projete.x + 1) / 2) * innerWidth, clientY: ((1 - projete.y) / 2) * innerHeight });
   const placeALEcran = (point) => projeter(point) ? enPixels() : null;
 
-  // Un lieu a déjà son nom sous le plan, et son dallage est partout sous le regard.
+  // Un regard qui ne bouge pas voit les mêmes objets : ses rayons se retirent au plus toutes les RECONTROLE fois.
+  const poseRegardee = new THREE.Matrix4();
+  let regardes = null, reprises = 0;
+
   function objetsRegardes() {
+    if (regardes && ++reprises < RECONTROLE && poseRegardee.equals(camera.matrixWorld)) return regardes;
+    poseRegardee.copy(camera.matrixWorld);
+    reprises = 0;
+    regardes = viserDevant();
+    return regardes;
+  }
+
+  // Un lieu a déjà son nom sous le plan, et son dallage est partout sous le regard.
+  function viserDevant() {
     const objets = new Map();
     for (const [x, y] of REGARD) {
       const touche = toucheSous(x, y, PROCHE);

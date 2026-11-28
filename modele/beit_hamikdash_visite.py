@@ -40,6 +40,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -61,6 +62,8 @@ COLLECTIONS = ("00_HarHabayit", "10_EzratNashim", "20_Azara", "30_Mizbeach", "40
 
 # En mètres. Le blockout chanfreine à 0.06 ama pour le film ; à hauteur d'homme, ce liseré-là se lit en congé.
 LARGEUR_CHANFREIN = 0.03 * AMA
+# Cosinus : une face tournée vers le bas à moins de 25° repose sur ce qui la porte, ou ne se voit que d'en dessous.
+DESSOUS = 0.9
 
 # En amot. `cadre` : concepts à montrer entiers ; sans `position`, le navigateur recule le long du `cap` (0 = est, 90 = nord).
 Z_HAR, Z_EZN, Z_EZI, Z_AZ, Z_BAT = -16.0, -10.0, -2.5, 0.0, 6.0
@@ -226,6 +229,25 @@ def comprimer(glb, options=()):
     sortie.replace(glb)
 
 
+# Chanfreinée, l'arête d'un mur posé sur le dallage ouvrait à son pied une rainure d'un centimètre que l'écran crénelait en pointillé noir.
+def epargner_le_dessous(objet, biseau):
+    """Passe `biseau` aux poids d'arête : chanfreinées comme sous sa limite d'angle, sauf celles qui bordent une face tournée vers le bas."""
+    if objet.data.users > 1:
+        objet.data = objet.data.copy()
+    vers_le_monde = objet.matrix_world.to_3x3().inverted_safe().transposed()
+    bm = bmesh.new()
+    bm.from_mesh(objet.data)
+    poids = bm.edges.layers.float.get(biseau.edge_weight) or bm.edges.layers.float.new(biseau.edge_weight)
+    for arete in bm.edges:
+        faces = arete.link_faces
+        vive = len(faces) == 2 and arete.calc_face_angle() > biseau.angle_limit
+        dessous = any((vers_le_monde @ face.normal).normalized().z < -DESSOUS for face in faces)
+        arete[poids] = 1.0 if vive and not dessous else 0.0
+    bm.to_mesh(objet.data)
+    bm.free()
+    biseau.limit_method = "WEIGHT"
+
+
 def chanfreiner(gardes):
     """Cuit les chanfreins. À faire AVANT la fusion.
 
@@ -248,6 +270,7 @@ def chanfreiner(gardes):
             if modificateur.type == "BEVEL":
                 modificateur.segments = 1
                 modificateur.width = min(modificateur.width, LARGEUR_CHANFREIN)
+                epargner_le_dessous(objet, modificateur)
     # Lu après le passage à un segment : pris avant, il rendait encore les deux du blockout.
     deps = bpy.context.evaluated_depsgraph_get()
     for objet in biseautes:

@@ -469,7 +469,7 @@ const FLOU_DE_BOUGE = BOUGE && {
 const ETALONNAGE = {
   uniforms: { tDiffuse: { value: null }, uTemps: { value: 0 },
               uFroid: { value: new THREE.Color(0.94, 0.97, 1.06) },
-              uChaud: { value: new THREE.Color(1.01, 1.00, 0.96) },
+              uChaud: { value: new THREE.Color(1.00, 1.00, 0.99) },
               uContraste: { value: 0.25 }, uNettete: { value: 0.5 }, uReleve: { value: 0.45 },
               uPas: { value: new THREE.Vector2() },
               uVignette: { value: 0.12 }, uGrain: { value: 0.010 } },
@@ -736,12 +736,12 @@ export function chaine(renderer, scene, camera) {
   for (const passe of [passeAO, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
+  // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.
   function redimensionner(l, h, definition) {
-    const p = renderer.getPixelRatio();
     composeur.setPixelRatio(definition);
     composeur.setSize(l, h);
     cibleScene.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
-    const demi = { l: Math.round(l * p * 0.5), h: Math.round(h * p * 0.5) };
+    const demi = { l: Math.round(l * definition * 0.5), h: Math.round(h * definition * 0.5) };
     cibleFumee.setSize(demi.l, demi.h);
     voile.uniforms.uPas.value.set(1 / cibleFumee.width, 1 / cibleFumee.height);
     halo?.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
@@ -749,7 +749,7 @@ export function chaine(renderer, scene, camera) {
     etalonnage.uniforms.uPas.value.set(1 / composeur.renderTarget1.width, 1 / composeur.renderTarget1.height);
     const tanFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     if (passeAO) {
-      cibleAO.setSize(Math.round(l * p * PROFIL.occlusion.definition), Math.round(h * p * PROFIL.occlusion.definition));
+      cibleAO.setSize(Math.round(l * definition * PROFIL.occlusion.definition), Math.round(h * definition * PROFIL.occlusion.definition));
       composition.uniforms.uPas.value.set(1 / cibleAO.width, 1 / cibleAO.height);
       passeAO.uniforms.uTanFov.value = tanFov;
       passeAO.uniforms.uAspect.value = camera.aspect;

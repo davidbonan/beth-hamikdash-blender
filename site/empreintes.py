@@ -13,7 +13,7 @@ max-age=0 pour que la première requête de la visite ramène toujours les bonne
 
 Deux régimes, parce que les poids n'ont rien de commun :
 
-  - les médias (.glb, .webp, .jpg…) portent chacun l'empreinte de son propre
+  - les médias (.glb, .bin, .webp, .jpg…) portent chacun l'empreinte de son propre
     contenu. Retoucher un script ne fait pas retélécharger les 22 Mo de temple.glb
     et des nappes ;
   - le code et les données (.js, .css, .json) portent un cachet commun, calculé sur
@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 DOMAINE = "https://bethhamikdach.com"
-MEDIAS = {".webp", ".jpg", ".jpeg", ".png", ".glb", ".ico", ".svg"}
+MEDIAS = {".webp", ".jpg", ".jpeg", ".png", ".glb", ".bin", ".ico", ".svg"}
 CODE = {".js", ".css", ".json"}
 PORTEURS = {".html", ".css", ".js", ".json"}
 

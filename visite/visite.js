@@ -12,7 +12,7 @@ import { refleterLesDallages } from "./reflet_du_dallage.js";
 import { niveauxDeDetail } from "./detail.js";
 import { brumer, cuireLesNuages, domeVu, lumieresDu } from "./ciel.js";
 import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from "./ombres.js";
-import { CADENCE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplier } from "./qualite.js";
+import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
 import { brancherJauge, signalerSaccade } from "./jauge.js";
 import { regulerEchelle } from "./echelle.js";
 import { commandes } from "./pilotage.js";
@@ -54,7 +54,20 @@ const TRAVERSABLES = new Set(["parokhet", "chaines_devir", "soreg"]);
 // ramène à quelques dizaines de triangles chacun ; il se construit une fois, au
 // chargement, et sert aussi au rayon qui interroge sous le curseur.
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
-THREE.Mesh.prototype.raycast = acceleratedRaycast;
+// L'arbre ne regarde pas la sphère du maillage : chaque rayon inversait la matrice des sept cents obstacles, un tiers de l'image sur un téléphone.
+const sphereDuMaillage = new THREE.Sphere(), entreeDansLaSphere = new THREE.Vector3();
+function raycastBorne(raycaster, intersects) {
+  if (this.isSkinnedMesh) return acceleratedRaycast.call(this, raycaster, intersects);
+  if (this.geometry.boundingSphere === null) this.geometry.computeBoundingSphere();
+  sphereDuMaillage.copy(this.geometry.boundingSphere).applyMatrix4(this.matrixWorld);
+  const { ray, far } = raycaster;
+  if (!sphereDuMaillage.containsPoint(ray.origin)) {
+    if (ray.intersectSphere(sphereDuMaillage, entreeDansLaSphere) === null) return;
+    if (ray.origin.distanceToSquared(entreeDansLaSphere) > far * far) return;
+  }
+  acceleratedRaycast.call(this, raycaster, intersects);
+}
+THREE.Mesh.prototype.raycast = raycastBorne;
 
 // ---------------------------------------------------------------------------
 // données
@@ -601,7 +614,7 @@ const avantLePas = new THREE.Vector3();
 const corps = new THREE.Vector3(), direction = new THREE.Vector3();
 
 // Seule la définition cède : le miroir du dallage n'est pas un palier, lâché il manquait à l'œil sans que l'image y gagne assez.
-const regulateur = regulerEchelle({ paliers: PROFIL.echelles, depart: PROFIL.echelleDepart, cadence: CADENCE }, { quandABout: () => { seReplier(); signalerSaccade(); }, quandALAise: seRelever });
+const regulateur = regulerEchelle({ paliers: PROFIL.echelles, depart: PROFIL.echelleDepart, aise: ECHELLE_A_L_AISE, cadence: CADENCE }, { quandABout: () => { seReplierSurLaLenteur(); signalerSaccade(); }, quandALAise: seRelever });
 function ajusterEchelle(dt) {
   const voulue = regulateur.suivre(dt, performance.now() / 1000);
   if (voulue === null) return;
