@@ -99,7 +99,7 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
 const LOURD = { etalonnage: { exposition: 0.85, releve: 0.6 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: Infinity, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
-              irregularite: { bloc: 0.025, bombe: 0.010, dalle: 0.012, bombeDalle: 0.003, nuance: 0.10, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
+              irregularite: { bloc: 0.008, bombe: 0.004, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 2048, portee: 40, penombre: true, lointaine: 2048 }, occlusion: { prises: 12, definition: 0.5 },
   halo: { force: 0.20, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 40 }, sanctuaire: { ombre: true, carte: Infinity }, feux: { ombre: true, carte: Infinity }, figurants: { presents: true, ombre: true },
   fumee: { pas: 48, octaves: 3 }, feuDeLAutel: { flammes: 24, fumee: 48, octaves: 4 }, reflets: { definition: 0.5 }, sondes: true,

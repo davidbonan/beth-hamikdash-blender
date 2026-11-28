@@ -2742,37 +2742,37 @@
       "carte": "lumiere/_non_classe.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 22
+      "secondes": 13
     },
     "aliyah": {
       "carte": "lumiere/aliyah.webp",
       "canal": 0,
-      "echelle": 1.25,
-      "secondes": 11
+      "echelle": 1.5,
+      "secondes": 9
     },
     "arche_wilson": {
       "carte": "lumiere/arche_wilson.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 12
+      "secondes": 7
     },
     "azara": {
       "carte": "lumiere/azara.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 84
+      "secondes": 42
     },
     "batiment": {
       "carte": "lumiere/batiment.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 17
+      "secondes": 11
     },
     "beit_avtinas": {
       "carte": "lumiere/beit_avtinas.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 9
+      "secondes": 5
     },
     "beit_din_haazara": {
       "carte": "lumiere/beit_din_haazara.webp",
@@ -2784,91 +2784,91 @@
       "carte": "lumiere/beit_din_har_habayit.webp",
       "canal": 0,
       "echelle": 0.75,
-      "secondes": 3
+      "secondes": 2
     },
     "beit_even": {
       "carte": "lumiere/beit_even.webp",
       "canal": 1,
       "echelle": 1.75,
-      "secondes": 8
+      "secondes": 5
     },
     "beit_hahalifot": {
       "carte": "lumiere/beit_hahalifot.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 121
+      "secondes": 70
     },
     "beit_hamitbahayim": {
       "carte": "lumiere/beit_hamitbahayim.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 22
+      "secondes": 11
     },
     "beit_hamoked": {
       "carte": "lumiere/beit_hamoked.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 38
+      "secondes": 16
     },
     "beit_hanitzotz": {
       "carte": "lumiere/beit_hanitzotz.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 5
+      "secondes": 3
     },
     "beit_hatevila": {
       "carte": "lumiere/beit_hatevila.webp",
       "canal": 0,
-      "echelle": 5.0,
-      "secondes": 15
+      "echelle": 5.25,
+      "secondes": 7
     },
     "beit_tevila_har_hamishcha": {
       "carte": "lumiere/beit_tevila_har_hamishcha.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 4
+      "secondes": 2
     },
     "candelabres_shoeva": {
       "carte": "lumiere/candelabres_shoeva.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 8
+      "secondes": 6
     },
     "chalal": {
       "carte": "lumiere/chalal.webp",
       "canal": 0,
       "echelle": 0.25,
-      "secondes": 11
+      "secondes": 5
     },
     "doukhan": {
       "carte": "lumiere/doukhan.webp",
       "canal": 0,
       "echelle": 1.25,
-      "secondes": 3
+      "secondes": 2
     },
     "douze_marches_oulam": {
       "carte": "lumiere/douze_marches_oulam.webp",
       "canal": 0,
       "echelle": 3.5,
-      "secondes": 4
+      "secondes": 3
     },
     "esplanade_herode": {
       "carte": "lumiere/esplanade_herode.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 155
+      "secondes": 72
     },
     "ezrat_israel": {
       "carte": "lumiere/ezrat_israel.webp",
       "canal": 0,
       "echelle": 1.0,
-      "secondes": 6
+      "secondes": 3
     },
     "ezrat_nashim": {
       "carte": "lumiere/ezrat_nashim.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 335
+      "secondes": 156
     },
     "gefen_zahav": {
       "carte": "lumiere/gefen_zahav.webp",
@@ -2880,37 +2880,37 @@
       "carte": "lumiere/gezuztra.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 33
+      "secondes": 18
     },
     "heikhal": {
       "carte": "lumiere/heikhal.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 17
+      "secondes": 12
     },
     "heil": {
       "carte": "lumiere/heil.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 60
+      "secondes": 28
     },
     "kaleh_orev": {
       "carte": "lumiere/kaleh_orev.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 4
+      "secondes": 3
     },
     "keranot": {
       "carte": "lumiere/keranot.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 8
+      "secondes": 5
     },
     "kesatot_beit_hamoked": {
       "carte": "lumiere/kesatot_beit_hamoked.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 4
+      "secondes": 3
     },
     "kevashim_ketanim": {
       "carte": "lumiere/kevashim_ketanim.webp",
@@ -2922,403 +2922,403 @@
       "carte": "lumiere/kevesh.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 4
+      "secondes": 3
     },
     "kevesh_hapara": {
       "carte": "lumiere/kevesh_hapara.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 61
+      "secondes": 27
     },
     "kippa_beit_hamoked": {
       "carte": "lumiere/kippa_beit_hamoked.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 7
+      "secondes": 4
     },
     "kotel": {
       "carte": "lumiere/kotel.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 26
+      "secondes": 12
     },
     "lishkat_beit_hamoked": {
       "carte": "lumiere/lishkat_beit_hamoked.webp",
       "canal": 0,
-      "echelle": 7.25,
-      "secondes": 8
+      "echelle": 7.75,
+      "secondes": 4
     },
     "lishkat_beit_shemanya": {
       "carte": "lumiere/lishkat_beit_shemanya.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 25
+      "secondes": 12
     },
     "lishkat_chashaim": {
       "carte": "lumiere/lishkat_chashaim.webp",
       "canal": 1,
       "echelle": 1.75,
-      "secondes": 4
+      "secondes": 3
     },
     "lishkat_hachotamot": {
       "carte": "lumiere/lishkat_hachotamot.webp",
       "canal": 0,
       "echelle": 1.25,
-      "secondes": 5
+      "secondes": 4
     },
     "lishkat_haetz": {
       "carte": "lumiere/lishkat_haetz.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 56
+      "secondes": 26
     },
     "lishkat_haetzim": {
       "carte": "lumiere/lishkat_haetzim.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 23
+      "secondes": 11
     },
     "lishkat_hagazit": {
       "carte": "lumiere/lishkat_hagazit.webp",
       "canal": 1,
       "echelle": 2.0,
-      "secondes": 106
+      "secondes": 55
     },
     "lishkat_hagola": {
       "carte": "lumiere/lishkat_hagola.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 48
+      "secondes": 25
     },
     "lishkat_hakelim": {
       "carte": "lumiere/lishkat_hakelim.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 4
+      "secondes": 3
     },
     "lishkat_hamedichin": {
       "carte": "lumiere/lishkat_hamedichin.webp",
       "canal": 1,
       "echelle": 1.75,
-      "secondes": 47
+      "secondes": 23
     },
     "lishkat_hamelach": {
       "carte": "lumiere/lishkat_hamelach.webp",
       "canal": 1,
-      "echelle": 2.5,
-      "secondes": 60
+      "echelle": 2.75,
+      "secondes": 29
     },
     "lishkat_hametzoraim": {
       "carte": "lumiere/lishkat_hametzoraim.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 26
+      "secondes": 11
     },
     "lishkat_hanezirim": {
       "carte": "lumiere/lishkat_hanezirim.webp",
       "canal": 1,
       "echelle": 3.0,
-      "secondes": 29
+      "secondes": 12
     },
     "lishkat_haparva": {
       "carte": "lumiere/lishkat_haparva.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 49
+      "secondes": 22
     },
     "lishkat_hatlaim": {
       "carte": "lumiere/lishkat_hatlaim.webp",
       "canal": 0,
       "echelle": 1.0,
-      "secondes": 7
+      "secondes": 3
     },
     "lishkat_lechem_hapanim": {
       "carte": "lumiere/lishkat_lechem_hapanim.webp",
       "canal": 0,
       "echelle": 4.5,
-      "secondes": 6
+      "secondes": 3
     },
     "lishkat_osei_chavitin": {
       "carte": "lumiere/lishkat_osei_chavitin.webp",
       "canal": 1,
       "echelle": 4.0,
-      "secondes": 10
+      "secondes": 5
     },
     "lishkat_parhedrin": {
       "carte": "lumiere/lishkat_parhedrin.webp",
       "canal": 1,
-      "echelle": 2.25,
-      "secondes": 12
+      "echelle": 2.5,
+      "secondes": 5
     },
     "lishkat_pinchas": {
       "carte": "lumiere/lishkat_pinchas.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 30
+      "secondes": 13
     },
     "lishkot_haleviim": {
       "carte": "lumiere/lishkot_haleviim.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 5
+      "secondes": 3
     },
     "maake": {
       "carte": "lumiere/maake.webp",
       "canal": 0,
       "echelle": 4.0,
-      "secondes": 7
+      "secondes": 4
     },
     "maarakhat_hapara": {
       "carte": "lumiere/maarakhat_hapara.webp",
       "canal": 0,
-      "echelle": 2.25,
-      "secondes": 5
+      "echelle": 2.5,
+      "secondes": 2
     },
     "maarakhot": {
       "carte": "lumiere/maarakhot.webp",
       "canal": 0,
-      "echelle": 10.75,
-      "secondes": 8
+      "echelle": 11.25,
+      "secondes": 5
     },
     "makom_hasereifa": {
       "carte": "lumiere/makom_hasereifa.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 24
+      "secondes": 11
     },
     "medurat_beit_hamoked": {
       "carte": "lumiere/medurat_beit_hamoked.webp",
       "canal": 0,
-      "echelle": 17.5,
-      "secondes": 8
+      "echelle": 23.75,
+      "secondes": 4
     },
     "mehilat_parva": {
       "carte": "lumiere/mehilat_parva.webp",
       "canal": 0,
-      "echelle": 1.25,
-      "secondes": 4
+      "echelle": 1.5,
+      "secondes": 2
     },
     "mehilot_haaron": {
       "carte": "lumiere/mehilot_haaron.webp",
       "canal": 0,
       "echelle": 0.25,
-      "secondes": 9
+      "secondes": 4
     },
     "mekhonot": {
       "carte": "lumiere/mekhonot.webp",
       "canal": 0,
       "echelle": 3.0,
-      "secondes": 42
+      "secondes": 24
     },
     "mesiba": {
       "carte": "lumiere/mesiba.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 16
+      "secondes": 9
     },
     "mesiba_bira": {
       "carte": "lumiere/mesiba_bira.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 5
+      "secondes": 3
     },
     "mizbeach": {
       "carte": "lumiere/mizbeach.webp",
       "canal": 0,
       "echelle": 5.5,
-      "secondes": 92
+      "secondes": 50
     },
     "mur_har_habayit": {
       "carte": "lumiere/mur_har_habayit.webp",
       "canal": 0,
-      "echelle": 2.25,
-      "secondes": 316
+      "echelle": 2.5,
+      "secondes": 120
     },
     "mur_herode": {
       "carte": "lumiere/mur_herode.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 101
+      "secondes": 45
     },
     "oulam": {
       "carte": "lumiere/oulam.webp",
       "canal": 0,
       "echelle": 3.75,
-      "secondes": 71
+      "secondes": 40
     },
     "parokhet": {
       "carte": "lumiere/parokhet.webp",
       "canal": 0,
-      "echelle": 1.5,
-      "secondes": 88
+      "echelle": 1.75,
+      "secondes": 51
     },
     "petah_oulam": {
       "carte": "lumiere/petah_oulam.webp",
       "canal": 0,
       "echelle": 2.0,
-      "secondes": 11
+      "secondes": 7
     },
     "place_kotel": {
       "carte": "lumiere/place_kotel.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 132
+      "secondes": 61
     },
     "pont_maghrebins": {
       "carte": "lumiere/pont_maghrebins.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 6
+      "secondes": 5
     },
     "porat_yosef": {
       "carte": "lumiere/porat_yosef.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 33
+      "secondes": 18
     },
     "porte_est_ezrat_nashim": {
       "carte": "lumiere/porte_est_ezrat_nashim.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 6
+      "secondes": 4
     },
     "portes_azara": {
       "carte": "lumiere/portes_azara.webp",
       "canal": 1,
-      "echelle": 2.75,
-      "secondes": 10
+      "echelle": 3.0,
+      "secondes": 6
     },
     "portes_heikhal": {
       "carte": "lumiere/portes_heikhal.webp",
       "canal": 1,
       "echelle": 3.0,
-      "secondes": 6
+      "secondes": 5
     },
     "portes_houlda": {
       "carte": "lumiere/portes_houlda.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 5
+      "secondes": 4
     },
     "portiques": {
       "carte": "lumiere/portiques.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 198
+      "secondes": 100
     },
     "quinze_marches": {
       "carte": "lumiere/quinze_marches.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 7
+      "secondes": 5
     },
     "rashei_pispasin": {
       "carte": "lumiere/rashei_pispasin.webp",
       "canal": 0,
       "echelle": 0.75,
-      "secondes": 5
+      "secondes": 3
     },
     "revouva": {
       "carte": "lumiere/revouva.webp",
       "canal": 0,
       "echelle": 1.75,
-      "secondes": 6
+      "secondes": 4
     },
     "ritzpa_meshuna": {
       "carte": "lumiere/ritzpa_meshuna.webp",
       "canal": 0,
       "echelle": 1.25,
-      "secondes": 4
+      "secondes": 3
     },
     "rovadim_beit_hamoked": {
       "carte": "lumiere/rovadim_beit_hamoked.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 5
+      "secondes": 3
     },
     "shaar_hamayim": {
       "carte": "lumiere/shaar_hamayim.webp",
       "canal": 1,
       "echelle": 2.5,
-      "secondes": 6
+      "secondes": 4
     },
     "shaar_hanitzotz": {
       "carte": "lumiere/shaar_hanitzotz.webp",
       "canal": 1,
       "echelle": 2.0,
-      "secondes": 6
+      "secondes": 4
     },
     "shaar_kiponus": {
       "carte": "lumiere/shaar_kiponus.webp",
       "canal": 1,
       "echelle": 1.5,
-      "secondes": 5
+      "secondes": 4
     },
     "shaar_nikanor": {
       "carte": "lumiere/shaar_nikanor.webp",
       "canal": 1,
-      "echelle": 2.5,
-      "secondes": 14
+      "echelle": 2.75,
+      "secondes": 8
     },
     "shaar_shushan": {
       "carte": "lumiere/shaar_shushan.webp",
       "canal": 1,
       "echelle": 2.75,
-      "secondes": 6
+      "secondes": 4
     },
     "shaar_tadi": {
       "carte": "lumiere/shaar_tadi.webp",
       "canal": 1,
       "echelle": 2.0,
-      "secondes": 6
+      "secondes": 4
     },
     "shaarei_beit_hamoked": {
       "carte": "lumiere/shaarei_beit_hamoked.webp",
       "canal": 1,
       "echelle": 2.25,
-      "secondes": 7
+      "secondes": 4
     },
     "sol_har_habayit": {
       "carte": "lumiere/sol_har_habayit.webp",
       "canal": 0,
       "echelle": 1.5,
-      "secondes": 318
+      "secondes": 140
     },
     "soreg": {
       "carte": "lumiere/soreg.webp",
       "canal": 0,
-      "echelle": 2.5,
-      "secondes": 5
+      "echelle": 2.75,
+      "secondes": 4
     },
     "taim": {
       "carte": "lumiere/taim.webp",
       "canal": 0,
       "echelle": 2.25,
-      "secondes": 40
+      "secondes": 25
     },
     "tavla_hamaftechot": {
       "carte": "lumiere/tavla_hamaftechot.webp",
       "canal": 0,
       "echelle": 3.25,
-      "secondes": 6
+      "secondes": 4
     },
     "yakhin_boaz": {
       "carte": "lumiere/yakhin_boaz.webp",
       "canal": 0,
       "echelle": 2.75,
-      "secondes": 12
+      "secondes": 9
     },
     "yam": {
       "carte": "lumiere/yam.webp",
       "canal": 0,
       "echelle": 3.5,
-      "secondes": 12
+      "secondes": 9
     },
     "yessod": {
       "carte": "lumiere/yessod.webp",
       "canal": 0,
       "echelle": 2.5,
-      "secondes": 4
+      "secondes": 3
     }
   },
   "empreintes": {

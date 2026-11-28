@@ -26,7 +26,7 @@ ASSISE_HERODE = 8.0         # CHOIX : le bâtiment, deux pas de rovad
 # le borde, jamais à un bossage éclaté. Largeur du liseré : CHOIX. À 0,35 ama il faisait
 # un cadre de dix-sept centimètres autour de chaque bloc, assez large pour se lire en
 # bordure rapportée ; 0,25 le ramène à un trait de ciseau.
-JOINT = 0.06
+JOINT = 0.045               # un trait fin : à 0,06, chaque bloc se cernait d'une rainure de chantier
 LISERE = 0.25
 # « אפיק שפה ועייל שפה, כי היכי דלקבל סידא » (Soucca 51b ; Baba Batra 4a) : une
 # assise déborde, la suivante rentre, pour que l'enduit prenne — celui qu'Hérode voulait
@@ -53,13 +53,16 @@ APPAREIL_GAZIT = Appareil(ASSISE, PIERRE_LONG, DEBORD_ASSISE, JOINT, LISERE)
 
 
 class Bloc(NamedTuple):
-    """Ce que `_tailler` lit en un point. `champ` vaut 0 au fond du joint, 1 sur la face."""
+    """Ce que `_tailler` lit en un point. `champ` vaut 0 au fond du joint, 1 sur la face ; `dans_*`, de 0 à 1 à travers le bloc."""
     parite: bpy.types.NodeSocket
     tire_assise: bpy.types.NodeSocket
     tire_bloc: bpy.types.NodeSocket
     tire_fini: bpy.types.NodeSocket
     creux: bpy.types.NodeSocket
     champ: bpy.types.NodeSocket
+    dans_u: bpy.types.NodeSocket
+    dans_z: bpy.types.NodeSocket
+    u: bpy.types.NodeSocket
 
 # Le sol va en RANGÉES, pas en carreaux. « כָּל שׁוּרָה וְשׁוּרָה שֶׁל אַבְנֵי הָרִצְפָּה קְרוּיָה
 # רֹבֶד » (Bartenura sur Yoma 4:3), et on les COMPTE en sortant du Heikhal : Yoma 4:3
@@ -86,10 +89,10 @@ CREUX_DALLE = 0.015         # 7 mm : un lit de dalle, pas une rainure
 FINITIONS = (
     #  pas   lit  force couche  fin   strie relief lustre
     (1.5,  1.0,  1.00,  0.0,  0.45, 0.090, 1.00,  0.00),   # sciée debout
-    (1.7,  1.0,  1.05,  1.0,  0.50, 0.075, 0.85, -0.03),   # sciée couchée : stries en travers
-    (0.9,  1.0,  1.55,  0.0,  0.22, 0.030, 1.60,  0.10),   # piquée : le meleke vacuolaire
-    (2.2,  1.0,  0.70,  1.0,  0.32, 0.130, 0.95,  0.02),   # layée au ciseau, en peigne serré
-    (2.6,  5.0,  1.45,  0.0,  0.60, 0.045, 1.10, -0.04),   # à banc : la pierre est LITÉE
+    (1.7,  1.0,  1.00,  1.0,  0.50, 0.075, 0.95, -0.03),   # sciée couchée : stries en travers
+    (0.9,  1.0,  1.15,  0.0,  0.22, 0.030, 1.20,  0.10),   # piquée : le meleke vacuolaire
+    (2.2,  1.0,  0.90,  1.0,  0.32, 0.130, 1.00,  0.02),   # layée au ciseau, en peigne serré
+    (2.6,  2.0,  1.10,  0.0,  0.60, 0.045, 1.05, -0.04),   # à banc : la pierre est LITÉE
 )
 
 def _finition(mat, tire, colonnes, y):
@@ -232,15 +235,11 @@ def _tailler(mat, appareil):
     profil = _noeud(mat, "ShaderNodeValToRGB", -1200, -300)
     portee = joint + lisere + 0.15
     rampe = profil.color_ramp
-    # Le liseré est en léger retrait, le champ à peine proéminent : 0,62 de la course
-    # est descendue dans le joint, et il ne reste que 0,32 pour la marche du bloc, un
-    # centimètre au Bump de 0,07 — le creux est aussi profond que le joint est large.
-    # À 0,44 le bloc débordait assez pour que le Bump cerne chaque pierre d'un jonc
-    # clair — un carrelage, pas un mur.
+    # 0,62 de la course descend dans le joint ; le champ affleure le liseré. Une marche
+    # de 0,32 entre eux traçait un second trait autour de chaque bloc, un cadre de chantier.
     rampe.elements[0].position, rampe.elements[0].color = 0.0, (0.0, 0.0, 0.0, 1.0)
     rampe.elements[1].position, rampe.elements[1].color = joint / portee, (0.62,) * 3 + (1.0,)
     rampe.elements.new((joint + lisere) / portee).color = (0.68,) * 3 + (1.0,)
-    rampe.elements.new((joint + lisere + 0.06) / portee).color = (1.0, 1.0, 1.0, 1.0)
     rapport = _calc(mat, "DIVIDE", ecart, portee)
     mat.node_tree.links.new(rapport, profil.inputs["Factor"])
     # Le JOINT seul, sans le liseré. Le profil sert au relief et court sur toute la
@@ -253,12 +252,15 @@ def _tailler(mat, appareil):
     _creuser(mat, profil.outputs["Color"], 1.0, 0.07)
     _creuser(mat, parite, 0.9, appareil.debord)
     return Bloc(parite, tire_assise.outputs["Value"], tire_bloc.outputs["Value"],
-                tire_fini.outputs["Value"], creux.outputs["Color"], profil.outputs["Color"])
+                tire_fini.outputs["Value"], creux.outputs["Color"], profil.outputs["Color"],
+                _calc(mat, "FRACT", colonne), _calc(mat, "FRACT", rang), u)
 
 
 # Ce que devient la pierre au fond du joint : plus sombre, et PLUS CHAUDE. Le facteur
 # est plus bas dans le bleu que dans le rouge, donc la rainure vire vers l'ocre.
 OMBRE_JOINT = (0.72, 0.66, 0.58)
+# Le fond du joint, moins chaud qu'OMBRE_JOINT : à sa teinte, le joint se lisait en mortier et chaque bloc se cernait d'un trait de chantier.
+FOND_DU_JOINT = (0.68, 0.65, 0.60)
 
 
 def _ombre_du_joint(mat, teinte, creux):
@@ -276,7 +278,7 @@ def _ombre_du_joint(mat, teinte, creux):
     sombre = _noeud(mat, "ShaderNodeMixRGB", -500, -40)
     sombre.blend_type = "MULTIPLY"
     sombre.inputs["Factor"].default_value = 1.0
-    sombre.inputs["Color2"].default_value = (*OMBRE_JOINT, 1.0)
+    sombre.inputs["Color2"].default_value = (*FOND_DU_JOINT, 1.0)
     liens.new(teinte, sombre.inputs["Color1"])
     ombre = _noeud(mat, "ShaderNodeMixRGB", -340, 160)
     liens.new(teinte, ombre.inputs["Color1"])
@@ -286,11 +288,12 @@ def _ombre_du_joint(mat, teinte, creux):
 
 
 # Les quatre bancs du calcaire de Jérusalem, en écart multiplicatif sur la teinte de
-# base : le meleke n'est pas d'une couleur mais d'une bande. Ce n'est pas qu'une valeur
+# base : le meleke n'est pas d'une couleur mais d'une bande, étroite, de l'ivoire au crème —
+# du gris de cendre à l'ivoire, chaque bloc se lisait en pièce rapportée et le mur en chantier. Ce n'est pas qu'une valeur
 # qui change d'un bloc au suivant, c'est la teinte — un mur dont les blocs ne diffèrent
 # qu'en clarté rend un aplat sali, jamais de la pierre.
 #
-# La bande va du gris de cendre à l'ivoire, et NON à l'ocre. Le meleke fraîchement
+# La bande ne va PAS à l'ocre. Le meleke fraîchement
 # scié est presque blanc ; le doré des assises d'Hérode est une patine de vingt
 # siècles, l'état d'une ruine et non d'un Temple en service. La bande ocre qui les
 # précédait (jusqu'à 1,18 0,99 0,89, écrêtée à 1,0 sur le rouge) mettait le pourtour
@@ -301,14 +304,14 @@ def _ombre_du_joint(mat, teinte, creux):
 # banc le plus clair est parti une fois à (0,64 0,68 0,76), plus bleu que rouge, et à
 # l'ombre, où la seule lumière est celle d'un ciel bleu, il rendait du béton. Ce qui
 # change d'un bloc au suivant, c'est de combien il est chaud.
-BANCS_CALCAIRE = ((0.86, 0.87, 0.88), (0.94, 0.94, 0.93),
-                  (1.02, 1.00, 0.97), (1.10, 1.06, 0.98))
+BANCS_CALCAIRE = ((1.04, 1.08, 1.17), (1.06, 1.10, 1.19),
+                  (1.08, 1.11, 1.20), (1.10, 1.13, 1.21))
 
 # Ce que la pluie laisse sur un parement, selon qu'on le lave ou non. Le Temple est en
 # service et entretenu — le Mizbea'h est blanchi deux fois l'an (Middot 3:4) —, et une
 # enceinte entièrement coulée s'y lit en ruine ; la muraille du Har HaBayit et la ville
 # ne sont lavées par personne et gardent la pleine coulure. `_exposer` fait la seconde.
-COULURE_ENTRETENUE, COULURE_EXPOSEE = 0.08, 0.16
+COULURE_ENTRETENUE, COULURE_EXPOSEE = 0.03, 0.16
 
 # Les stylolithes du meleke : des coutures sombres, fines et dentées, qui courent dans le
 # lit de la pierre et s'arrêtent à son bord — c'est elles, pas des veines de marbre, que
@@ -377,7 +380,8 @@ def pierre(name, rgb, appareil=APPAREIL_GAZIT):
         return mat
     liens = mat.node_tree.links
     _bsdf(mat).inputs["Roughness"].default_value = 0.78
-    parite, _, bloc, fini, creux, champ = _tailler(mat, appareil)
+    taille = _tailler(mat, appareil)
+    parite, bloc, fini, creux, champ = taille.parite, taille.tire_bloc, taille.tire_fini, taille.creux, taille.champ
     # Le grain reste dans le champ de la pierre et s'arrête au liseré, qui est ciselé.
     _creuser(mat, _calc(mat, "MULTIPLY", _grain(mat, 0.45), champ), 0.8, 0.035)
     # Piqûre du calcaire : le meleke est poreux, et sans elle la face sciée rend un
@@ -430,9 +434,9 @@ def pierre(name, rgb, appareil=APPAREIL_GAZIT):
     mouchete.inputs["Color2"].default_value = (*OMBRE_JOINT, 1.0)
     liens.new(salissure.outputs["Color"], mouchete.inputs["Color1"])
     liens.new(_calc(mat, "ADD", 0.14, _calc(mat, "MULTIPLY", force,
-                    _calc(mat, "MULTIPLY_ADD", _calc(mat, "SUBTRACT", grain_fin, 0.5), 0.10,
+                    _calc(mat, "MULTIPLY_ADD", _calc(mat, "SUBTRACT", grain_fin, 0.5), 0.02,
                           _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT",
-                                                       _grain_tire(mat, pas, lit), 0.5), 0.22)))),
+                                                       _grain_tire(mat, pas, lit), 0.5), 0.03)))),
               mouchete.inputs["Factor"])
     # La porosité du bloc, au pas de sa moucheture fine : le meleke vacuolaire la porte
     # jusqu'à la face, la pierre sciée fin l'a presque effacée. C'est ce que la visite
@@ -464,9 +468,47 @@ def pierre(name, rgb, appareil=APPAREIL_GAZIT):
     couture.inputs["Color2"].default_value = (*OMBRE_STYLOLITHE, 1.0)
     liens.new(mouchete.outputs["Color"], couture.inputs["Color1"])
     liens.new(_calc(mat, "SUBTRACT", 1.0, _stylolithes(mat, appareil, bloc)), couture.inputs["Factor"])
-    liens.new(_ombre_du_joint(mat, couture.outputs["Color"], creux),
+    liens.new(_ombre_du_joint(mat, _nuer(mat, couture.outputs["Color"], taille), creux),
               _bsdf(mat).inputs["Base Color"])
     return mat
+
+
+# Le meleke est NUÉ : chaque pierre passe du blanc au beige en un dégradé qui la traverse, à son sens et à sa dose, filé
+# de veines verticales. Mêmes valeurs que FIL_DE_NUEE, LONG_DE_NUEE et BEIGE_DE_NUEE de visite/matieres.js.
+FIL_DE_NUEE, LONG_DE_NUEE = 0.3, 1.2
+BEIGE_DE_NUEE = (0.93, 0.87, 0.76)
+
+
+def _veine(mat, taille):
+    etire = _noeud(mat, "ShaderNodeCombineXYZ", -900, 700)
+    mat.node_tree.links.new(_calc(mat, "DIVIDE", taille.u, m(FIL_DE_NUEE)), etire.inputs["X"])
+    mat.node_tree.links.new(_calc(mat, "DIVIDE", _parement(mat)[0], m(LONG_DE_NUEE)), etire.inputs["Y"])
+    mat.node_tree.links.new(_calc(mat, "MULTIPLY", taille.tire_bloc, 37.0), etire.inputs["Z"])
+    bruit = _noeud(mat, "ShaderNodeTexNoise", -700, 700)
+    bruit.inputs["Detail"].default_value = 0.0
+    mat.node_tree.links.new(etire.outputs["Vector"], bruit.inputs["Vector"])
+    return _calc(mat, "SUBTRACT", bruit.outputs["Factor"], 0.5)
+
+
+def _nuer(mat, teinte, taille):
+    angle = _calc(mat, "MULTIPLY", taille.tire_fini, 6.2832)
+    degrade = _calc(mat, "ADD",
+                    _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT", taille.dans_u, 0.5), _calc(mat, "COSINE", angle)),
+                    _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT", taille.dans_z, 0.5), _calc(mat, "SINE", angle)))
+    plage = _noeud(mat, "ShaderNodeMapRange", -520, 520)
+    plage.interpolation_type = "SMOOTHSTEP"
+    plage.inputs["From Min"].default_value = -0.55
+    plage.inputs["From Max"].default_value = 0.55
+    mat.node_tree.links.new(_calc(mat, "MULTIPLY_ADD", degrade, 1.1, _calc(mat, "MULTIPLY", _veine(mat, taille), 0.3)),
+                            plage.inputs["Value"])
+    nue = _noeud(mat, "ShaderNodeMixRGB", -120, 520)
+    nue.blend_type = "MULTIPLY"
+    nue.inputs["Color2"].default_value = (*BEIGE_DE_NUEE, 1.0)
+    mat.node_tree.links.new(teinte, nue.inputs["Color1"])
+    dose = _blanc(mat, _calc(mat, "MULTIPLY_ADD", taille.tire_bloc, 7.3, 1.1))
+    mat.node_tree.links.new(_calc(mat, "MULTIPLY", plage.outputs["Result"], _calc(mat, "MULTIPLY_ADD", dose, 0.55, 0.3)),
+                            nue.inputs["Factor"])
+    return nue.outputs["Color"]
 
 
 # Les trois marbres d'Hérode : « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca
@@ -505,7 +547,8 @@ def marbre_herode(name):
     if not neuf:
         return mat
     liens = mat.node_tree.links
-    _, tire_assise, bloc, fini, creux, _ = _tailler(mat, APPAREIL_HERODE)
+    taille = _tailler(mat, APPAREIL_HERODE)
+    tire_assise, bloc, fini, creux = taille.tire_assise, taille.tire_bloc, taille.tire_fini, taille.creux
     choix = _noeud(mat, "ShaderNodeValToRGB", -680, 160)
     rampe = choix.color_ramp
     rampe.interpolation = 'CONSTANT'

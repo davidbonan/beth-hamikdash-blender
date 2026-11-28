@@ -196,7 +196,7 @@ def poser_lampes(scene, points):
 
 
 def accorder_matieres():
-    """L'albédo de la visite, aucune émission, aucun métal : les lampes de la visite sont posées à part, en lampes."""
+    """L'albédo de la visite, aucune émission, aucun métal, aucun relief : les lampes de la visite sont posées à part, en lampes."""
     for mat in bpy.data.materials:
         if mat.node_tree is None:
             continue
@@ -207,6 +207,9 @@ def accorder_matieres():
                 sans_metal = mat.node_tree.nodes.new("ShaderNodeValue")
                 sans_metal.outputs[0].default_value = 0.0
                 mat.node_tree.links.new(sans_metal.outputs[0], noeud.inputs["Metallic"])
+                # Le relief est à matieres.js, qui le pose sur la carte : cuit, les joints de la grille de Blender restaient en ombres là où la visite n'en trace pas.
+                for lien in list(noeud.inputs["Normal"].links):
+                    mat.node_tree.links.remove(lien)
             elif noeud.bl_idname == "ShaderNodeEmission":
                 noeud.inputs["Strength"].default_value = 0.0
         facteur = ALBEDO_VISITE.get(mat.name)

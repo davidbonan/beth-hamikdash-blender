@@ -38,6 +38,10 @@ const BOISEES = new Set([BOIS, LAMBRIS, BUCHE]);
 // Celles dont les joints se calent sur les arêtes de chaque face, aux profils `assises`.
 // Le marbre d'Hérode aussi : en coordonnée monde, un lit tombait à y = 0 et cernait le pied du Beit d'un trait noir.
 const CALEES = new Set([PIERRE, MURAILLE, MARBRE_HERODE]);
+// Ce que la pierre de taille reçoit du dallage ensoleillé en plus de la carte cuite : à 1, une paroi à l'ombre restait grise, quand un calcaire de Jérusalem en plein jour s'éclaire de sa cour.
+// Dehors, les angles et le pied des murs ne tombent pas sous cette part du ciel ouvert : la cour blanche les éclaire de partout.
+const PLANCHER_DU_CALCAIRE = 1.1;
+const REBOND_DU_CALCAIRE = new Map([[PIERRE, [1.21, 1.27, 1.37]], [DALLE, [1.75, 1.8, 1.9]]]);
 // Celles qui gardent leur appareil au profil sobre : les murs, les sols, l'or, et l'étoffe pour les keruvim de la Parokhet.
 const ESSENTIELLES = new Set([PIERRE, DALLE, METAL, ETOFFE]);
 // Le dôme éclairant est beige et désaturé : à 1, l'or au soleil n'en reflétait qu'un gris-vert.
@@ -177,11 +181,11 @@ const CARREAU = {
   16: [2.8, 0.45, 0.40, 0.50, 0.35],
 };
 
-// Aux profils `fines`, la pierre de taille et le dallage prennent un calcaire scié à ses vacuoles, deux fois plus fin, et appuyé.
-// Au-delà de sa photo, couleur 1,6 et relief ×1,5 : à distance de marche, le mipmap en moyennait les vacuoles et la cour se lisait en aplat.
-// Le parement s'en tient à sa photo : à 1,6, à l'ombre, ses vacuoles le criblaient de points noirs. Son relief les porte au soleil.
+// Aux profils `fines`, la pierre de taille et le dallage prennent un calcaire scié à ses vacuoles, deux fois plus fin.
+// Le parement est scié lisse : ses vacuoles sont des points de COULEUR. En relief, elles le grainaient en crépi ; appuyées, en travertin.
+// Le dallage, foulé, garde un peu plus de relief que le parement.
 const NAPPE_FINE_DE = { 1: "meleke", 10: "meleke", 14: "meleke", 26: "meleke", 13: "dallage" };
-const CARREAU_FIN = { meleke: [2.0, 1.0, 0.7, 1.35, 0.8], dallage: [2.2, 1.6, 0.6, 0.9, 0.6] };
+const CARREAU_FIN = { meleke: [2.0, 0.55, 0.3, 0.30, 0.8], dallage: [2.2, 0.8, 0.6, 0.7, 0.6] };
 
 const FAMILLES = {
   Pierre_claire: PIERRE, Pierre_muraille: MURAILLE, Sol: DALLE,
@@ -325,7 +329,7 @@ float empreinteMax(){ return regard.pixel / regard.incidence; }
 // la nappe se moyenne — ce qui est exactement ce qu'on veut d'elle.
 
 const float AMA = 0.48;
-const float JOINT = 0.06;      // largeur du joint entre deux blocs, en amot
+const float JOINT = 0.045;     // largeur du joint entre deux blocs, en amot : un trait fin, pas une rainure
 const float LISERE = 0.25;     // liseré ciselé qui le borde
 // Le marbre est poli jusqu'à l'arête, sans liseré, et ses blocs se touchent presque : un joint
 // de calcaire y quadrillait la façade de traits. Mêmes valeurs que JOINT_MARBRE et LISERE_MARBRE du blockout.
@@ -359,12 +363,13 @@ const float CREUX_DALLE = 0.015 * AMA;   // 7 mm : un lit de dalle, pas une rain
 // compte le joint cesse d'être une ombre et devient une matière, du mortier étalé
 // entre des blocs, et le mur rend un chantier plutôt qu'un parement.
 const vec3 OMBRE_JOINT = vec3(0.72, 0.66, 0.58);
-// Creux du joint, en mètres : 0,62 de la course de profil sur 2 cm, soit des
-// versants à une trentaine de degrés — une rainure sciée, pas une gorge.
-const float CREUX_M = 0.020;
+// Le fond du joint, moins chaud qu'OMBRE_JOINT : à sa teinte, le joint se lisait en mortier et chaque bloc se cernait d'un trait de chantier. FOND_DU_JOINT du blockout.
+const vec3 FOND_DU_JOINT = vec3(0.68, 0.65, 0.60);
+// Creux du joint, en mètres : le versant garde la pente d'une rainure sciée sur un joint resserré.
+const float CREUX_M = 0.016;
 // Part de la coulure qu'un parement garde : la muraille et la ville entière, le Temple lavé la moitié. COULURE_EXPOSEE du blockout.
-const float COULURE_EXPOSEE = 0.16;
-float exposition(){ return FAMILLE == 11 || FAMILLE == 14 || (FAMILLE >= 19 && FAMILLE != 26) ? 1.0 : 0.5; }
+const float COULURE_ENTRETENUE = 0.03, COULURE_EXPOSEE = 0.16;
+float exposition(){ return FAMILLE == 11 || FAMILLE == 14 || (FAMILLE >= 19 && FAMILLE != 26) ? 1.0 : COULURE_ENTRETENUE / COULURE_EXPOSEE; }
 // Le Kotel au-dessus de sa place : Hérode, les Omeyyades, puis les petites assises, chaque
 // bande calée sur son premier lit. Mêmes valeurs que APPAREILS_KOTEL du blockout, en amot.
 const float Z_PLACE_KOTEL = -51.5833, Z_KOTEL_OMEYYADE = -35.5417, Z_KOTEL_MAMELOUK = -28.875;
@@ -410,7 +415,8 @@ const float PORTEE_DU_FOYER = 9.0;
 const vec3 GRIS_CENDRE = vec3(0.42, 0.42, 0.43);
 
 // Les quatre bancs du calcaire de Jérusalem, en écart multiplicatif : le meleke n'est
-// pas d'une couleur mais d'une bande, du gris de cendre à l'ivoire. Mêmes valeurs que
+// pas d'une couleur mais d'une bande, étroite, de l'ivoire au crème — du gris de cendre
+// à l'ivoire, chaque bloc se lisait en pièce rapportée et le mur en chantier. Mêmes valeurs que
 // BANCS_CALCAIRE du blockout — un mur dont les blocs ne diffèrent qu'en clarté rend un
 // aplat sali, jamais de la pierre.
 // La bande ne va PLUS à l'ocre : le doré des assises d'Hérode est une patine de vingt
@@ -421,8 +427,8 @@ const vec3 GRIS_CENDRE = vec3(0.42, 0.42, 0.43);
 // où la seule lumière est celle d'un ciel bleu. Ce qui change d'un bloc au suivant,
 // c'est de combien il est chaud.
 vec3 banc(float t){
-  vec3 a = vec3(0.86, 0.87, 0.88), b = vec3(0.94, 0.94, 0.93),
-       c = vec3(1.02, 1.00, 0.97), d = vec3(1.10, 1.06, 0.98);
+  vec3 a = vec3(1.04, 1.08, 1.17), b = vec3(1.06, 1.10, 1.19),
+       c = vec3(1.08, 1.11, 1.20), d = vec3(1.10, 1.13, 1.21);
   t = clamp(t, 0.0, 1.0) * 3.0;
   return t < 1.0 ? mix(a, b, t) : (t < 2.0 ? mix(b, c, t - 1.0) : mix(c, d, t - 2.0));
 }
@@ -454,13 +460,13 @@ Finition finition(float t){
   // — les quatre autres se lisent CONTRE lui.
   if (k <= 0) return Finition(1.5, 1.0, 1.00, 0.0, 0.45, 0.090, 1.00,  0.00);
   // Sciée couchée : même outil, le bloc tourné sur son lit — les stries traversent.
-  if (k == 1) return Finition(1.7, 1.0, 1.05, 1.0, 0.50, 0.075, 0.85, -0.03);
+  if (k == 1) return Finition(1.7, 1.0, 1.00, 1.0, 0.50, 0.075, 0.95, -0.03);
   // Piquée : le meleke vacuolaire, poreux jusqu'à la face, que la scie n'efface pas.
-  if (k == 2) return Finition(0.9, 1.0, 1.55, 0.0, 0.22, 0.030, 1.60,  0.10);
+  if (k == 2) return Finition(0.9, 1.0, 1.15, 0.0, 0.22, 0.030, 1.20,  0.10);
   // Layée : reprise au ciseau en peigne serré, la seule dont la trace soit régulière.
-  if (k == 3) return Finition(2.2, 1.0, 0.70, 1.0, 0.32, 0.130, 0.95,  0.02);
+  if (k == 3) return Finition(2.2, 1.0, 0.90, 1.0, 0.32, 0.130, 1.00,  0.02);
   // À banc : la pierre est LITÉE, et ses strates traversent la face en bandes.
-  return Finition(2.6, 5.0, 1.45, 0.0, 0.60, 0.045, 1.10, -0.04);
+  return Finition(2.6, 2.0, 1.10, 0.0, 0.60, 0.045, 1.05, -0.04);
 }
 
 // Distance au joint le plus proche, en amot, le long d'une coordonnée de monde.
@@ -624,16 +630,14 @@ Bloc tailler(vec3 P, vec3 N, Appareil a){
   b.dans = vec2(fract(colonne), fract(rang));
   b.taille = pas;
   float d = min(dz, du);
-  // Le profil du bloc, en trois pentes : le joint, le liseré presque plat, le champ.
-  // 0,62 de la course descend dans le joint, et il ne reste que 0,32 pour la marche du
-  // bloc — une pierre sciée n'est proéminente que d'un cheveu. Plus haut, le relief
-  // cernait chaque bloc d'un jonc clair et le mur rendait un carrelage.
+  // Le profil du bloc, en deux pentes : le joint, puis le liseré presque plat.
+  // 0,62 de la course descend dans le joint ; le champ affleure le liseré. Une marche
+  // de 0,32 entre eux traçait un second trait autour de chaque bloc, un cadre de chantier.
   // Ce profil est linéaire par morceaux : sa dérivée s'écrit. C'est elle qui creuse le
   // joint pour la lumière, là où la teinte seule ne faisait qu'un trait peint.
   float pixelJoint = (dz < du ? empreinte(vec3(0.0, 1.0, 0.0)) : empreinte(b.axe)) / AMA;
   float dprofil = 0.62 * penteRampe(d, vec2(0.0, a.joint), pixelJoint)
-                + 0.06 * penteRampe(d, vec2(a.joint, a.lisere), pixelJoint)
-                + 0.32 * penteRampe(d, vec2(a.joint + a.lisere, 0.06), pixelJoint);
+                + 0.06 * penteRampe(d, vec2(a.joint, a.lisere), pixelJoint);
   // La marche d'assise n'agit que sur le LIT : un joint vertical sépare deux blocs du
   // même rang, qui affleurent. Les deux versants d'un même lit tombent dans des assises
   // de parité opposée, donc dans des marches opposées — c'est cette dissymétrie-là qui
@@ -673,6 +677,19 @@ float stylolithes(vec3 P, Bloc b, Appareil a){
   return tire < DEUX_STYLOLITHES ? min(ligne, stylolithe(P, b, a, tire + 0.5)) : ligne;
 }
 
+// Le meleke est NUÉ : chaque pierre passe du blanc au beige en un dégradé qui la traverse, à son sens et à sa dose, filé
+// de veines verticales. Des plages rondes, tirées d'un bruit, se lisaient en taches.
+const float FIL_DE_NUEE = 0.3, LONG_DE_NUEE = 1.2;    // amot : largeur et longueur d'une veine
+const vec3 BEIGE_DE_NUEE = vec3(0.93, 0.87, 0.76);
+vec3 nuee(vec3 P, Bloc b){
+  float angle = b.tireFini * 6.2832;
+  float degrade = dot(b.dans - 0.5, vec2(cos(angle), sin(angle)));
+  vec3 q = vec3(b.u / FIL_DE_NUEE, P.y / LONG_DE_NUEE, b.tireBloc * 37.0) / AMA;
+  float veine = octave(q, empreinteMax() / (FIL_DE_NUEE * AMA)) - 0.5;
+  float plage = smoothstep(-0.55, 0.55, degrade * 1.1 + veine * 0.3);
+  return mix(vec3(1.0), BEIGE_DE_NUEE, plage * (0.3 + 0.55 * alea1(b.tireBloc * 7.3 + 1.1)));
+}
+
 void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out float rugo, out vec4 photo){
   if (abs(N.y) > 0.7) {                 // à plat : des dalles, une assise n'y a pas de sens
     float usure;
@@ -693,15 +710,16 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
   // La moucheture DÉVIE autour d'une moyenne fixe : d'un bloc au suivant c'est son
   // motif qui change, jamais sa valeur. La teinte est l'affaire du banc, et cinq
   // finitions qui s'éclairciraient l'une l'autre rendraient cinq calcaires.
-  float mouchete = 0.14 + ((grain(P * vec3(1.0, taille.lit, 1.0) / (taille.pas * AMA), empreinteMax() * taille.lit / (taille.pas * AMA)) - 0.5) * 0.22
-                         + (grain(P / (taille.fin * AMA), empreinteMax() / (taille.fin * AMA)) - 0.5) * 0.10) * taille.force;
+  float mouchete = 0.14 + ((grain(P * vec3(1.0, taille.lit, 1.0) / (taille.pas * AMA), empreinteMax() * taille.lit / (taille.pas * AMA)) - 0.5) * 0.03
+                         + (grain(P / (taille.fin * AMA), empreinteMax() / (taille.fin * AMA)) - 0.5) * 0.02) * taille.force;
   float f = b.parite * 0.10 + grain(P / (30.0 * AMA)) * 0.22 + b.tireBloc * 0.68;
   vec3 base = banc(f) * mix(vec3(1.0), OMBRE_JOINT, clamp(coulure + mouchete, 0.0, 1.0))
             * mix(OMBRE_STYLOLITHE, vec3(1.0), stylolithes(P, b, a));
 #ifdef IRREGULARITE
   base *= nuancer(b.tireBloc * 29.0 + b.num, ${IRREG.nuance.toFixed(3)});
 #endif
-  teinte = mix(base * OMBRE_JOINT, base, b.creux);
+  base *= nuee(P, b);
+  teinte = mix(base * FOND_DU_JOINT, base, b.creux);
   // La rugosité varie DANS le bloc, pas seulement d'un bloc à l'autre : sous un soleil
   // rasant c'est le lustre qui donne la surface, la teinte ne fait que la colorer.
   rugo = (b.tireBloc - 0.5) * 0.18 + (grain(P / (0.35 * AMA), empreinteMax() / (0.35 * AMA)) - 0.5) * 0.16 + taille.lustre;
@@ -748,7 +766,7 @@ void marbreHerode(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rug
   // L'assise porte la vague ; d'un bloc au suivant, à peine une nuance, sinon la façade tourne au patchwork.
   float f = b.parite * 0.10 + grain(P / (30.0 * AMA)) * 0.22 + b.tireBloc * 0.68;
   vec3 base = marbre * mix(vec3(0.97, 0.97, 0.98), vec3(1.03, 1.02, 1.00), clamp(f, 0.0, 1.0));
-  teinte = mix(base * OMBRE_JOINT, base, b.creux);
+  teinte = mix(base * FOND_DU_JOINT, base, b.creux);
   rugo = (b.tireBloc - 0.5) * 0.06;
   // Deux tirages du bloc sur chaque plan : celui de l'assise alignait la même veine sur tout le rang.
   photo = vec4(vec3(b.tireBloc, b.tireFini, b.tireBloc + b.tireFini) * 13.0, 1.0);
@@ -1672,7 +1690,8 @@ export function habiller(materiau, horloges, jeux) {
     + (fine ? "#define NAPPE_FINE\n" : "")
     + (PROFIL.textures.irregularite ? "#define IRREGULARITE\n" : "")
     + (PROFIL.textures.assises && CALEES.has(rendue) ? "#define ASSISES\n" : "")
-    + (BOISEES.has(rendue) ? "#define FIBRE\n" : "");
+    + (BOISEES.has(rendue) ? "#define FIBRE\n" : "")
+    + (REBOND_DU_CALCAIRE.has(rendue) ? `#define PLANCHER_DU_CALCAIRE ${PLANCHER_DU_CALCAIRE.toFixed(2)}\n#define REBOND_DU_CALCAIRE vec3(${REBOND_DU_CALCAIRE.get(rendue).map((k) => k.toFixed(2)).join(", ")})\n` : "");
 
   // La sonde du Heikhal pose son propre reflet, celui de la salle : ce n'est plus le ciel qu'il faut éteindre.
   const refletDuCiel = () => (materiau.userData.refletVoitLeCiel === false ? "" : "#define REFLET_DU_CIEL\n");
@@ -1764,6 +1783,12 @@ export function habiller(materiau, horloges, jeux) {
             vec3 mCuite = lightMapIrradiance * mRelief * mReliefCuit * mPenombre;
           #endif
           mCuite *= uTeinteCiel;
+          #ifdef REBOND_DU_CALCAIRE
+            // Le plancher apporte le ciel : seulement à découvert, sans quoi il grise une salle vue par sa porte.
+            float mDecouvert = smoothstep(0.55, 0.85, mPartDuCiel);
+            mCuite = mix(mCuite, max(mCuite, cielPlat * uTeinteCiel * PLANCHER_DU_CALCAIRE * mReliefCuit), mDecouvert);
+            mCuite *= mix(vec3(1.0), REBOND_DU_CALCAIRE, smoothstep(0.25, 0.55, mPartDuCiel));
+          #endif
         #endif
         float mPlan = 0.0;
         #ifdef REFLET_DU_DALLAGE
