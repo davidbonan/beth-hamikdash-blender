@@ -41,7 +41,7 @@ const CALEES = new Set([PIERRE, MURAILLE, MARBRE_HERODE]);
 // Ce que la pierre de taille reçoit du dallage ensoleillé en plus de la carte cuite : à 1, une paroi à l'ombre restait grise, quand un calcaire de Jérusalem en plein jour s'éclaire de sa cour.
 // Dehors, les angles et le pied des murs ne tombent pas sous cette part du ciel ouvert : la cour blanche les éclaire de partout.
 const PLANCHER_DU_CALCAIRE = 1.1;
-const REBOND_DU_CALCAIRE = new Map([[PIERRE, [1.21, 1.27, 1.37]], [DALLE, [1.75, 1.8, 1.9]]]);
+const REBOND_DU_CALCAIRE = new Map([[PIERRE, [1.44, 1.52, 1.72]], [DALLE, [1.75, 1.8, 1.9]]]);
 // Celles qui gardent leur appareil au profil sobre : les murs, les sols, l'or, et l'étoffe pour les keruvim de la Parokhet.
 const ESSENTIELLES = new Set([PIERRE, DALLE, METAL, ETOFFE]);
 // Le dôme éclairant est beige et désaturé : à 1, l'or au soleil n'en reflétait qu'un gris-vert.
