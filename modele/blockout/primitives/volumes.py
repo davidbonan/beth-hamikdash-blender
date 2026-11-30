@@ -442,6 +442,13 @@ def rampe(name, x0, x1, y0, y1, z0, z1, montee, col, mat=None, epaisseur=1.0):
     return mesh_from_pydata(name, verts, faces, col, mat)
 
 
+def morceau_de_mur(objet, mur):
+    """Marque `objet` comme un morceau de `mur` : la visite cale ses assises sur le mur entier, et la coupe n'est pas une arête de pierre."""
+    objet["parement"] = mur
+    objet["sans_biseau"] = True
+    return objet
+
+
 def mur_perce(name, x0, x1, y0, y1, z0, z1, col, portes, h_porte, mat=None):
     """Mur droit percé d'ouvertures : segments pleins, plus un linteau sur chaque porte.
 
@@ -456,9 +463,9 @@ def mur_perce(name, x0, x1, y0, y1, z0, z1, col, portes, h_porte, mat=None):
 
     def morceau(suffixe, u0, u1, zb, zh):
         if long_x:
-            box(f"{name}_{suffixe}", u0, u1, y0, y1, zb, zh, col, mat)
+            morceau_de_mur(box(f"{name}_{suffixe}", u0, u1, y0, y1, zb, zh, col, mat), name)
         else:
-            box(f"{name}_{suffixe}", x0, x1, u0, u1, zb, zh, col, mat)
+            morceau_de_mur(box(f"{name}_{suffixe}", x0, x1, u0, u1, zb, zh, col, mat), name)
 
     for k in range(0, len(bornes) - 1, 2):
         morceau(f"plein_{k // 2}", bornes[k], bornes[k + 1], z0, z1)

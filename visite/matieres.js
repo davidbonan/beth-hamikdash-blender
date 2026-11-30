@@ -585,27 +585,49 @@ struct Appareil { float assise; float courte; float longue; float debord; float 
 struct Bloc { float num; float parite; float tireAssise; float tireBloc; float tireFini;
               float u; vec3 axe; vec3 pente; float creux; vec2 dans; vec2 taille; };
 
-Bloc tailler(vec3 P, vec3 N, Appareil a){
+// Le lit où tombe un point : son écart au joint (amot), le sens de ce joint, le rang continu, le pas (m) et le numéro de l'assise.
+struct Lit { float ecart; float sens; float rang; float pas; float num; };
+
+// Les assises de la face, en pas égaux entre ses arêtes.
+Lit litsDeLaFace(vec3 P, Appareil a){
+  Lit l;
+  l.pas = a.assise * AMA;
+#ifdef ASSISES
+  vec3 etendue = vBornesMax - vBornesMin;
+  if (etendue.y > 0.01) {
+    l.ecart = ecartCale(P.y, vBornesMin.y, etendue.y, a.assise, 0.0, l.rang, l.sens, l.pas);
+    // Pair, pour garder la parité : deux faces calées comptent toutes deux leurs assises depuis zéro.
+    l.num = floor(l.rang) + 2.0 * floor(alea3(floor(vBornesMin * 4.0)) * 50.0);
+    return l;
+  }
+#endif
+  l.ecart = ecart(P.y, a.assise, l.rang, l.sens);
+  l.num = floor(l.rang);
+  return l;
+}
+
+// Les assises comptées depuis le sol, comme APPAREIL_HERODE du blockout : tous les morceaux du bâtiment partagent leurs lits, et leurs marbres.
+Lit litsDuBatiment(vec3 P, Appareil a){
+  Lit l;
+  l.pas = a.assise * AMA;
+  l.ecart = ecart(P.y, a.assise, l.rang, l.sens);
+  l.num = floor(l.rang);
+  return l;
+}
+
+Bloc tailler(vec3 P, vec3 N, Appareil a, Lit lit){
   Bloc b;
-  float rang, sensZ, sensU, dz, du, colonne;
-  vec2 pas = vec2(0.0, a.assise * AMA);
+  float sensU, du, colonne;
 #ifdef ASSISES
   vec3 etendue = vBornesMax - vBornesMin;
   bool calee = etendue.y > 0.01;
 #else
   const bool calee = false;
 #endif
-#ifdef ASSISES
-  if (calee) dz = ecartCale(P.y, vBornesMin.y, etendue.y, a.assise, 0.0, rang, sensZ, pas.y);
-  else
-#endif
-  dz = ecart(P.y, a.assise, rang, sensZ);
+  float rang = lit.rang, sensZ = lit.sens, dz = lit.ecart;
+  vec2 pas = vec2(0.0, lit.pas);
   b.parite = mod(floor(rang), 2.0);
-  b.num = floor(rang);
-#ifdef ASSISES
-  // Pair, pour garder la parité : deux faces calées comptent toutes deux leurs assises depuis zéro.
-  if (calee) b.num += 2.0 * floor(alea3(floor(vBornesMin * 4.0)) * 50.0);
-#endif
+  b.num = lit.num;
   b.tireAssise = alea1(b.num * 1.7 + 3.1);
   float longueur = b.tireAssise > 0.5 ? a.longue : a.courte;
   pas.x = longueur * AMA;
@@ -696,7 +718,7 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
     dalles(P, PAVAGE_DES_COURS, teinte, pente, rugo, usure, photo);
     return;
   }
-  Bloc b = tailler(P, N, a);
+  Bloc b = tailler(P, N, a, litsDeLaFace(P, a));
 #ifdef IRREGULARITE
   mInclinaison = incliner(b.dans, b.taille, b.axe, vec3(0.0, 1.0, 0.0), b.tireBloc * 53.0 + b.num, ${IRREG.bloc.toFixed(4)}, ${IRREG.bombe.toFixed(4)});
 #endif
@@ -750,23 +772,36 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
   photo = vec4(vec3(b.tireBloc, b.tireAssise, b.tireFini) * 13.0, taille.relief);
 }
 
+// Les trois marbres de Rashi, chacun du clair au profond : une pierre passe de l'un à l'autre. Teintes : CHOIX.
+const vec3 MARMARA_CLAIR = vec3(1.00, 1.00, 1.00), MARMARA_PROFOND = vec3(0.90, 0.92, 0.94);
+const vec3 KOHLA_CLAIR = vec3(0.88, 0.95, 1.03), KOHLA_PROFOND = vec3(0.64, 0.78, 0.98);
+const vec3 SHISHA_CLAIR = vec3(0.90, 1.00, 0.88), SHISHA_PROFOND = vec3(0.64, 0.86, 0.68);
+
+// « כאדותא דימא » : dans chaque pierre la teinte roule en houle couchée le long du lit, et la pierre entière penche vers le clair ou le profond.
+float houle(vec3 P, Bloc b){
+  float phase = b.tireBloc * 6.2832;
+  float creux = P.y / (6.0 * AMA) + 0.45 * sin(b.u / (9.0 * AMA) + phase) + 1.1 * grain(P / (8.0 * AMA));
+  float onde = sin(creux * 6.2832 + phase);
+  float penche = (b.dans.y - 0.5) * (b.tireFini * 2.0 - 1.0) + (b.dans.x - 0.5) * (b.tireBloc * 2.0 - 1.0) * 0.6;
+  return clamp(0.45 + 0.28 * onde + 0.80 * penche + (b.tireFini - 0.5) * 0.35, 0.0, 1.0);
+}
+
 void marbreHerode(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, out vec4 photo){
   if (abs(N.y) > 0.7) {
     float usure;
     dalles(P, PAVAGE_DES_COURS, teinte, pente, rugo, usure, photo);
     return;
   }
-  Bloc b = tailler(P, N, Appareil(ASSISE_HERODE, 8.0, 10.0, DEBORD, JOINT_MARBRE, LISERE_MARBRE));
+  Appareil a = Appareil(ASSISE_HERODE, 8.0, 10.0, DEBORD, JOINT_MARBRE, LISERE_MARBRE);
+  Bloc b = tailler(P, N, a, litsDuBatiment(P, a));
   pente = b.pente;
-  // « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca 51b), trois FROIDS selon Rashi,
-  // tirés par assise entière : mêmes écarts au shesh que MARBRES_HERODE du blockout. C'est leur
-  // écart qui fait la vague, « שהאבנים משונים במראיהן זו מזו » (Rashi sur Soucca 51b).
-  vec3 marbre = b.tireAssise < 0.3333 ? vec3(1.00, 1.00, 1.00)
-              : (b.tireAssise < 0.6667 ? vec3(0.83, 0.92, 1.02) : vec3(0.85, 0.97, 0.83));
-  // L'assise porte la vague ; d'un bloc au suivant, à peine une nuance, sinon la façade tourne au patchwork.
-  float f = b.parite * 0.10 + grain(P / (30.0 * AMA)) * 0.22 + b.tireBloc * 0.68;
-  vec3 base = marbre * mix(vec3(0.97, 0.97, 0.98), vec3(1.03, 1.02, 1.00), clamp(f, 0.0, 1.0));
-  teinte = mix(base * FOND_DU_JOINT, base, b.creux);
+  // « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca 51b), trois FROIDS selon Rashi, tirés par
+  // assise entière : mêmes écarts que MARBRES_HERODE du blockout. Les pierres d'un rang diffèrent entre elles,
+  // « שהאבנים משונים במראיהן זו מזו » (Rashi sur Soucca 51b), mais restent du même marbre.
+  float t = houle(P, b);
+  vec3 marbre = b.tireAssise < 0.3333 ? mix(MARMARA_CLAIR, MARMARA_PROFOND, t)
+              : (b.tireAssise < 0.6667 ? mix(KOHLA_CLAIR, KOHLA_PROFOND, t) : mix(SHISHA_CLAIR, SHISHA_PROFOND, t));
+  teinte = mix(marbre * FOND_DU_JOINT, marbre, b.creux);
   rugo = (b.tireBloc - 0.5) * 0.06;
   // Deux tirages du bloc sur chaque plan : celui de l'assise alignait la même veine sur tout le rang.
   photo = vec4(vec3(b.tireBloc, b.tireFini, b.tireBloc + b.tireFini) * 13.0, 1.0);
@@ -1568,13 +1603,25 @@ function composantes(index, nombre) {
   return Int32Array.from({ length: nombre }, (_, i) => racine(i));
 }
 
-// Chaque morceau d'un seul tenant reçoit sa boîte dans le monde : les joints de `tailler` s'y calent.
+// Le vert de la couleur numérote le mur dont un morceau fait partie (beit_hamikdash_visite.py) : ses morceaux prennent tous la boîte du mur.
+function rattacherAuxMurs(racines, couleur) {
+  if (!couleur) return racines;
+  const murs = new Map();
+  return racines.map((racine, i) => {
+    const mur = Math.round(couleur.getY(i) * 65535);
+    if (!mur) return racine;
+    if (!murs.has(mur)) murs.set(mur, racine);
+    return murs.get(mur);
+  });
+}
+
+// Chaque morceau d'un seul tenant reçoit sa boîte dans le monde, celle de son mur s'il en est un : les joints de `tailler` s'y calent.
 export function calerLesAssises(maillage) {
   const famille = FAMILLES[maillage.material.name.replace(/_grave$/, "")];
   const { geometry } = maillage;
   if (!PROFIL.textures.assises || !CALEES.has(famille) || !geometry.index) return;
   const position = geometry.attributes.position;
-  const racines = composantes(geometry.index.array, position.count);
+  const racines = rattacherAuxMurs(composantes(geometry.index.array, position.count), geometry.attributes.color);
   const min = new Map(), max = new Map(), p = new THREE.Vector3();
   maillage.updateWorldMatrix(true, false);
   for (let i = 0; i < position.count; i++) {

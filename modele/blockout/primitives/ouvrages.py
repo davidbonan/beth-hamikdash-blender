@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 from .matieres import MAT_CEDRE, MAT_MARBRE_HERODE, braise
 from .parametres import m
-from .volumes import _lisser, box, braises, cyl, mesh_from_pydata, piece_tournee, plage, prism, tore
+from .volumes import _lisser, box, braises, cyl, mesh_from_pydata, morceau_de_mur, piece_tournee, plage, prism, tore
 from .gravures import largeur_gravure, timora
 
 
@@ -53,9 +53,9 @@ def paroi_percee(name, x0, x1, y0, y1, z0, z1, col, mat, baies):
         if u1 - u0 <= 0 or zh - zb <= 0:
             return
         if horizontal:
-            box(f"{name}_{suffixe}", u0, u1, y0, y1, zb, zh, col, mat)
+            morceau_de_mur(box(f"{name}_{suffixe}", u0, u1, y0, y1, zb, zh, col, mat), name)
         else:
-            box(f"{name}_{suffixe}", x0, x1, u0, u1, zb, zh, col, mat)
+            morceau_de_mur(box(f"{name}_{suffixe}", x0, x1, u0, u1, zb, zh, col, mat), name)
 
     bord = a0
     for k, (u0, u1, zb, zh) in enumerate(sorted(baies)):
@@ -612,7 +612,7 @@ def massif_evide(name, x0, x1, y0, y1, z0, z1, vides, col, mat=None):
         box(name, *blocs[0], col, mat)
         return
     for k, bloc in enumerate(blocs):
-        box(f"{name}_{k:02d}", *bloc, col, mat)["sans_biseau"] = True
+        morceau_de_mur(box(f"{name}_{k:02d}", *bloc, col, mat), name)
 
 
 EPAISSEUR_PLACAGE = 0.1   # amot : l'or est une feuille, la boîte doit rester visible

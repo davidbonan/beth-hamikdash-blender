@@ -332,8 +332,19 @@ def fibres_de(objet):
     return axe * travers, coeur
 
 
-# gltfpack jette tout attribut hors du glTF standard : la couleur porte le numéro de pièce, les extras du nœud sa table.
+# gltfpack jette tout attribut hors du glTF standard : la couleur porte les numéros, les extras du nœud la table des fibres.
 PIECES = "Pieces"
+
+
+def peindre_le_numero(objet, canal, numero):
+    """Écrit `numero` dans le `canal` (0 rouge, 1 vert) de COLOR_0 sur tous les sommets d'`objet`."""
+    if objet.data.users > 1:
+        objet.data = objet.data.copy()
+    couleur = objet.data.color_attributes.get(PIECES) or objet.data.color_attributes.new(PIECES, "FLOAT_COLOR", "POINT")
+    valeurs = np.empty(len(objet.data.vertices) * 4, dtype=np.float32)
+    couleur.data.foreach_get("color", valeurs)
+    valeurs[canal::4] = numero / 65535
+    couleur.data.foreach_set("color", valeurs)
 
 
 def numeroter_les_pieces(objets):
@@ -341,13 +352,18 @@ def numeroter_les_pieces(objets):
     pieces = [o for o in objets if any(f.material and f.material.get("bois") for f in o.material_slots)]
     table = []
     for numero, objet in enumerate(pieces, start=1):
-        if objet.data.users > 1:
-            objet.data = objet.data.copy()
         fibre, coeur = fibres_de(objet)
         table += [*map(float, en_repere_gltf(fibre)), *map(float, en_repere_gltf(coeur))]
-        couleur = objet.data.color_attributes.new(PIECES, "FLOAT_COLOR", "POINT")
-        couleur.data.foreach_set("color", np.tile(np.array([numero / 65535, 0.0, 0.0, 1.0], dtype=np.float32), len(objet.data.vertices)))
+        peindre_le_numero(objet, 0, numero)
     return table
+
+
+def numeroter_les_parements(objets):
+    """Numérote dans le vert de COLOR_0 les morceaux de chaque mur (`morceau_de_mur`) : la visite cale leurs assises sur le mur entier."""
+    murs = sorted({o["parement"] for o in objets if "parement" in o})
+    for objet in objets:
+        if "parement" in objet:
+            peindre_le_numero(objet, 1, murs.index(objet["parement"]) + 1)
 
 
 def concepts():
@@ -583,6 +599,7 @@ def exporter(chantier):
     for ident in sorted(groupes):
         objets = sorted(groupes[ident], key=lambda o: o.name)
         fibres = numeroter_les_pieces(objets)
+        numeroter_les_parements(objets)
         fusionnes[ident] = fusionner(ident, objets)
         if fibres:
             fusionnes[ident]["fibres"] = fibres

@@ -519,6 +519,8 @@ def _nuer(mat, teinte, taille):
 # C'est leur écart qui fait « כאדותא דימא » : « שהאבנים משונים במראיהן זו מזו »
 # (Rashi sur Soucca 51b). Chroma : CHOIX, franc sans tourner à la mosaïque.
 MARBRES_HERODE = ((0.94, 0.93, 0.89), (0.78, 0.86, 0.91), (0.80, 0.90, 0.74))
+# Le profond de chacun : une pierre passe du clair au profond, comme les *_PROFOND de visite/matieres.js.
+MARBRES_HERODE_PROFONDS = ((0.85, 0.86, 0.84), (0.57, 0.71, 0.87), (0.57, 0.77, 0.57))
 APPAREIL_HERODE = Appareil(ASSISE_HERODE, PIERRE_LONG, DEBORD_ASSISE, JOINT_MARBRE, LISERE_MARBRE)
 RUGOSITE_MARBRE = 0.30
 # Le scan Marble001 que fabrique beit_hamikdash_nappes.py. Mêmes réglages que CARREAU[9] de
@@ -540,8 +542,8 @@ def marbre_herode(name):
     Le marbre se tire par ASSISE et non par bloc — CHOIX : « בְּאַבְנֵי שֵׁישָׁא כּוּחְלָא
     וּמַרְמְרָא » (*Soucca* 51b ; *Baba Batra* 4a) nomme les trois pierres sans dire
     comment elles se répartissent. Par rangs entiers, elles font les vagues que les
-    Sages ont préférées à l'or ; tirées bloc à bloc, elles feraient une mosaïque. Le
-    tirage du bloc ne sert plus qu'à nuancer la teinte à l'intérieur du rang.
+    Sages ont préférées à l'or ; tirées bloc à bloc, elles feraient une mosaïque. Dans
+    le rang, chaque pierre passe du clair au profond de son marbre (`_houle`).
     """
     mat, neuf = _neuf(name, MARBRES_HERODE[0])
     if not neuf:
@@ -549,26 +551,12 @@ def marbre_herode(name):
     liens = mat.node_tree.links
     taille = _tailler(mat, APPAREIL_HERODE)
     tire_assise, bloc, fini, creux = taille.tire_assise, taille.tire_bloc, taille.tire_fini, taille.creux
-    choix = _noeud(mat, "ShaderNodeValToRGB", -680, 160)
-    rampe = choix.color_ramp
-    rampe.interpolation = 'CONSTANT'
-    rampe.elements[0].position = 0.0
-    rampe.elements[0].color = (*MARBRES_HERODE[0], 1.0)
-    rampe.elements[1].position = 1.0 / 3.0
-    rampe.elements[1].color = (*MARBRES_HERODE[1], 1.0)
-    rampe.elements.new(2.0 / 3.0).color = (*MARBRES_HERODE[2], 1.0)
-    liens.new(tire_assise, choix.inputs["Factor"])
+    clair = _marbre_du_rang(mat, MARBRES_HERODE, tire_assise, 160)
+    profond = _marbre_du_rang(mat, MARBRES_HERODE_PROFONDS, tire_assise, -40)
     teinte = _noeud(mat, "ShaderNodeMixRGB", -500, 160)
-    teinte.blend_type = "MULTIPLY"
-    teinte.inputs["Factor"].default_value = 1.0
-    liens.new(choix.outputs["Color"], teinte.inputs["Color1"])
-    nuance = _noeud(mat, "ShaderNodeValToRGB", -680, -40)
-    # L'assise porte la vague ; d'un bloc au suivant, à peine une nuance, sinon la façade tourne au patchwork.
-    nuance.color_ramp.elements[0].color = (0.97, 0.97, 0.98, 1.0)
-    nuance.color_ramp.elements[1].color = (1.03, 1.02, 1.00, 1.0)
-    liens.new(_calc(mat, "MULTIPLY_ADD", _grain(mat, 24.0), 0.45,
-                    _calc(mat, "MULTIPLY", bloc, 0.55)), nuance.inputs["Factor"])
-    liens.new(nuance.outputs["Color"], teinte.inputs["Color2"])
+    liens.new(_houle(mat, taille), teinte.inputs["Factor"])
+    liens.new(clair, teinte.inputs["Color1"])
+    liens.new(profond, teinte.inputs["Color2"])
     photo, ecart_rugosite = _nappe_par_bloc(mat, bloc, fini)
     marbre = _noeud(mat, "ShaderNodeMixRGB", -340, 320)
     marbre.blend_type = "MULTIPLY"
@@ -582,6 +570,35 @@ def marbre_herode(name):
                     _calc(mat, "MULTIPLY_ADD", _calc(mat, "SUBTRACT", bloc, 0.5), 0.06, RUGOSITE_MARBRE)),
               _bsdf(mat).inputs["Roughness"])
     return mat
+
+
+def _marbre_du_rang(mat, marbres, tire_assise, y):
+    """Le marbre que l'assise tire parmi les trois `marbres`."""
+    choix = _noeud(mat, "ShaderNodeValToRGB", -680, y)
+    rampe = choix.color_ramp
+    rampe.interpolation = 'CONSTANT'
+    rampe.elements[0].position = 0.0
+    rampe.elements[0].color = (*marbres[0], 1.0)
+    rampe.elements[1].position = 1.0 / 3.0
+    rampe.elements[1].color = (*marbres[1], 1.0)
+    rampe.elements.new(2.0 / 3.0).color = (*marbres[2], 1.0)
+    mat.node_tree.links.new(tire_assise, choix.inputs["Factor"])
+    return choix.outputs["Color"]
+
+
+def _houle(mat, bloc):
+    """« כאדותא דימא » : du clair (0) au profond (1), la teinte roule en houle couchée le long du lit, et la pierre entière penche. Même formule que houle() de visite/matieres.js."""
+    z = _parement(mat)[0]
+    phase = _calc(mat, "MULTIPLY", bloc.tire_bloc, 6.2832)
+    ride = _calc(mat, "MULTIPLY", _calc(mat, "SINE", _calc(mat, "ADD", _calc(mat, "DIVIDE", bloc.u, m(9.0)), phase)), 0.45)
+    creux = _calc(mat, "ADD", _calc(mat, "DIVIDE", z, m(6.0)), _calc(mat, "MULTIPLY_ADD", _grain(mat, 8.0), 1.1, ride))
+    onde = _calc(mat, "SINE", _calc(mat, "MULTIPLY_ADD", creux, 6.2832, phase))
+    penche_z = _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT", bloc.dans_z, 0.5), _calc(mat, "MULTIPLY_ADD", bloc.tire_fini, 2.0, -1.0))
+    penche_u = _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT", bloc.dans_u, 0.5), _calc(mat, "MULTIPLY_ADD", bloc.tire_bloc, 1.2, -0.6))
+    penche = _calc(mat, "ADD", penche_z, penche_u)
+    fond = _calc(mat, "MULTIPLY_ADD", bloc.tire_fini, 0.35, 0.45 - 0.175)
+    houle = _calc(mat, "MULTIPLY_ADD", onde, 0.28, _calc(mat, "MULTIPLY_ADD", penche, 0.80, fond))
+    return _calc(mat, "MINIMUM", _calc(mat, "MAXIMUM", houle, 0.0), 1.0)
 
 
 def _nappe_par_bloc(mat, tire_bloc, tire_fini):

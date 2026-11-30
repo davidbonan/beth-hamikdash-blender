@@ -278,12 +278,13 @@ for _cote, _s in (("S", -1), ("N", 1)):
     box(f"Nikanor_ulam_corniche_filet_{_cote}", ULAM_X0, ULAM_FACE + 1.0,
         *sorted((_s * (ULAM_DEHORS + 1.0), _s * (ULAM_DEHORS + _bord))), _z - _m, _z + _m, "20_Azara", MAT_NEHOSHET())
 # « בְּרֹאשׁ הָאַיִל הָיָה עָשׂוּי כְּמִין כּוֹתֶרֶת, דּוֹמֶה לְדֶקֶל » (Rashi sur 40:16) : un chapiteau, et qui a la forme d'un
-# palmier — une cloche de seize palmes de bronze serrées, nervurées, liées au col par cinq anneaux, sous un abaque de
-# pierre. Base, cloche, anneaux, abaque et bronze : CHOIX.
+# palmier — une cloche de seize palmes de bronze serrées, nervurées, liées au col par cinq anneaux, leurs pointes
+# rabattues en coupole basse : l'eil ne porte rien. Base, cloche, anneaux et bronze : CHOIX.
 EIL_ANNEAUX = [(EIL_R + d, 0.2 * k + h) for k in range(5) for d, h in ((0.0, 0.0), (0.1, 0.04), (0.1, 0.16), (0.0, 0.2))]
-EIL_PALMES, EIL_CLOCHE, EIL_EVASEMENT, EIL_ABAQUE = 16, 4.6, 1.15, (1.3, 0.7)
+EIL_PALMES, EIL_CLOCHE, EIL_EVASEMENT = 16, 4.6, 1.15
 EIL_CLOCHE_PROFIL = ([(EIL_R * (1.03 + EIL_EVASEMENT * (k / 40) ** 1.7), EIL_CLOCHE * k / 40) for k in range(41)]
-                     + [(EIL_R * (1.06 + EIL_EVASEMENT), EIL_CLOCHE + 0.12), (EIL_R * (0.9 + EIL_EVASEMENT), EIL_CLOCHE + 0.2)])
+                     + [(EIL_R * (1.06 + EIL_EVASEMENT), EIL_CLOCHE + 0.12), (EIL_R * (0.9 + EIL_EVASEMENT), EIL_CLOCHE + 0.2),
+                        (EIL_R * 1.4, EIL_CLOCHE + 0.5), (EIL_R * 0.6, EIL_CLOCHE + 0.7), (0.0, EIL_CLOCHE + 0.78)])
 
 
 def palmes_de_la_cloche(th, t):
@@ -297,8 +298,7 @@ def palmes_de_la_cloche(th, t):
     return 1.0 - ecart + ecart * lobe + nervure + folioles
 
 
-_z_abaque = EIL_SOMMET - EIL_ABAQUE[1]
-_z_cloche = _z_abaque - EIL_CLOCHE_PROFIL[-1][1]
+_z_cloche = EIL_SOMMET - EIL_CLOCHE_PROFIL[-1][1]
 _z_anneaux = _z_cloche - EIL_ANNEAUX[-1][1]
 for _cote, _s in (("S", -1), ("N", 1)):
     _nom, _y = f"Nikanor_eil_{_cote}", _s * EIL_Y
@@ -307,8 +307,6 @@ for _cote, _s in (("S", -1), ("N", 1)):
     revolution(f"{_nom}_anneaux", EIL_X, _y, _z_anneaux, EIL_ANNEAUX, "20_Azara", MAT_NEHOSHET(), verts=48)
     revolution_axe(f"{_nom}_cloche", (EIL_X, _y, _z_cloche), (0, 0, 1), EIL_CLOCHE_PROFIL, "20_Azara", MAT_NEHOSHET(),
                    verts=EIL_PALMES * 12, forme=palmes_de_la_cloche)
-    box(f"{_nom}_abaque", EIL_X - EIL_ABAQUE[0], EIL_X + EIL_ABAQUE[0], _y - EIL_ABAQUE[0], _y + EIL_ABAQUE[0],
-        _z_abaque, EIL_SOMMET, "20_Azara")
 # « שְׁנֵי פִשְׁפְּשִׁין הָיוּ לוֹ לְשַׁעַר נִיקָנוֹר, אֶחָד בִּימִינוֹ וְאֶחָד בִּשְׂמֹאלוֹ » (Middot 2:6) : deux
 # guichets de bronze de part et d'autre de la grande porte, côté Azara. Cote (3 × 8) :
 # CHOIX. Les vantaux sont posés sur le nu du mur — la baie n'est pas percée, et la face
