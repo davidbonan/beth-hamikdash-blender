@@ -257,7 +257,7 @@ def _yoshev(k):
 
 
 def roles_pessah():
-    return [_kat_shniya(0, (22.0, 6.5, Z_EZN), 180.0), _kat_shniya(1, (24.5, 9.0, Z_EZN), 185.0),
-            _kat_shniya(2, (21.5, -7.0, Z_EZN), 175.0), _kat_shniya(3, (25.0, -5.5, Z_EZN), 180.0),
+    return [_kat_shniya(0, (32.0, 6.5, Z_EZN), 180.0), _kat_shniya(1, (34.5, 9.0, Z_EZN), 185.0),
+            _kat_shniya(2, (31.5, -7.0, Z_EZN), 175.0), _kat_shniya(3, (35.0, -5.5, Z_EZN), 180.0),
             *_rangees(), *_shechitat_hapessah(), *_hallel(), *_tolin_umafshitin(), _magis(),
             *[_yoshev(k) for k in range(len(YOSHVIM_Y))]]

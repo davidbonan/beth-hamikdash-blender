@@ -747,6 +747,49 @@ RESSAUT, RESSAUT_HAUT, RESSAUTS_MAX = 0.6, 0.4, 2
 ENCADREMENT_SHAAR = RESSAUTS_MAX * RESSAUT + CHAMBRANLE + CHAMBRANLE_LISERE + 0.4
 
 
+def poseur(nom, paroi, col, mat):
+    """`pose(suffixe, u0, u1, zb, zh, d0, d1, matiere)` : une boîte le long de `paroi`, de `d0` à `d1` hors de son nu."""
+    axe, cote, sens = paroi
+
+    def pose(suffixe, u0, u1, zb, zh, d0, d1, matiere=None):
+        bornes = ((u0, u1, cote + sens * d0, cote + sens * d1) if axe == "x" else
+                  (cote + sens * d0, cote + sens * d1, u0, u1))
+        if abs(u1 - u0) > 1e-6 and zh - zb > 1e-6:
+            box(f"{nom}_{suffixe}", *sorted(bornes[:2]), *sorted(bornes[2:]), zb, zh,
+                col, mat if matiere is None else matiere)
+    return pose
+
+
+def baie_de_shaar(nom, paroi, centre, z0, ebrasement, col, metal, largeur=10, hauteur=20, ressauts=0, pied=None,
+                  nu=CHAMBRANLE_NU):
+    """La baie d'un שער sans son chambranle : ses ressauts en `metal`, et ce métal sur `ebrasement` de l'embrasure.
+
+    Mêmes `paroi`, `ressauts` et `pied` que `shaar`, qui la pose sous son cadre ; `nu`, la saillie du chambranle,
+    dont les ressauts prennent leur part. Un `ebrasement` nul laisse l'embrasure nue.
+    """
+    demi, haut = largeur / 2, z0 + hauteur
+    pied = z0 if pied is None else pied
+    pose = poseur(nom, paroi, col, metal)
+    for k in range(1, ressauts + 1):
+        a, saillie = demi + k * RESSAUT, nu * k / (ressauts + 1)
+        for face, sortie in (("O", -1), ("E", 1)):
+            pose(f"ressaut_{k}_jambage_{face}", centre + sortie * (a - RESSAUT), centre + sortie * a,
+                 pied, haut + k * RESSAUT_HAUT, 0.0, saillie)
+        pose(f"ressaut_{k}_traverse", centre - a, centre + a, haut + (k - 1) * RESSAUT_HAUT,
+             haut + k * RESSAUT_HAUT, 0.0, saillie)
+    if not ebrasement:
+        return
+    # L'or prend l'ÉBRASEMENT, sur toute l'épaisseur du mur, et la שקופה avec lui : la
+    # michna dit le שער, et deux michnayot plus haut elle donne à chaque שער sa שקופה.
+    # Posé sur la seule face extérieure il ne se voyait que de face ; c'est dans
+    # l'embrasure qu'on le regarde, et de toute la cour.
+    e = EPAISSEUR_PLACAGE
+    for face, sortie in (("O", -1), ("E", 1)):
+        pose(f"or_jambage_{face}", centre + sortie * demi, centre + sortie * (demi - e),
+             z0, haut, 0.0, -ebrasement)
+    pose("or_shkufa", centre - demi, centre + demi, haut - e, haut, 0.0, -ebrasement)
+
+
 def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
           largeur=10, hauteur=20, cadre=CHAMBRANLE, ressauts=0, pied=None):
     """L'encadrement bâti d'une porte : ressauts, chambranle, corniche, timorim, or de la baie.
@@ -774,26 +817,14 @@ def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
     # La saillie suit la largeur du chambranle : un cadre étroit qui sortirait autant
     # qu'un large serait un boudin, et c'est celui d'un corps de porte qui le montrait.
     nu = CHAMBRANLE_NU * cadre / CHAMBRANLE
-
-    def pose(suffixe, u0, u1, zb, zh, d0, d1, matiere=None):
-        bornes = ((u0, u1, cote + sens * d0, cote + sens * d1) if axe == "x" else
-                  (cote + sens * d0, cote + sens * d1, u0, u1))
-        if abs(u1 - u0) > 1e-6 and zh - zb > 1e-6:
-            box(f"{nom}_{suffixe}", *sorted(bornes[:2]), *sorted(bornes[2:]), zb, zh,
-                col, mat if matiere is None else matiere)
-
+    pose = poseur(nom, paroi, col, mat)
+    baie_de_shaar(nom, paroi, centre, z0, ebrasement if metal else 0, col, metal or mat, largeur, hauteur, ressauts,
+                  pied, nu)
     # Le chambranle : deux jambages et la traverse qui les joint, puis le liseré qui les
     # borde. Une seule assise en débord n'élargirait que la baie ; ce qui fait lire un
     # cadre, ce sont ses DEUX lignes d'ombre — la même règle qu'aux corniches de
     # l'enceinte, et la même raison : sous un demi-pied de ressaut, un soleil rasant
     # n'écrit plus rien.
-    for k in range(1, ressauts + 1):
-        a, saillie = demi + k * RESSAUT, nu * k / (ressauts + 1)
-        for face, sortie in (("O", -1), ("E", 1)):
-            pose(f"ressaut_{k}_jambage_{face}", centre + sortie * (a - RESSAUT), centre + sortie * a,
-                 pied, haut + k * RESSAUT_HAUT, 0.0, saillie, metal)
-        pose(f"ressaut_{k}_traverse", centre - a, centre + a, haut + (k - 1) * RESSAUT_HAUT,
-             haut + k * RESSAUT_HAUT, 0.0, saillie, metal)
     for nommage, large, saillie in (("cadre", cadre, nu),
                                     ("lisere", cadre + CHAMBRANLE_LISERE, nu * 0.45)):
         for face, sortie in (("O", -1), ("E", 1)):
@@ -818,15 +849,6 @@ def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
                z0 + (hauteur - palmier) / 2, palmier, col, metal or mat)
     if metal is None:
         return
-    # L'or prend l'ÉBRASEMENT, sur toute l'épaisseur du mur, et la שקופה avec lui : la
-    # michna dit le שער, et deux michnayot plus haut elle donne à chaque שער sa שקופה.
-    # Posé sur la seule face extérieure il ne se voyait que de face ; c'est dans
-    # l'embrasure qu'on le regarde, et de toute la cour.
-    e = EPAISSEUR_PLACAGE
-    for face, sortie in (("O", -1), ("E", 1)):
-        pose(f"or_jambage_{face}", centre + sortie * demi, centre + sortie * (demi - e),
-             z0, haut, 0.0, -ebrasement, metal)
-    pose("or_shkufa", centre - demi, centre + demi, haut - e, haut, 0.0, -ebrasement, metal)
     # Filets du métal de la baie sur les arêtes du chambranle et au larmier, comme `FILET_OR` aux corniches : CHOIX (Beit HaBe'hira 1:11).
     f, d = CHAMBRANLE_FILET, (nu - FILET_EPAISSEUR, nu + FILET_EPAISSEUR)
     for face, sortie in (("O", -1), ("E", 1)):

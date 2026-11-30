@@ -410,11 +410,17 @@ if CANDELABRES_SHOEVA:
                 px, py, pz = (pied[c] + (haut[c] - pied[c]) * t for c in range(3))
                 tube_between(f"{nom}_echelle_{j}_barreau_{i:02d}", (px - lat[0], py - lat[1], pz), (px + lat[0], py + lat[1], pz),
                              R_BARREAU, "10_EzratNashim", MAT_ECHELLE("barreau", R_BARREAU), verts=6)
+# Le אוּלָם de Nikanor avance dans l'Ezrat Nashim : « וְאֵלַמָּו אֶל־חָצֵר הַחִצוֹנָה » (Ye'hezkel 40:31), « אוּלַמּוֹ שֶׁל
+# שַׁעַר הַפְּנִימִי… מִבַּחוּץ הָיָה בּוֹלֵט » (Rashi). Huit amot (40:9), puis ses eilim : « נִמְצָא בְּלִיטַת הָאוּלָם וְאֵילִים
+# שֶׁלּוֹ עֶשֶׂר אַמּוֹת » (Rashi sur 40:9). Il est bâti avec la porte, dans `azara`.
+ULAM_NIKANOR, EIL_NIKANOR = 8, 2
+X_ULAM_NIKANOR = EX0 + ULAM_NIKANOR + EIL_NIKANOR
 # Quinze marches semi-circulaires vers la porte de Nikanor (Middot 2:5), 0.5 × 0.5,
-# centrées sur l'axe, rayon décroissant en montant
+# centrées sur l'axe, rayon décroissant en montant. Elles partent du devant de l'אוּלָם :
+# « קֹדֶם שֶׁיִּכָּנֵס לָאוּלָם הָיָה עוֹלֶה בַּמַּעֲלוֹת » (Rashi sur 40:22).
 for i in range(15):
     r = 7.5 - i * 0.5 + 6
-    poly = [(EX0 + r * math.cos(t), r * math.sin(t))
+    poly = [(X_ULAM_NIKANOR + r * math.cos(t), r * math.sin(t))
             for t in [-math.pi / 2 + math.pi * k / 24 for k in range(0, 25)]]
     prism(f"Marche_Nikanor_{i:02d}", poly, Z_EZN, Z_EZN + 0.5 * (i + 1), "10_EzratNashim")
 # Deux tribunaux de vingt-trois : « שְׁלֹשָׁה בָתֵּי דִינִין הָיוּ שָׁם, אֶחָד יוֹשֵׁב עַל פֶּתַח הַר הַבַּיִת,

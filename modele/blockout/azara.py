@@ -1,9 +1,14 @@
+import math
+
 from .primitives.parametres import Z_AZ, Z_EZI, Z_EZN
 from .primitives.matieres import (MAT_ARGENT, MAT_BRONZE, MAT_CEDRE, MAT_CHENE, MAT_MEHITZA, MAT_NEHOSHET,
                                   MAT_NEHOSHET_MARTELE, MAT_OR, MAT_PIERRE, MAT_SOL)
-from .primitives.volumes import alea, box, cone, crochet, cyl, mur_perce, revolution
-from .primitives.gravures import timora
-from .primitives.ouvrages import CORNICHE, LISHKA_DEBORD, battants, massif_evide, shaar, vantail
+from .primitives.volumes import alea, box, cone, crochet, cyl, mur_perce, revolution, revolution_axe
+from .primitives.gravures import largeur_gravure, timora
+from .primitives.ouvrages import (CHAMBRANLE_CORNICHE, CHAMBRANLE_FILET, CHAMBRANLE_LISERE, CORNICHE,
+                                  FILET_EPAISSEUR, FILET_PART, LISHKA_DEBORD, baie_de_shaar,
+                                  battants, massif_evide, poseur, shaar, vantail)
+from .ezrat_nashim import EIL_NIKANOR, X_ULAM_NIKANOR
 
 
 # ----------------------------------------------------------------------------
@@ -69,50 +74,61 @@ box("Nikanor_linteau", AX1, AX1 + T, -5, 5, Z_EZI + 20, Z_AZ + H_MUR, "20_Azara"
 # para adouma (Middot 2:4), que le mur est bas est fait pour dégager.
 # Le שער de Nikanor se regarde des DEUX côtés, et c'est le seul du Temple dans ce cas :
 # de l'Ezrat Nashim par les quinze marches, et de toute l'Azara par la mire est-ouest
-# que Middot 2:4 dégage. Son encadrement est celui des six autres ; ce qui l'en sépare
-# est son métal — « חוּץ מִשַּׁעֲרֵי נִיקָנוֹר… מִפְּנֵי שֶׁנְּחֻשְׁתָּן מַצְהִיב » (Middot 2:3).
-for _cote, _nu, _sens in (("est", AX1 + T, 1), ("ouest", AX1, -1)):
-    shaar(f"Nikanor_{_cote}", ("y", _nu, _sens), 0, Z_EZI, SOUS_CORNICHE, T / 2,
-          "20_Azara", metal=MAT_NEHOSHET(), ressauts=2, pied=Z_EZN if _cote == "est" else None)
+# que Middot 2:4 dégage. Côté Azara, son encadrement est celui des six autres ; ce qui
+# l'en sépare est son métal — « חוּץ מִשַּׁעֲרֵי נִיקָנוֹר… מִפְּנֵי שֶׁנְּחֻשְׁתָּן מַצְהִיב » (Middot 2:3).
+shaar("Nikanor_ouest", ("y", AX1, -1), 0, Z_EZI, SOUS_CORNICHE, T / 2, "20_Azara", metal=MAT_NEHOSHET(), ressauts=2)
 battants("Nikanor_porte", "y", 0, AX1 + T, AX1, Z_EZI, 20, "20_Azara", MAT_NEHOSHET())
-# « וַיַּעַשׂ אֶת־אֵילִים שִׁשִּׁים אַמָּה » (Ye'hezkel 40:14), « גָּבְהָן שֶׁל אֵילִים… שִׁשִּׁים אַמָּה » (Rashi), et le שער intérieur est « כַּמִּדּוֹת הָאֵלֶּה » (40:32).
-# Deux tours de soixante amot depuis l'Ezrat Nashim, de part et d'autre du cadre, hors de l'axe de Middot 2:4 : rien
-# ne monte au-dessus de la porte. Section, retraits et place : CHOIX. Elles s'adossent à la face est du mur et ne
-# passent derrière qu'au-dessus de sa crête : les lishkot de Middot 1:4 restent dessous, intactes.
-EIL_Y0, EIL_Y1 = 10.6, 20.3          # du cadre de la porte à celui de la lishka de HaKelim
-EIL_FACE = AX1 + T + 6
-EIL_PLINTHE, EIL_RETRAIT = 0.6, 0.5
+# Côté Ezrat Nashim, son אוּלָם (`ULAM_NIKANOR`, dans `ezrat_nashim`) : « וְאֵלַמָּו אֶל־חָצֵר הַחִצוֹנָה » (Ye'hezkel 40:31).
+# Les eilim au bout de son creux, « כְּמִין אִילָנוֹת עֲגוּלִין עֲשׂוּיִין מֵאַבְנֵי גָזִית… בִּמְקוֹם מְזוּזוֹת », épais de deux
+# amot, « וְעוֹמְדִין בְּסוֹף חֲלַל הָאוּלָם דְּבוּקִים, זֶה לְכוֹתֶל יָמִין וְזֶה לְכוֹתֶל שְׂמֹאל » (Rashi sur 40:9), hauts de
+# soixante, « וַיַּעַשׂ אֶת־אֵילִים שִׁשִּׁים אַמָּה » (40:14 et Rashi), et le שער intérieur est « כַּמִּדּוֹת הָאֵלֶּה » (40:32).
+# Les dresser à Nikanor, qui est du Second Temple, est un CHOIX. Leurs soixante amot se comptent du sol de l'Ezrat
+# Nashim : CHOIX. Entre eux restent les dix amot de la baie (Middot 2:3) : l'אוּלָם en a donc quatorze au-dedans.
+# Sa baie a celles du שער qu'il précède, « כַּמִּדּוֹת הָאֵלֶּה » (40:32) : vingt de haut. Les eilim en sont les montants, sans
+# ressauts autour d'eux, et le front s'arrête à leur bord : un jambage et son liseré à peine saillants, comme des
+# antes ; le jambage, large de cinq, porte un dattier entier dans un panneau, une frise de palmes de bronze court au-dessus, et la corniche fait le tour
+# des joues sur trois gradins. Joues, jambages, panneaux, frise, corniche, caissons : CHOIX (Beit HaBe'hira 1:11).
+# Le tout tient sous le couronnement du mur, que la mire de Middot 2:4 passe.
+ULAM_X0, ULAM_X1 = AX1 + T, X_ULAM_NIKANOR
+ULAM_DEDANS = 5 + EIL_NIKANOR
+ULAM_BAIE = Z_EZI + 20
+ULAM_SOMMET = SOUS_CORNICHE
+ULAM_TETE = ULAM_SOMMET - CHAMBRANLE_CORNICHE
+ULAM_JAMBAGE, ULAM_NU = 5.2, 0.35
+ULAM_DEHORS = ULAM_DEDANS + ULAM_JAMBAGE + CHAMBRANLE_LISERE
+ULAM_FACE = ULAM_X1 + ULAM_NU                      # le nu des jambages, d'où sortent frise et corniche
+ULAM_FRISE = (ULAM_BAIE + 0.2, ULAM_TETE - 0.6)
+EIL_R, EIL_X = EIL_NIKANOR / 2, ULAM_X1 - EIL_NIKANOR / 2
+EIL_BASE = [(EIL_R + 0.35, 0.0), (EIL_R + 0.35, 0.5), (EIL_R + 0.2, 0.65), (EIL_R + 0.25, 0.85), (EIL_R, 1.1)]
+EIL_Y = ULAM_DEDANS - EIL_R
 EIL_SOMMET = Z_EZN + 60
-CRETE = Z_AZ + H_MUR + max(zh for _, zh, _ in CORNICHE)
-EIL_Z_RETRAIT, EIL_Z_COU, EIL_TETE = CRETE + 1.2, 38.5, EIL_SOMMET - 2
-EMPRISES_EILIM = [(-EIL_Y1 - EIL_PLINTHE, -EIL_Y0 + EIL_PLINTHE), (EIL_Y0 - EIL_PLINTHE, EIL_Y1 + EIL_PLINTHE)]
-# « חַלֹּנוֹת אֲטֻמוֹת » (40:16) : « רחבות מבחוץ וצרות מבפנים » (Radak), fermées « במחיצה בהירה וזכה לבוא האורה »
-# (Metzudat David). Deux ressauts de pierre, la cloison au fond, trois barreaux de bronze.
-EIL_FENETRE = (29.0, 35.8)
-# Hauteur des timorot de bronze : sur la face, large de la moitié de la tour (à 14, elle débordait de ses arêtes) ;
-# à la tête, un peu plus de la moitié de la frise. CHOIX.
-EIL_TIMORA, EIL_TIMORA_COURONNE = 7.0, 3.6
+EMPRISE_ULAM = (-ULAM_DEHORS, ULAM_DEHORS)
+box("Nikanor_ulam_sol", ULAM_X0, ULAM_X1, -ULAM_DEDANS, ULAM_DEDANS, Z_EZN, Z_EZI, "20_Azara", MAT_SOL())
+for _cote, _s in (("S", -1), ("N", 1)):
+    box(f"Nikanor_ulam_joue_{_cote}", ULAM_X0, ULAM_X1, *sorted((_s * ULAM_DEDANS, _s * ULAM_DEHORS)), Z_EZN, ULAM_TETE,
+        "20_Azara")
+# Le toit, et entre les eilim le linteau qui le mène jusqu'au front : les eilim passent à travers.
+ULAM_PLAFOND = ULAM_TETE - 1.0                          # au-dessus des ressauts de la baie du fond
+box("Nikanor_ulam_toit", ULAM_X0, ULAM_X1 - EIL_NIKANOR, -ULAM_DEDANS, ULAM_DEDANS, ULAM_PLAFOND, ULAM_TETE, "20_Azara")
+box("Nikanor_ulam_linteau", ULAM_X1 - EIL_NIKANOR, ULAM_X1, -EIL_Y + EIL_R, EIL_Y - EIL_R, ULAM_BAIE, ULAM_TETE,
+    "20_Azara")
+# Au fond, la baie de bronze et ses deux ressauts, sans chambranle : c'est l'אוּלָם qui la cadre.
+baie_de_shaar("Nikanor_est", ("y", ULAM_X0, 1), 0, Z_EZI, T / 2, "20_Azara", MAT_NEHOSHET(), ressauts=2)
 
 
 def fenetre_evasee(nom, paroi, u, z0, z1):
-    """Fenêtre de l'eil sur `paroi` = (axe, cote de la face, sens) — 'y' : face est ou ouest, 'x' : flanc."""
-    axe, nu, sens = paroi
-
-    def pose(suffixe, u0, u1, zb, zh, d0, d1, mat):
-        a, b = sorted((nu + sens * d0, nu + sens * d1))
-        bornes = (a, b, u0, u1) if axe == "y" else (u0, u1, a, b)
-        box(f"{nom}_{suffixe}", *bornes, zb, zh, "20_Azara", mat)
-
+    """Fenêtre sur `paroi` = (axe, cote de la face, sens) — 'y' : face est ou ouest, 'x' : flanc."""
+    pose = poseur(nom, paroi, "20_Azara", MAT_PIERRE())
     for k, (demi, marge, saillie) in enumerate(((1.35, 0.7, 0.6), (0.95, 0.35, 0.35))):
         for cote, (a, b) in (("g", (u - demi, u - 0.55)), ("d", (u + 0.55, u + demi))):
-            pose(f"ressaut_{k}_{cote}", a, b, z0 - marge, z1 + marge, 0.0, saillie, MAT_PIERRE())
-        pose(f"ressaut_{k}_haut", u - demi, u + demi, z1, z1 + marge, 0.0, saillie, MAT_PIERRE())
-        pose(f"ressaut_{k}_bas", u - demi, u + demi, z0 - marge, z0, 0.0, saillie, MAT_PIERRE())
+            pose(f"ressaut_{k}_{cote}", a, b, z0 - marge, z1 + marge, 0.0, saillie)
+        pose(f"ressaut_{k}_haut", u - demi, u + demi, z1, z1 + marge, 0.0, saillie)
+        pose(f"ressaut_{k}_bas", u - demi, u + demi, z0 - marge, z0, 0.0, saillie)
     pose("cloison", u - 0.55, u + 0.55, z0, z1, 0.0, 0.05, MAT_MEHITZA())
     for k in range(1, 4):
         z = z0 + k * (z1 - z0) / 4
         pose(f"barreau_{k}", u - 0.55, u + 0.55, z - 0.06, z + 0.06, 0.05, 0.14, MAT_NEHOSHET())
-    pose("appui", u - 1.6, u + 1.6, z0 - 1.1, z0 - 0.7, 0.0, 0.8, MAT_PIERRE())
+    pose("appui", u - 1.6, u + 1.6, z0 - 1.1, z0 - 0.7, 0.0, 0.8)
 
 
 def palme_de_bronze(nom, paroi, u, z0, h):
@@ -121,51 +137,178 @@ def palme_de_bronze(nom, paroi, u, z0, h):
     timora(nom, (axe, nu + sens * 0.08, sens), u, z0, h, "20_Azara", MAT_NEHOSHET())
 
 
+PANNEAU_BORD, PANNEAU_SAILLIE, STIPE_PAS = 0.35, 0.25, 1.2
+
+
+def panneau_a_palmier(nom, paroi, u, largeur, z0, z1):
+    """Un panneau bordé de pierre sur `paroi`, et dedans un dattier de bronze : un stipe annelé, une timora pour couronne."""
+    demi, b = largeur / 2, PANNEAU_BORD
+    pierre = poseur(nom, paroi, "20_Azara", MAT_PIERRE())
+    for cote, (a, c) in (("g", (u - demi, u - demi + b)), ("d", (u + demi - b, u + demi))):
+        pierre(f"bord_{cote}", a, c, z0, z1, 0.0, PANNEAU_SAILLIE)
+    pierre("bord_bas", u - demi + b, u + demi - b, z0, z0 + b, 0.0, PANNEAU_SAILLIE)
+    pierre("bord_haut", u - demi + b, u + demi - b, z1 - b, z1, 0.0, PANNEAU_SAILLIE)
+    bronze = poseur(nom, paroi, "20_Azara", MAT_NEHOSHET())
+    couronne = (largeur - 2 * b - 0.4) / largeur_gravure("timora")
+    pied, tete = z0 + b + 0.3, z1 - b - 0.2 - couronne
+    n = max(1, round((tete + 0.3 - pied) / STIPE_PAS))
+    pas = (tete + 0.3 - pied) / n
+    for k in range(n):
+        zb, epais = pied + k * pas, 0.28 - 0.08 * k / n
+        bronze(f"stipe_{k:02d}", u - epais, u + epais, zb, zb + pas, 0.0, 0.12)
+        bronze(f"anneau_{k:02d}", u - epais - 0.07, u + epais + 0.07, zb + pas - 0.14, zb + pas, 0.0, 0.17)
+    palme_de_bronze(f"{nom}_couronne", paroi, u, tete, couronne)
+
+
+FRISE_PAS = 2.6
+
+
+def frise_de_palmes(nom, paroi, travee, hauteur):
+    """Un fond de bronze martelé sur `paroi`, de `travee` = (u0, u1) et `hauteur` = (z0, z1), et une palme polie tous les `FRISE_PAS`."""
+    (u0, u1), (z0, z1) = travee, hauteur
+    poseur(nom, paroi, "20_Azara", MAT_NEHOSHET_MARTELE())("fond", u0, u1, z0, z1, 0.0, 0.1)
+    axe, nu, sens = paroi
+    n = max(1, round((u1 - u0) / FRISE_PAS))
+    for k in range(n):
+        palme_de_bronze(f"{nom}_{k}", (axe, nu + sens * 0.1, sens), u0 + (u1 - u0) * (k + 0.5) / n, z0 + 0.15,
+                        z1 - z0 - 0.3)
+
+
+def fenetre_etroite(nom, paroi, u, z0, z1):
+    """Le dedans d'une `fenetre_evasee`, « צרות מבפנים » (Radak) : une fente sous un seul cadre."""
+    pierre = poseur(nom, paroi, "20_Azara", MAT_PIERRE())
+    demi, cadre = 0.35, 0.45
+    for cote, (a, b) in (("g", (u - demi - cadre, u - demi)), ("d", (u + demi, u + demi + cadre))):
+        pierre(f"cadre_{cote}", a, b, z0 - cadre, z1 + cadre, 0.0, 0.3)
+    pierre("cadre_haut", u - demi, u + demi, z1, z1 + cadre, 0.0, 0.3)
+    pierre("cadre_bas", u - demi, u + demi, z0 - cadre, z0, 0.0, 0.3)
+    pierre("cloison", u - demi, u + demi, z0, z1, 0.0, 0.05, MAT_MEHITZA())
+    for k in range(1, 4):
+        z = z0 + k * (z1 - z0) / 4
+        pierre(f"barreau_{k}", u - demi, u + demi, z - 0.06, z + 0.06, 0.05, 0.14, MAT_NEHOSHET())
+
+
+# Le front. Le jambage descend au sol de l'Ezrat Nashim, dans les marches.
+_front = ("y", ULAM_X1, 1)
+_pose = poseur("Nikanor_ulam", _front, "20_Azara", MAT_PIERRE())
+_bronze = poseur("Nikanor_ulam", _front, "20_Azara", MAT_NEHOSHET())
+_jambage = (ULAM_DEDANS, ULAM_DEDANS + ULAM_JAMBAGE)
 for _cote, _s in (("S", -1), ("N", 1)):
-    _nom = f"Nikanor_eil_{_cote}"
-    _y0, _y1 = sorted((_s * EIL_Y0, _s * EIL_Y1))
-    _ya, _yb = _y0 + EIL_RETRAIT, _y1 - EIL_RETRAIT
-    _xo, _xe = AX1 + EIL_RETRAIT, EIL_FACE - EIL_RETRAIT
-    _milieu = _s * (EIL_Y0 + EIL_Y1) / 2
-    # La chambre des Léviim garde sa porte (Middot 2:6) : un passage traverse le pied de la tour.
-    _porte = next(p for nm, _, _, p in LISHKOT_EZI if nm == f"Leviim_{_cote}")
-    _passage = (AX1 + T, EIL_FACE + EIL_PLINTHE, _porte - 1.5, _porte + 1.5, Z_EZN, Z_EZN + H_PORTE_EZI)
-    massif_evide(f"{_nom}_plinthe", AX1 + T, EIL_FACE + EIL_PLINTHE, _y0 - EIL_PLINTHE, _y1 + EIL_PLINTHE,
-                 Z_EZN, Z_EZN + 3, [_passage], "20_Azara")
-    massif_evide(f"{_nom}_fut", AX1 + T, EIL_FACE, _y0, _y1, Z_EZN + 3, CRETE, [_passage], "20_Azara")
-    box(f"{_nom}_sur_la_crete", AX1, AX1 + T, _y0, _y1, Z_AZ + H_MUR, CRETE, "20_Azara")
-    box(f"{_nom}_bandeau", AX1 - 0.4, EIL_FACE + 0.4, _y0 - 0.4, _y1 + 0.4, CRETE, EIL_Z_RETRAIT, "20_Azara")
-    box(f"{_nom}_bandeau_filet", EIL_FACE + 0.4, EIL_FACE + 0.48, _y0 - 0.4, _y1 + 0.4, CRETE + 0.35, CRETE + 0.85,
-        "20_Azara", MAT_NEHOSHET())
-    box(f"{_nom}_etage", _xo, _xe, _ya, _yb, EIL_Z_RETRAIT, EIL_Z_COU, "20_Azara")
-    # Centrée à mi-hauteur de la baie, comme les timorot de son cadre.
-    palme_de_bronze(f"{_nom}_timora", ("y", EIL_FACE, 1), _milieu, Z_EZI + 10 - EIL_TIMORA / 2, EIL_TIMORA)
-    for _k, _dy in enumerate((-2.6, 2.6)):
-        fenetre_evasee(f"{_nom}_fenetre_est_{_k}", ("y", _xe, 1), _milieu + _dy, *EIL_FENETRE)
-        fenetre_evasee(f"{_nom}_fenetre_ouest_{_k}", ("y", _xo, -1), _milieu + _dy, *EIL_FENETRE)
-    _flanc, _dedans = (_yb, _ya) if _s > 0 else (_ya, _yb)
-    fenetre_evasee(f"{_nom}_fenetre_flanc", ("x", _flanc, _s), (_xo + _xe) / 2, *EIL_FENETRE)
-    # « בְּרֹאשׁ הָאַיִל הָיָה עָשׂוּי כְּמִין כּוֹתֶרֶת, דּוֹמֶה לְדֶקֶל » (Rashi sur 40:16) : la tête est une frise de bronze
-    # martelé, une palme polie sur chacune de ses faces, sous une corniche en gorge. Dessin : CHOIX.
-    box(f"{_nom}_collier", _xo - 0.25, _xe + 0.25, _ya - 0.25, _yb + 0.25, EIL_Z_COU, EIL_Z_COU + 0.8, "20_Azara",
-        MAT_NEHOSHET())
-    _f, _gorge = 0.3, EIL_TETE - 2.4
-    box(f"{_nom}_frise", _xo - _f, _xe + _f, _ya - _f, _yb + _f, EIL_Z_COU + 0.8, _gorge, "20_Azara",
-        MAT_NEHOSHET_MARTELE())
-    _z_palme = (EIL_Z_COU + 0.8 + _gorge - EIL_TIMORA_COURONNE) / 2
-    for _face, _paroi, _u in (("est", ("y", _xe + _f, 1), _milieu), ("ouest", ("y", _xo - _f, -1), _milieu),
-                              ("flanc", ("x", _flanc + _s * _f, _s), (_xo + _xe) / 2),
-                              ("dedans", ("x", _dedans - _s * _f, -_s), (_xo + _xe) / 2)):
-        palme_de_bronze(f"{_nom}_couronne_{_face}", _paroi, _u, _z_palme, EIL_TIMORA_COURONNE)
-    for _k, (_zb, _zh, _d) in enumerate(((_gorge, _gorge + 0.7, 0.55), (_gorge + 0.7, _gorge + 1.4, 1.0),
-                                        (_gorge + 1.4, EIL_TETE, 1.5))):
-        box(f"{_nom}_gorge_{_k}", _xo - _d, _xe + _d, _ya - _d, _yb + _d, _zb, _zh, "20_Azara")
-    box(f"{_nom}_gorge_filet", _xe + 1.0, _xe + 1.08, _ya - 1.0, _yb + 1.0, EIL_TETE - 1.5, EIL_TETE - 1.2, "20_Azara",
-        MAT_NEHOSHET())
-    box(f"{_nom}_tailloir", _xo - 1.7, _xe + 1.7, _ya - 1.7, _yb + 1.7, EIL_TETE, EIL_TETE + 1.0, "20_Azara")
-    box(f"{_nom}_tailloir_filet", _xe + 1.7, _xe + 1.78, _ya - 1.7, _yb + 1.7, EIL_TETE + 0.35, EIL_TETE + 0.65,
-        "20_Azara", MAT_NEHOSHET())
-    box(f"{_nom}_abaque", _xo - 1.1, _xe + 1.1, _ya - 1.1, _yb + 1.1, EIL_TETE + 1.0, EIL_SOMMET, "20_Azara")
+    _pose(f"jambage_{_cote}", _s * _jambage[0], _s * _jambage[1], Z_EZN, ULAM_TETE, 0.0, ULAM_NU)
+    _pose(f"lisere_{_cote}", _s * _jambage[1], _s * ULAM_DEHORS, Z_EZN, ULAM_TETE, 0.0, ULAM_NU * 0.45)
+    for _nommage, _u in (("baie", _jambage[0]), ("bord", _jambage[1] - CHAMBRANLE_FILET)):
+        _bronze(f"filet_{_nommage}_{_cote}", _s * _u, _s * (_u + CHAMBRANLE_FILET), Z_EZN, ULAM_TETE,
+                ULAM_NU - FILET_EPAISSEUR, ULAM_NU + FILET_EPAISSEUR)
+    _bronze(f"plinthe_{_cote}", _s * _jambage[0], _s * _jambage[1], Z_EZI + 0.2, Z_EZI + 0.6,
+            ULAM_NU - FILET_EPAISSEUR, ULAM_NU + FILET_EPAISSEUR)
+    panneau_a_palmier(f"Nikanor_ulam_panneau_{_cote}", ("y", ULAM_FACE, 1), _s * sum(_jambage) / 2,
+                      ULAM_JAMBAGE - 0.8, Z_EZI + 1.0, ULAM_FRISE[0] - 0.4)
+_pose("traverse", -ULAM_DEDANS, ULAM_DEDANS, ULAM_BAIE, ULAM_TETE, 0.0, ULAM_NU)
+# « וְחַלּוֹנוֹת לוֹ וּלְאֵלַמָּיו סָבִיב סָבִיב » (40:29) — « וְכֵן הָיוּ חַלּוֹנוֹת לָאֵילַמּוֹת שֶׁל כָּל שַׁעַר וְשַׁעַר »
+# (Rashi sur 40:16) —, « חַלֹּנוֹת אֲטֻמוֹת » : « רחבות מבחוץ וצרות מבפנים » (Radak), fermées « במחיצה בהירה וזכה
+# לבוא האורה » (Metzudat David). Une par joue, au flanc : CHOIX. « וְתִמֹרִים לוֹ אֶחָד מִפּוֹ וְאֶחָד מִפּוֹ » (40:26) :
+# un dattier sur chaque jambage du front, un autre sur chaque paroi du creux.
+ULAM_FENETRE = (Z_EZI + 9, Z_EZI + 15.8)
+ULAM_MILIEU = (ULAM_X0 + ULAM_X1 - EIL_NIKANOR) / 2
+for _cote, _s in (("S", -1), ("N", 1)):
+    fenetre_evasee(f"Nikanor_ulam_fenetre_{_cote}", ("x", _s * ULAM_DEHORS, _s), ULAM_MILIEU, *ULAM_FENETRE)
+# La frise de bronze martelé aux palmes polies, sur le front et ses deux retours.
+for _nom, _paroi, _travee in (("front", ("y", ULAM_FACE, 1), (-_jambage[1], _jambage[1])),
+                              ("S", ("x", -ULAM_DEHORS, -1), (ULAM_X0, ULAM_X1)),
+                              ("N", ("x", ULAM_DEHORS, 1), (ULAM_X0, ULAM_X1))):
+    frise_de_palmes(f"Nikanor_ulam_frise_{_nom}", _paroi, _travee, ULAM_FRISE)
+# Le dedans : une plinthe ; sur chaque paroi, un grand cadre où se tiennent un dattier, la fenêtre étroite et une
+# timora ; la frise et sa corniche sur les quatre faces ; un plafond à caissons, une rosette de bronze dans chacun.
+# CHOIX (Beit HaBe'hira 1:11).
+_frise_dedans = (ULAM_PLAFOND - 1.7, ULAM_PLAFOND - 0.9)
+_fond_du_creux = ULAM_X1 - EIL_NIKANOR
+_dedans = (("S", ("x", -ULAM_DEDANS, 1), (ULAM_X0, _fond_du_creux)),
+           ("N", ("x", ULAM_DEDANS, -1), (ULAM_X0, _fond_du_creux)),
+           ("fond", ("y", ULAM_X0, 1), (-ULAM_DEDANS, ULAM_DEDANS)),
+           ("linteau", ("y", _fond_du_creux, -1), (-EIL_Y + EIL_R, EIL_Y - EIL_R)))
+for _nom, _paroi, _travee in _dedans:
+    frise_de_palmes(f"Nikanor_ulam_dedans_frise_{_nom}", _paroi, _travee, _frise_dedans)
+    poseur(f"Nikanor_ulam_dedans_{_nom}", _paroi, "20_Azara", MAT_PIERRE())(
+        "corniche", *_travee, _frise_dedans[1], _frise_dedans[1] + 0.35, 0.0, 0.35)
+for _nom, _paroi, _travee in _dedans[:2]:
+    _pierre = poseur(f"Nikanor_ulam_dedans_{_nom}", _paroi, "20_Azara", MAT_PIERRE())
+    _pierre("plinthe", _travee[0], EIL_X - EIL_BASE[0][0], Z_EZI, Z_EZI + 1.0, 0.0, 0.3)
+    poseur(f"Nikanor_ulam_dedans_{_nom}", _paroi, "20_Azara", MAT_NEHOSHET())(
+        "plinthe_filet", _travee[0], EIL_X - EIL_BASE[0][0], Z_EZI + 0.85, Z_EZI + 1.0, 0.3, 0.33)
+    _u0, _u1, _z0, _z1 = ULAM_MILIEU - 2.4, ULAM_MILIEU + 2.4, Z_EZI + 1.5, _frise_dedans[0] - 0.5
+    for _bord, (_a, _b, _c, _d) in (("g", (_u0, _u0 + 0.3, _z0, _z1)), ("d", (_u1 - 0.3, _u1, _z0, _z1)),
+                                    ("bas", (_u0 + 0.3, _u1 - 0.3, _z0, _z0 + 0.3)),
+                                    ("haut", (_u0 + 0.3, _u1 - 0.3, _z1 - 0.3, _z1))):
+        _pierre(f"cadre_{_bord}", _a, _b, _c, _d, 0.0, 0.15)
+    panneau_a_palmier(f"Nikanor_ulam_dedans_{_nom}_dattier", _paroi, ULAM_MILIEU, 3.6, _z0 + 0.5,
+                      ULAM_FENETRE[0] - 1.3)
+    fenetre_etroite(f"Nikanor_ulam_dedans_{_nom}_fenetre", _paroi, ULAM_MILIEU, *ULAM_FENETRE)
+    palme_de_bronze(f"Nikanor_ulam_dedans_{_nom}_timora", _paroi, ULAM_MILIEU, ULAM_FENETRE[1] + 1.2,
+                    _z1 - 0.6 - ULAM_FENETRE[1] - 1.2)
+_caissons_x = [ULAM_X0 + (_fond_du_creux - ULAM_X0) * _k / 4 for _k in range(5)]
+_caissons_y = [-ULAM_DEDANS + 2 * ULAM_DEDANS * _k / 6 for _k in range(7)]
+_poutre = (ULAM_PLAFOND - 0.55, ULAM_PLAFOND)
+for _k, _x in enumerate(_caissons_x[1:-1]):
+    box(f"Nikanor_ulam_poutre_{_k}", _x - 0.2, _x + 0.2, -ULAM_DEDANS, ULAM_DEDANS, *_poutre, "20_Azara")
+for _i, (_xa, _xb) in enumerate(zip(_caissons_x, _caissons_x[1:])):
+    _xa, _xb = _xa + (0.2 if _i else 0.0), _xb - (0.2 if _i < 3 else 0.0)
+    for _j, (_ya, _yb) in enumerate(zip(_caissons_y, _caissons_y[1:])):
+        if _j:
+            box(f"Nikanor_ulam_lierne_{_i}_{_j}", _xa, _xb, _ya - 0.2, _ya + 0.2, *_poutre, "20_Azara")
+        _xc, _yc = (_xa + _xb) / 2, (_ya + _yb) / 2
+        box(f"Nikanor_ulam_caisson_{_i}_{_j}", _xa, _xb, _ya + (0.2 if _j else 0.0), _yb - (0.2 if _j < 5 else 0.0),
+            ULAM_PLAFOND - 0.04, ULAM_PLAFOND, "20_Azara", MAT_NEHOSHET_MARTELE())
+        cyl(f"Nikanor_ulam_rosette_{_i}_{_j}", _xc, _yc, ULAM_PLAFOND - 0.16, ULAM_PLAFOND - 0.04, 0.5, "20_Azara",
+            MAT_NEHOSHET(), verts=24)
+        cyl(f"Nikanor_ulam_rosette_{_i}_{_j}_coeur", _xc, _yc, ULAM_PLAFOND - 0.32, ULAM_PLAFOND - 0.16, 0.22,
+            "20_Azara", MAT_NEHOSHET(), verts=16)
+# La corniche : un talon, le larmier qui porte l'ombre, la couvertine qui se retire, chacun débordant le nu du
+# front (`ULAM_FACE`) et celui des flancs (`ULAM_DEHORS`) d'autant ; un filet de bronze au larmier.
+for _nom, _zb, _zh, _debord in (("talon", ULAM_TETE - 0.4, ULAM_TETE, 0.4),
+                                ("larmier", ULAM_TETE, ULAM_SOMMET - 0.35, 1.0),
+                                ("couvertine", ULAM_SOMMET - 0.35, ULAM_SOMMET, 0.7)):
+    box(f"Nikanor_ulam_corniche_{_nom}", ULAM_X0, ULAM_FACE + _debord, -ULAM_DEHORS - _debord, ULAM_DEHORS + _debord,
+        _zb, _zh, "20_Azara")
+_z = (ULAM_TETE + ULAM_SOMMET - 0.35) / 2
+_m = (ULAM_SOMMET - 0.35 - ULAM_TETE) * FILET_PART / 2
+_bord = 1.0 + FILET_EPAISSEUR
+box("Nikanor_ulam_corniche_filet_front", ULAM_FACE + 1.0, ULAM_FACE + _bord, -ULAM_DEHORS - _bord, ULAM_DEHORS + _bord,
+    _z - _m, _z + _m, "20_Azara", MAT_NEHOSHET())
+for _cote, _s in (("S", -1), ("N", 1)):
+    box(f"Nikanor_ulam_corniche_filet_{_cote}", ULAM_X0, ULAM_FACE + 1.0,
+        *sorted((_s * (ULAM_DEHORS + 1.0), _s * (ULAM_DEHORS + _bord))), _z - _m, _z + _m, "20_Azara", MAT_NEHOSHET())
+# « בְּרֹאשׁ הָאַיִל הָיָה עָשׂוּי כְּמִין כּוֹתֶרֶת, דּוֹמֶה לְדֶקֶל » (Rashi sur 40:16) : un chapiteau, et qui a la forme d'un
+# palmier — une cloche de seize palmes de bronze serrées, nervurées, liées au col par cinq anneaux, sous un abaque de
+# pierre. Base, cloche, anneaux, abaque et bronze : CHOIX.
+EIL_ANNEAUX = [(EIL_R + d, 0.2 * k + h) for k in range(5) for d, h in ((0.0, 0.0), (0.1, 0.04), (0.1, 0.16), (0.0, 0.2))]
+EIL_PALMES, EIL_CLOCHE, EIL_EVASEMENT, EIL_ABAQUE = 16, 4.6, 1.15, (1.3, 0.7)
+EIL_CLOCHE_PROFIL = ([(EIL_R * (1.03 + EIL_EVASEMENT * (k / 40) ** 1.7), EIL_CLOCHE * k / 40) for k in range(41)]
+                     + [(EIL_R * (1.06 + EIL_EVASEMENT), EIL_CLOCHE + 0.12), (EIL_R * (0.9 + EIL_EVASEMENT), EIL_CLOCHE + 0.2)])
+
+
+def palmes_de_la_cloche(th, t):
+    """Le rayon de la cloche en part de son profil : seize lobes qui s'écartent en montant, une nervure au milieu de
+    chacun, et les folioles en stries serrées."""
+    phase = (th * EIL_PALMES / (2 * math.pi)) % 1.0 - 0.5
+    lobe = math.cos(math.pi * phase) ** 0.5
+    ecart = 0.03 + 0.13 * t
+    nervure = 0.025 * math.exp(-(phase / 0.06) ** 2)
+    folioles = 0.012 * t * lobe * math.cos(2 * math.pi * 22 * t)
+    return 1.0 - ecart + ecart * lobe + nervure + folioles
+
+
+_z_abaque = EIL_SOMMET - EIL_ABAQUE[1]
+_z_cloche = _z_abaque - EIL_CLOCHE_PROFIL[-1][1]
+_z_anneaux = _z_cloche - EIL_ANNEAUX[-1][1]
+for _cote, _s in (("S", -1), ("N", 1)):
+    _nom, _y = f"Nikanor_eil_{_cote}", _s * EIL_Y
+    revolution(f"{_nom}_base", EIL_X, _y, Z_EZI, EIL_BASE, "20_Azara", verts=48)
+    cyl(f"{_nom}_fut", EIL_X, _y, Z_EZI + EIL_BASE[-1][1], _z_anneaux, EIL_R, "20_Azara", verts=48)
+    revolution(f"{_nom}_anneaux", EIL_X, _y, _z_anneaux, EIL_ANNEAUX, "20_Azara", MAT_NEHOSHET(), verts=48)
+    revolution_axe(f"{_nom}_cloche", (EIL_X, _y, _z_cloche), (0, 0, 1), EIL_CLOCHE_PROFIL, "20_Azara", MAT_NEHOSHET(),
+                   verts=EIL_PALMES * 12, forme=palmes_de_la_cloche)
+    box(f"{_nom}_abaque", EIL_X - EIL_ABAQUE[0], EIL_X + EIL_ABAQUE[0], _y - EIL_ABAQUE[0], _y + EIL_ABAQUE[0],
+        _z_abaque, EIL_SOMMET, "20_Azara")
 # « שְׁנֵי פִשְׁפְּשִׁין הָיוּ לוֹ לְשַׁעַר נִיקָנוֹר, אֶחָד בִּימִינוֹ וְאֶחָד בִּשְׂמֹאלוֹ » (Middot 2:6) : deux
 # guichets de bronze de part et d'autre de la grande porte, côté Azara. Cote (3 × 8) :
 # CHOIX. Les vantaux sont posés sur le nu du mur — la baie n'est pas percée, et la face
@@ -181,9 +324,7 @@ for _nom, _y0, _y1, _porte in LISHKOT_EZI:
     massif_evide(f"Lishkat_{_nom}_murs", X_EZI, AX1, _y0, _y1, Z_EZN, Z_EZI - 1,
                  [(X_EZI + MUR_LISHKA_EZI, AX1, _y0 + MUR_LISHKA_EZI, _y1 - MUR_LISHKA_EZI, Z_EZN, Z_EZI - 1)],
                  "10_EzratNashim")
-    # Celles des Léviim s'ouvrent au pied des eilim : leur cadre se pose sur la tour.
-    _face = EIL_FACE + EIL_PLINTHE if _nom.startswith("Leviim") else AX1 + T
-    shaar(f"Lishkat_{_nom}_cadre", ("y", _face, 1), _porte, Z_EZN, Z_EZI, T, "10_EzratNashim", MAT_PIERRE(),
+    shaar(f"Lishkat_{_nom}_cadre", ("y", AX1 + T, 1), _porte, Z_EZN, Z_EZI, T, "10_EzratNashim", MAT_PIERRE(),
           largeur=3, hauteur=H_PORTE_EZI, cadre=CADRE_LISHKA_EZI)
 
 

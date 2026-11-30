@@ -48,10 +48,11 @@ def _porteur_de_la_machta():
     return h
 
 
-# Un des cinq postes des Léviim aux portes de l'Azara (Middot 1:1), hors de la porte, sur le palier des quinze marches.
+# Un des cinq postes des Léviim aux portes de l'Azara (Middot 1:1), hors de la porte, sur le palier des quinze marches,
+# devant l'אוּלָם de Nikanor.
 def _shomer_levi():
     return Role("shomer_levi", "shomer_levi", lambda: levi("shomer_levi", Gabarit(1.79, age=0.45)), garder,
-                (9.0, 5.5, Z_AZ), 0.0, duree=24.0)
+                (17.0, 4.0, Z_AZ), 0.0, duree=24.0)
 
 
 # Chaque figure fait un geste du tamid du matin, à l'endroit que la Mishna lui donne ; son nom est son concept.

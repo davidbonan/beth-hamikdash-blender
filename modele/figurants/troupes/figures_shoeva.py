@@ -12,7 +12,7 @@ from ..danse import JET, RAYON_MANCHE, Hora, jongler, torche_jonglee
 from ..role import Role, _musicien
 
 
-CENTRE_DES_MAALOT = 5.0     # amot : EX0 du blockout, d'où les quinze demi-cercles sont tracés
+CENTRE_DES_MAALOT = 15.0    # amot : X_ULAM_NIKANOR du blockout, devant l'אוּלָם, d'où les quinze demi-cercles sont tracés
 # Soucca 5:4 : « בְּכִנּוֹרוֹת וּבִנְבָלִים וּבִמְצִלְתַּיִם … בְּלֹא מִסְפָּר ». Un par marche, et ce partage : CHOIX.
 MAALOT_INSTRUMENTS = ("kinor", "nevel", "kinor", "tziltzal", "kinor", "kinor", "nevel", "kinor", "kinor", "tziltzal",
                       "nevel", "kinor", "kinor", "nevel", "kinor")

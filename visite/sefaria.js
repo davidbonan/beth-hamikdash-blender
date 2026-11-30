@@ -38,6 +38,7 @@ const OUVRAGES = {
   "rashi sur pesachim": "Rashi on Pesachim",
   "rashi sur zevahim": "Rashi on Zevachim",
   "rashi sur soucca": "Rashi on Sukkah",
+  "rashi sur yehezkel": "Rashi on Ezekiel",
   "rosh sur tamid": "Commentary of the Rosh on Tamid",
   "rambam sur middot": "Rambam on Mishnah Middot",
   "rambam sur tamid": "Rambam on Mishnah Tamid",

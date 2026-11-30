@@ -216,7 +216,8 @@
     "he": "חמש עשרה מעלות",
     "translit": "'Hamesh esreh maalot",
     "resume": "Quinze marches semi-circulaires montent de l'Ezrat Nashim à l'Ezrat Israël. Elles répondent aux quinze Shir HaMaalot des Psaumes, et les Léviim s'y tiennent avec leurs instruments pour dire le chant lors de Sim'hat Beit HaShoeva. Sous l'Ezrat Israël, ouvertes sur l'Ezrat Nashim, se trouvent les chambres où ils rangeaient leurs instruments, les Lishkot HaLéviim ; la visite en met une de chaque côté des marches.",
-    "cotes": ["15 marches semi-circulaires"],
+    "cotes": ["15 marches semi-circulaires",
+      "elles montent au porche de Nikanor, où l'on n'entre qu'en haut des marches (Rashi sur Ye'hezkel 40:22 ; le palier devant le porche : choix de la visite)"],
     "sources": [
       {"oeuvre": "Middot", "ref": "2:5", "citation": "comme la moitié d'une aire ronde"},
       {"oeuvre": "Middot", "ref": "2:6", "citation": "וּלְשָׁכוֹת הָיוּ תַחַת עֶזְרַת יִשְׂרָאֵל, וּפְתוּחוֹת לְעֶזְרַת הַנָּשִׁים, שֶׁשָּׁם הַלְוִיִּם נוֹתְנִים כִּנּוֹרוֹת וּנְבָלִים וּמְצִלְתַּיִם וְכָל כְּלֵי שִׁיר"},
@@ -329,14 +330,17 @@
   "shaar_nikanor": {
     "he": "שער נקנור",
     "translit": "Sha'ar Nikanor",
-    "resume": "La porte de Nikanor ouvre l'Azara à l'est, en haut des quinze marches. C'est la seule porte de l'Azara restée en bronze quand les autres furent plaquées d'or, en souvenir du miracle des portes venues d'Alexandrie ; d'autres disent que c'est parce que son bronze avait l'éclat de l'or. Selon Abba Yossi ben 'Hanan, deux petites portes latérales (pishpeshin) l'encadrent.",
+    "resume": "La porte de Nikanor ouvre l'Azara à l'est, en haut des quinze marches. C'est la seule porte de l'Azara restée en bronze quand les autres furent plaquées d'or, en souvenir du miracle des portes venues d'Alexandrie ; d'autres disent que c'est parce que son bronze avait l'éclat de l'or. Selon Abba Yossi ben 'Hanan, deux petites portes latérales (pishpeshin) l'encadrent. Côté Ezrat Nashim, elle s'ouvre au fond d'un porche que flanquent deux colonnes de soixante amot, d'après la vision de Ye'hezkel.",
     "cotes": [
       "20 amot de haut × 10 de large (dimension standard des portes de l'Azara)",
       "deux pishpeshin latéraux, selon Abba Yossi ben 'Hanan (Middot 2:6)",
       "bronze, contre l'or des autres portes",
       "vantaux de bronze ouverts, rabattus dans l'embrasure ; les pishpeshin, fermés, sont de bronze aussi (forme : choix de la visite)",
-      "deux tours de 60 amot de part et d'autre, du sol de l'Ezrat Nashim : fenêtres évasées, larges dehors et étroites dedans, fermées d'une cloison claire, et à leur tête une frise de bronze aux palmes (d'après Ye'hezkel 40:14 et 40:16, Rashi, Radak et Metzudat David ; forme : choix de la visite)",
-      "deux ressauts de bronze entre la baie et le cadre ; côté est, le cadre descend jusqu'au sol de l'Ezrat Nashim (choix de la visite)"
+      "son porche (oulam) avance de 8 amot vers l'Ezrat Nashim, large de 14 au-dedans ; au bout, contre ses murs, deux eilim, colonnes rondes de pierre de taille épaisses de 2 amot, laissent entre elles les 10 amot de la baie (Ye'hezkel 40:9 et 40:31, Rashi)",
+      "les eilim montent à 60 amot du sol de l'Ezrat Nashim, coiffés d'un chapiteau en forme de palmier, une cloche de seize palmes de bronze liées au col (Ye'hezkel 40:14 et 40:16, Rashi ; le compte depuis l'Ezrat Nashim, la forme et le bronze du chapiteau : choix de la visite)",
+      "son front s'arrête au bord des eilim, qui en sont les montants : de chaque côté, un jambage de 5,2 amot à peine saillant, comme une ante, où se dresse un dattier de bronze dans un panneau ; au-dessus courent une frise de bronze martelé aux palmes et une corniche à trois gradins qui fait le tour des joues (Rashi sur Ye'hezkel 40:9 ; Ye'hezkel 40:26 ; jambages, panneaux, frise et corniche : choix de la visite)",
+      "au-dedans, un plafond à caissons de bronze martelé à rosettes, une frise aux palmes, et sur chaque paroi un dattier sous la fenêtre ; elle est évasée, large dehors et étroite dedans (Ye'hezkel 40:16 et 40:29, Radak, Metzudat David ; caissons, frise, dattiers : choix de la visite)",
+      "deux ressauts de bronze entre la baie et le cadre ; côté est, au fond du porche (choix de la visite)"
     ],
     "sources": [
       {"oeuvre": "Middot", "ref": "2:3", "citation": "כָּל הַשְּׁעָרִים שֶׁהָיוּ שָׁם, נִשְׁתַּנּוּ לִהְיוֹת שֶׁל זָהָב, חוּץ מִשַּׁעַר נִקָּנוֹר, מִפְּנֵי שֶׁנַּעֲשָׂה בָהֶן נֵס. וְיֵשׁ אוֹמְרִים, מִפְּנֵי שֶׁנְּחֻשְׁתָּן מַצְהִיב"},
@@ -344,9 +348,14 @@
       {"oeuvre": "Yoma", "ref": "3:10", "citation": ""},
       {"oeuvre": "Yoma", "ref": "38a", "citation": "כְּשֶׁהָלַךְ נִיקָנוֹר לְהָבִיא דְּלָתוֹת מֵאֲלֶכְּסַנְדְּרִיָּא שֶׁל מִצְרַיִם"},
       {"oeuvre": "Middot", "ref": "2:6", "citation": "שֶׁבַּמִּזְרָח, שַׁעַר נִקָּנוֹר. וּשְׁנֵי פִשְׁפָּשִׁים הָיוּ לוֹ, אֶחָד מִימִינוֹ וְאֶחָד מִשְּׂמֹאלוֹ"},
-      {"oeuvre": "Soucca", "ref": "5:5", "citation": "שָׁלשׁ לִפְתִיחַת שְׁעָרִים"}
+      {"oeuvre": "Soucca", "ref": "5:5", "citation": "שָׁלשׁ לִפְתִיחַת שְׁעָרִים"},
+      {"oeuvre": "Ye'hezkel", "ref": "40:9", "citation": "וַיָּמָד אֶת אֻלָם הַשַּׁעַר שְׁמֹנֶה אַמּוֹת וְאֵילָו שְׁתַּיִם אַמּוֹת"},
+      {"oeuvre": "Ye'hezkel", "ref": "40:14", "citation": "וַיַּעַשׂ אֶת אֵילִים שִׁשִּׁים אַמָּה"},
+      {"oeuvre": "Ye'hezkel", "ref": "40:31", "citation": "וְאֵלַמָּו אֶל חָצֵר הַחִצוֹנָה וְתִמֹרִים אֶל אֵילָו"},
+      {"oeuvre": "Rashi sur Ye'hezkel", "ref": "40:9", "citation": "כָּל אֵילִים הָאֲמוּרִים בָּעִנְיָן הֵם כְּמִין אִילָנוֹת עֲגוּלִין עֲשׂוּיִין מֵאַבְנֵי גָזִית, וְעוֹמְדִין בַּפֶּתַח, אֶחָד מִיָּמִין וְאֶחָד מִשְּׂמֹאל, בִּמְקוֹם סִפִּים בִּמְקוֹם מְזוּזוֹת"},
+      {"oeuvre": "Rashi sur Ye'hezkel", "ref": "40:16", "citation": "בְּרֹאשׁ הָאַיִל הָיָה עָשׂוּי כְּמִין כּוֹתֶרֶת, דּוֹמֶה לְדֶקֶל"}
     ],
-    "note": "Choix de la visite : la porte est montrée ouverte, battants rabattus dans l'embrasure, comme pendant le service ; Soucca 5:5 ne parle que de sonneries « à l'ouverture des portes », sans dire combien de temps elles restent ouvertes. Fermée, elle couperait la ligne de mire que le mur est bas doit laisser passer. Les pishpeshin viennent de la liste des treize portes d'Abba Yossi ben 'Hanan (Middot 2:6) ; Middot 1:4 donne à Nikanor deux lishkot, celles de Pin'has HaMalbish et des Osei 'Havitin. Les tours : « וַיַּעַשׂ אֶת אֵילִים שִׁשִּׁים אַמָּה » (Ye'hezkel 40:14), et Ye'hezkel 40:32 donne aux portes intérieures les mêmes mesures ; Ye'hezkel décrit le Temple futur, les dresser à Nikanor est un choix, comme leur forme ; leurs fenêtres et la palme à leur tête suivent Rashi, le Radak et la Metzudat David sur Ye'hezkel 40:16. Les ressauts suivent les jambages à degrés que le Radak lit en Melakhim I 6:31. Écarté : R. Eliézer ben Yaakov (Yoma 38a), pour qui c'était un bronze poli, « נְחֹשֶׁת קְלוֹנִיתָא », qui brillait comme l'or."
+    "note": "Choix de la visite : la porte est montrée ouverte, battants rabattus dans l'embrasure, comme pendant le service ; Soucca 5:5 ne parle que de sonneries « à l'ouverture des portes », sans dire combien de temps elles restent ouvertes. Fermée, elle couperait la ligne de mire que le mur est bas doit laisser passer. Les pishpeshin viennent de la liste des treize portes d'Abba Yossi ben 'Hanan (Middot 2:6) ; Middot 1:4 donne à Nikanor deux lishkot, celles de Pin'has HaMalbish et des Osei 'Havitin. Le porche et les eilim : Ye'hezkel 40:9 donne au porche du שער huit amot et à ses eilim deux, et 40:31 fait avancer celui des portes intérieures vers la cour extérieure ; Rashi lit les eilim comme des colonnes rondes de pierre de taille qui tiennent lieu de jambages, au bout du porche et contre ses murs, couronnées d'une palme (sur 40:9 et 40:16) ; 40:14 leur donne soixante amot, et 40:32 donne aux portes intérieures les mêmes mesures. Ye'hezkel décrit le Temple futur : les dresser à Nikanor est un choix. On monte les quinze marches avant d'entrer dans le porche (Rashi sur 40:22). Écartée : la Metzudat David (sur 40:9), pour qui l'eil est un jambage arrondi large d'un kaneh. Les ressauts suivent les jambages à degrés que le Radak lit en Melakhim I 6:31. Écarté : R. Eliézer ben Yaakov (Yoma 38a), pour qui c'était un bronze poli, « נְחֹשֶׁת קְלוֹנִיתָא », qui brillait comme l'or."
   },
 
   "azara": {
