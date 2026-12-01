@@ -225,11 +225,13 @@ TAPUACH, R_TAPUACH, H_TAPUACH = ((MX0 + MX1) / 2, (MY0 + MY1) / 2), 2.0, 1.5
 GEDOLA = (TAPUACH[0] + R_TAPUACH, TAPUACH[0] + R_TAPUACH + 8, TAPUACH[1] - 4, TAPUACH[1] + 4)
 _X0 = MAQOM_HAMAARAKHA[0]
 # Trois chaque jour, une de plus à Kippour (R. Yossé, Yoma 4:6 ; Rambam Temidin 2:4-5). Leur taille, 3 × 3 amot : CHOIX.
-# La ketoret « מִכְּנֶגֶד קֶרֶן מַעֲרָבִית דְּרוֹמִית, מָשׁוּךְ מִן הַקֶּרֶן כְּלַפֵּי צָפוֹן אַרְבַּע אַמּוֹת » (Tamid 2:5), le long du bord ouest (Tif'eret Israël 2:32).
+# La ketoret « מִכְּנֶגֶד קֶרֶן מַעֲרָבִית דְּרוֹמִית, מָשׁוּךְ מִן הַקֶּרֶן כְּלַפֵּי צָפוֹן אַרְבַּע אַמּוֹת » (Tamid 2:5) : « אַמָּה יְסוֹד, וְאַמָּה סוֹבֵב,
+# וְאַמָּה מָקוֹם קְרָנוֹת, וְאַמָּה מְקוֹם רַגְלֵי הַכֹּהֲנִים » (Zeva'him 58b), puis le bûcher aussitôt, au coin de la place de la ma'arakha ;
+# l'autel au sud, le Rambam ne la veut pas face à la porte (Lechem Mishneh sur Temidin 2:8).
 # Le kiyoum haesh « בְּכָל מָקוֹם שֶׁיִּרְצֶה מִן הַמִּזְבֵּחַ » (Rambam Temidin 2:9) : sa place, CHOIX.
 # Kippour, pour les braises de la ketoret du Kodesh HaKodashim (Bartenura Yoma 4:6), « מִלִּפְנֵי ה׳ מִצַּד מַעֲרָב » (Rashi Yoma 45b),
 # face aux portes de l'Oulam et du Heikhal : sa place sur ce bord, CHOIX.
-MAARAKHOT_DE_GZIRIN = (("ketoret", _X0, _X0 + 3, HAUT[2] + 1 + 4, HAUT[2] + 1 + 7),
+MAARAKHOT_DE_GZIRIN = (("ketoret", _X0, _X0 + 3, MAQOM_HAMAARAKHA[2], MAQOM_HAMAARAKHA[2] + 3),
                        ("kiyum", TAPUACH[0] - 6, TAPUACH[0] - 3, TAPUACH[1] + 8, TAPUACH[1] + 11),
                        ("kippour", _X0, _X0 + 3, TAPUACH[1] + 4, TAPUACH[1] + 7))
 # « וְרֶוַח הָיָה בֵין הַגִּזְרִין » (Tamid 2:4) : les bûches ne sont pas jointives.

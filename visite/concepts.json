@@ -1,5 +1,5 @@
 {
-  "_lisez_moi": "Encyclopédie de la visite. Une entrée par concept. `prefixes` fait le lien avec les noms d'objets du blockout : beit_hamikdash_visite.py y attache chaque volume (préfixe le plus long gagnant), et regroupe en un seul maillage par concept. `dit`/`retenu`/`modelise` sont les trois plans que le skill mikdash interdit de confondre. `lieu` : un endroit où l'on se tient — la barre en donne le nom, le plan le dessine. `fete` : un concept que la visite ne montre qu'au parcours de cette fête (`fete` de parcours.json), et que la cuisson ne voit pas : son ombre ne reste pas les autres jours.",
+  "_lisez_moi": "Encyclopédie de la visite. Une entrée par concept. `prefixes` fait le lien avec les noms d'objets du blockout : beit_hamikdash_visite.py y attache chaque volume (préfixe le plus long gagnant), et regroupe en un seul maillage par concept. `dit`/`retenu`/`modelise` sont les trois plans que le skill mikdash interdit de confondre. `lieu` : un endroit où l'on se tient — la barre en donne le nom, le plan le dessine. `fete` : un concept que la visite ne montre qu'au parcours de cette fête (`fete` de parcours.json), et que la cuisson ne voit pas : son ombre ne reste pas les autres jours. `mobilier` : un objet posé — ustensile, feu, tas — qui ne cache rien dans visibilite.json : retouché, il se trace toujours, sans que la carte de visibilité soit à refaire.",
   "concepts": [
     {
       "id": "mur_har_habayit",
@@ -101,7 +101,8 @@
       "zone": "har_habayit",
       "prefixes": [
         "Menora_d_or"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "porat_yosef",
@@ -373,7 +374,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Kevesh_shulchan_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "makom_hadeshen",
@@ -381,7 +383,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Kevesh_makom_deshen"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "melach_kevesh",
@@ -389,7 +392,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Kevesh_melach"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "melach_rosh",
@@ -397,7 +401,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Mizbeach_melach"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "shit",
@@ -413,7 +418,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Maarakha_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "tapuach",
@@ -421,7 +427,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Maarakha_tapuach"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "maarakha_kippour",
@@ -438,7 +445,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Sefel_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "kiyor",
@@ -446,7 +454,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Kiyor"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "beit_hamitbahayim",
@@ -509,7 +518,8 @@
       "zone": "oulam",
       "prefixes": [
         "Vigne_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "couronne_helene",
@@ -517,7 +527,8 @@
       "zone": "oulam",
       "prefixes": [
         "Nivreshet_Helene"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "sharsherot_oulam",
@@ -525,7 +536,8 @@
       "zone": "oulam",
       "prefixes": [
         "Ulam_sharsheret"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "tables_oulam",
@@ -533,7 +545,8 @@
       "zone": "oulam",
       "prefixes": [
         "Ulam_table"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "heikhal",
@@ -620,7 +633,8 @@
       "zone": "heikhal",
       "prefixes": [
         "Menora_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "shulchan",
@@ -632,7 +646,8 @@
         "Snif",
         "Bazikh",
         "Kaneh"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "mizbeach_hazahav",
@@ -640,7 +655,8 @@
       "zone": "heikhal",
       "prefixes": [
         "Mizbeach_Zahav"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "tavla_hasota",
@@ -648,7 +664,8 @@
       "zone": "heikhal",
       "prefixes": [
         "Heikhal_tavla_sota"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "parokhet",
@@ -685,7 +702,8 @@
         "Aron_zer",
         "Aron_anneau",
         "Aron_bad"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "kaporet",
@@ -694,7 +712,8 @@
       "prefixes": [
         "Aron_kaporet",
         "Aron_keruv"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "contenu_aron",
@@ -704,7 +723,8 @@
         "Aron_mate",
         "Aron_tsintsenet",
         "Aron_pakh"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "machta",
@@ -712,7 +732,8 @@
       "zone": "kodesh_hakodashim",
       "prefixes": [
         "Machta"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "lishkat_hagazit",
@@ -804,7 +825,8 @@
       "zone": "lishkot",
       "prefixes": [
         "Beit_HaMoked_medura"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "lishkat_hatlaim",
@@ -860,7 +882,8 @@
       "zone": "lishkot",
       "prefixes": [
         "Beit_HaMoked_tavla"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "kesatot_beit_hamoked",
@@ -987,7 +1010,8 @@
       "zone": "kodesh_hakodashim",
       "prefixes": [
         "Devir_chaine"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "yam",
@@ -995,7 +1019,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Yam"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "mekhonot",
@@ -1003,7 +1028,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Mekhona_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "mukhni",
@@ -1011,7 +1037,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Mukhni_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "magrefa",
@@ -1019,7 +1046,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Magrefa"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "machta_kessef",
@@ -1027,7 +1055,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Machta_kessef"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "magrefot_tsinorot",
@@ -1036,7 +1065,8 @@
       "prefixes": [
         "Magrefot_",
         "Tsinorot_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "pesakhter",
@@ -1044,7 +1074,8 @@
       "zone": "mizbeach",
       "prefixes": [
         "Pesakhter"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "yakhin_boaz",
@@ -1061,7 +1092,8 @@
       "zone": "oulam",
       "prefixes": [
         "Tavla_Helene"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "beit_hahalifot",
@@ -1104,7 +1136,8 @@
       "zone": "ezrat_nashim",
       "prefixes": [
         "Candelabre_Shoeva"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "shofarot",
@@ -1112,7 +1145,8 @@
       "zone": "ezrat_nashim",
       "prefixes": [
         "Shofar_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "shaar_shushan",
@@ -1145,7 +1179,8 @@
       "zone": "har_habayit",
       "prefixes": [
         "Kelal_"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "chalal",
@@ -1181,7 +1216,8 @@
       "zone": "har_habayit",
       "prefixes": [
         "Sereifa_maarakha"
-      ]
+      ],
+      "mobilier": true
     },
     {
       "id": "beit_tevila_har_hamishcha",

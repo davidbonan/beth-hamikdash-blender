@@ -16,11 +16,17 @@ export const empreinte = (tuile) =>
 // Ce qu'on voit au travers ne cache rien.
 export const occulte = ({ source: { material } }) => !material.transparent && !material.alphaTest && material.depthWrite;
 
+// Le mobilier (`mobilier` de concepts.json) se voile, mais n'a rien caché quand la carte s'est cuite.
+export const estMobilier = (concepts) => ({ source }) => concepts.get(source.userData.concept)?.mobilier === true;
+
 // Une seule tuile cuite absente, changée ou devenue transparente, et ce qu'elle cachait se verrait : rien ne se voile.
-function tuilesCuites(empreintes, fixes) {
+// Un meuble changé n'a pu cacher qu'un autre meuble : le mobilier ne se voile plus, l'architecture toujours.
+function tuilesCuites({ tuiles, mobilier = [] }, fixes) {
   const parEmpreinte = new Map(fixes.map((tuile) => [empreinte(tuile), tuile]));
-  const tuiles = empreintes.map((cuite) => parEmpreinte.get(cuite));
-  return tuiles.every((tuile) => tuile && occulte(tuile)) ? tuiles : null;
+  const architecture = tuiles.map((cle) => parEmpreinte.get(cle));
+  if (!architecture.every((tuile) => tuile && occulte(tuile))) return null;
+  const meubles = mobilier.map((cle) => parEmpreinte.get(cle));
+  return meubles.every(Boolean) ? [...architecture, ...meubles] : architecture;
 }
 
 function cacheesDe(bits, tuiles) {
@@ -30,7 +36,7 @@ function cacheesDe(bits, tuiles) {
 
 export async function voilerLInvisible({ renderer, scene, camera, marche, detail, temple }) {
   const cuite = await json("./visibilite.json", false);
-  const tuiles = cuite && tuilesCuites(cuite.tuiles, detail.fixesSous(temple));
+  const tuiles = cuite && tuilesCuites(cuite, detail.fixesSous(temple));
   if (!tuiles) return;
 
   let occupee = null, cellule = null;

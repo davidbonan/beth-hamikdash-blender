@@ -10,10 +10,11 @@ const drapeau = (nom) => {
   return i < 0 ? null : options.splice(i, 2)[1] ?? ''
 }
 const verifier = drapeau('--verifier')
+const etat = options.includes('--etat') && options.splice(options.indexOf('--etat'), 1)
 const sortie = resolve(drapeau('--sortie') ?? `${dirname(fileURLToPath(import.meta.url))}/../../../visite/visibilite.json`)
 const [url] = options
 if (!url) {
-  console.error('usage: node visibilite.mjs <url de la visite> [--sortie visibilite.json] [--verifier <nombre d\'yeux>]   (playwright-core installé dans le dossier courant)')
+  console.error('usage: node visibilite.mjs <url de la visite> [--sortie visibilite.json] [--verifier <nombre d\'yeux>] [--etat]   (playwright-core installé dans le dossier courant)')
   process.exit(2)
 }
 
@@ -40,7 +41,7 @@ function trouverChrome() {
 // Dans la page : les yeux d'où regarder, et ce que chacun voit. Rien d'ici n'y est visible, tout y est réimporté.
 async function regarderDepuisLaPage({ verifier, cuite }) {
   const THREE = await import('three')
-  const { CELLULE, celluleDe, empreinte, occulte } = await import('./visibilite.js')
+  const { CELLULE, celluleDe, empreinte, estMobilier, occulte } = await import('./visibilite.js')
   const { AMA, OEIL, HAUTEUR_LIBRE } = await import('./marche.js')
   const { renderer, scene, detail, temple } = window.__moteur
   const DIVISIONS = 4, PAS = CELLULE.cote / DIVISIONS
@@ -61,13 +62,20 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
   const occultantes = detail.fixesSous(temple).filter((tuile) => tuile.maille.visible && occulte(tuile))
   const parEmpreinte = new Map(occultantes.map((tuile) => [empreinte(tuile), tuile]))
   if (parEmpreinte.size < occultantes.length) throw new Error('deux tuiles de même empreinte : visibilite.js ne saurait plus les distinguer')
+  const concepts = new Map((await (await fetch('./concepts.json')).json()).concepts.map((concept) => [concept.id, concept]))
+  const meuble = estMobilier(concepts)
   // Les ouvriers de detail.js rendent leurs tuiles dans un ordre qui change d'une ouverture à l'autre : la vérification reprend celui du fichier.
-  const empreintes = cuite ? cuite.tuiles : [...parEmpreinte.keys()]
-  const tuiles = empreintes.map((cle) => parEmpreinte.get(cle))
+  const empreintes = cuite ? { tuiles: cuite.tuiles, mobilier: cuite.mobilier ?? [] } : {
+    tuiles: occultantes.filter((tuile) => !meuble(tuile)).map(empreinte),
+    mobilier: occultantes.filter(meuble).map(empreinte),
+  }
+  const architecture = empreintes.tuiles.map((cle) => parEmpreinte.get(cle))
+  const tuiles = [...architecture, ...empreintes.mobilier.map((cle) => parEmpreinte.get(cle))]
   if (tuiles.length !== occultantes.length || tuiles.includes(undefined)) throw new Error('visibilite.json ne décrit plus ces tuiles : à recuire avant de vérifier')
 
   const HAUTEUR = Math.ceil((tuiles.length + 1) / LARGEUR)
-  const rangs = new THREE.Scene()
+  // Le mobilier se regarde après l'architecture, dans sa profondeur : il s'y cache sans rien lui cacher.
+  const rangs = { architecture: new THREE.Scene(), mobilier: new THREE.Scene() }
   tuiles.forEach((tuile, rang) => {
     const maille = new THREE.Mesh(tuile.maille.geometry, new THREE.ShaderMaterial({
       side: tuile.source.material.side,
@@ -77,7 +85,7 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
     }))
     maille.matrixAutoUpdate = false
     maille.matrix.copy(tuile.maille.matrixWorld)
-    rangs.add(maille)
+    rangs[rang < architecture.length ? 'architecture' : 'mobilier'].add(maille)
   })
   const face = new THREE.WebGLRenderTarget(FACE, FACE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   const casier = new THREE.WebGLRenderTarget(LARGEUR, HAUTEUR, { depthBuffer: false })
@@ -116,7 +124,11 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
       regard.lookAt(cible.copy(oeil).add(axe))
       renderer.setRenderTarget(face)
       renderer.clear()
-      renderer.render(rangs, regard)
+      renderer.render(rangs.architecture, regard)
+      relever()
+      renderer.setRenderTarget(face)
+      renderer.clear(true, false, false)
+      renderer.render(rangs.mobilier, regard)
       relever()
     }
   }
@@ -252,8 +264,19 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
   }
   const centimetre = (metres) => Math.round(metres * 100) / 100
   return {
-    tuiles: empreintes,
+    ...empreintes,
     cellules: Object.fromEntries([...cellules].map(([cle, { bas, haut, vues }]) => [cle, [centimetre(bas), centimetre(haut), cachees(vues)]])),
+  }
+}
+
+// Les tuiles de la carte cuite que le temple.glb servi n'a plus, comme visibilite.js les cherche.
+async function tuilesPerdues({ cuite }) {
+  const { empreinte, occulte } = await import('./visibilite.js')
+  const { detail, temple } = window.__moteur
+  const actuelles = new Map(detail.fixesSous(temple).map((tuile) => [empreinte(tuile), tuile]))
+  return {
+    architecture: cuite.tuiles.filter((cle) => !actuelles.has(cle) || !occulte(actuelles.get(cle))).length,
+    mobilier: (cuite.mobilier ?? []).filter((cle) => !actuelles.has(cle)).length,
   }
 }
 
@@ -268,13 +291,19 @@ page.on('pageerror', (e) => console.log('[erreur]', String(e).slice(0, 300)))
 await page.goto(url)
 await page.waitForFunction(() => window.__pret === true, null, { timeout: 240000 })
 
-if (verifier) {
+if (etat) {
+  const { architecture, mobilier } = await page.evaluate(tuilesPerdues, { cuite: JSON.parse(readFileSync(sortie, 'utf8')) })
+  if (architecture) console.log(`à recuire : ${architecture} tuiles d'architecture ont changé, la visite ne voile plus rien`)
+  else if (mobilier) console.log(`${mobilier} tuiles de mobilier ont changé : l'architecture se voile toujours, le mobilier se trace entier`)
+  else console.log('carte à jour')
+  process.exitCode = architecture ? 1 : 0
+} else if (verifier) {
   const { yeux, voilees, auRasDUnMur, manques } = await page.evaluate(regarderDepuisLaPage, { verifier: Number(verifier), cuite: JSON.parse(readFileSync(sortie, 'utf8')) })
   console.log(`${yeux} yeux au hasard (${auRasDUnMur} écartés, au ras d'un mur), ${voilees} tuiles voilées, ${manques.length} vues à tort`)
   for (const { oeil, tuile, pixels } of manques.sort((a, b) => b.pixels - a.pixels).slice(0, 40)) console.log(`  ${tuile} — ${pixels} pixels de ${oeil.join(' ; ')}`)
 } else {
   const cuite = await page.evaluate(regarderDepuisLaPage, {})
   writeFileSync(sortie, JSON.stringify(cuite))
-  console.log(`${sortie} : ${cuite.tuiles.length} tuiles, ${Object.keys(cuite.cellules).length} cellules`)
+  console.log(`${sortie} : ${cuite.tuiles.length} tuiles d'architecture, ${cuite.mobilier.length} de mobilier, ${Object.keys(cuite.cellules).length} cellules`)
 }
 await navigateur.close()

@@ -1076,7 +1076,7 @@ void eraflures(vec3 P, vec3 N, vec3 t1, inout vec3 teinte, inout vec3 pente, ino
 
 // Les trois ma'arakhot de chaque jour — grande, ketoret, kiyoum haesh —, comme GEDOLA et MAARAKHOT_DE_GZIRIN du blockout : leur
 // centre en mètres de three (x, z), leur demi-côté en amot. Celle de Kippour ne brûle qu'un jour, et l'autel est reblanchi deux fois l'an (Middot 3:4).
-const vec3 MAARAKHOT[3] = vec3[3](vec3(-32.0 * AMA, 9.0 * AMA, 4.0), vec3(-293.0 / 6.0 * AMA, 101.0 / 6.0 * AMA, 1.5),
+const vec3 MAARAKHOT[3] = vec3[3](vec3(-32.0 * AMA, 9.0 * AMA, 4.0), vec3(-293.0 / 6.0 * AMA, 119.0 / 6.0 * AMA, 1.5),
                                   vec3(-42.5 * AMA, -0.5 * AMA, 1.5));
 // Les cotes de l'autel, en amot, celles du blockout (Rambam, Beit HaBe'hira 2:7-9) ; ses angles en (x, z) de three.
 const float Z_YESSOD = 5.0 / 6.0, Z_SIKRA = 29.0 / 6.0, Z_MAARAKHA = 53.0 / 6.0, RETRAIT_MIZBEACH = 5.0 / 6.0;

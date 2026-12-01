@@ -814,7 +814,7 @@
       "max": [
         -13.409354209899902,
         5.0538105964660645,
-        8.703664779663086
+        10.143665313720703
       ]
     },
     "machta": {
@@ -2476,19 +2476,6 @@
       "min": [
         -23.72800064086914,
         4.679200172424316,
-        7.791999816894531
-      ],
-      "max": [
-        -23.152000427246094,
-        4.829666614532471,
-        8.368000030517578
-      ],
-      "concept": "maarakhot"
-    },
-    {
-      "min": [
-        -23.72800064086914,
-        4.679200172424316,
         1.3919999599456787
       ],
       "max": [
@@ -2508,6 +2495,19 @@
         -20.11199951171875,
         4.826226711273193,
         0.04800000041723251
+      ],
+      "concept": "maarakhot"
+    },
+    {
+      "min": [
+        -23.72800064086914,
+        4.679200172424316,
+        9.232000350952148
+      ],
+      "max": [
+        -23.152000427246094,
+        4.829666614532471,
+        9.807999610900879
       ],
       "concept": "maarakhot"
     }
@@ -2876,29 +2876,11 @@
       "echelle": 2.75,
       "secondes": 36
     },
-    "keranot": {
-      "carte": "lumiere/keranot.webp",
-      "canal": 0,
-      "echelle": 3.5,
-      "secondes": 6
-    },
     "kesatot_beit_hamoked": {
       "carte": "lumiere/kesatot_beit_hamoked.webp",
       "canal": 0,
       "echelle": 3.0,
       "secondes": 3
-    },
-    "kevashim_ketanim": {
-      "carte": "lumiere/kevashim_ketanim.webp",
-      "canal": 0,
-      "echelle": 3.5,
-      "secondes": 3
-    },
-    "kevesh": {
-      "carte": "lumiere/kevesh.webp",
-      "canal": 0,
-      "echelle": 3.25,
-      "secondes": 4
     },
     "kevesh_hapara": {
       "carte": "lumiere/kevesh_hapara.webp",
@@ -2978,12 +2960,6 @@
       "echelle": 2.5,
       "secondes": 6
     },
-    "maarakhot": {
-      "carte": "lumiere/maarakhot.webp",
-      "canal": 0,
-      "echelle": 11.0,
-      "secondes": 5
-    },
     "medurat_beit_hamoked": {
       "carte": "lumiere/medurat_beit_hamoked.webp",
       "canal": 0,
@@ -3007,12 +2983,6 @@
       "canal": 0,
       "echelle": 1.75,
       "secondes": 3
-    },
-    "mizbeach": {
-      "carte": "lumiere/mizbeach.webp",
-      "canal": 0,
-      "echelle": 5.5,
-      "secondes": 58
     },
     "mur_har_habayit": {
       "carte": "lumiere/mur_har_habayit.webp",
@@ -3121,12 +3091,6 @@
       "canal": 0,
       "echelle": 3.25,
       "secondes": 5
-    },
-    "yessod": {
-      "carte": "lumiere/yessod.webp",
-      "canal": 0,
-      "echelle": 2.5,
-      "secondes": 3
     },
     "_non_classe": {
       "carte": "lumiere/_non_classe.webp",
@@ -3319,6 +3283,42 @@
       "canal": 0,
       "echelle": 3.25,
       "secondes": 10
+    },
+    "keranot": {
+      "carte": "lumiere/keranot.webp",
+      "canal": 0,
+      "echelle": 3.0,
+      "secondes": 12
+    },
+    "kevashim_ketanim": {
+      "carte": "lumiere/kevashim_ketanim.webp",
+      "canal": 0,
+      "echelle": 3.5,
+      "secondes": 7
+    },
+    "kevesh": {
+      "carte": "lumiere/kevesh.webp",
+      "canal": 0,
+      "echelle": 3.25,
+      "secondes": 7
+    },
+    "maarakhot": {
+      "carte": "lumiere/maarakhot.webp",
+      "canal": 0,
+      "echelle": 11.25,
+      "secondes": 9
+    },
+    "mizbeach": {
+      "carte": "lumiere/mizbeach.webp",
+      "canal": 0,
+      "echelle": 5.5,
+      "secondes": 74
+    },
+    "yessod": {
+      "carte": "lumiere/yessod.webp",
+      "canal": 0,
+      "echelle": 2.25,
+      "secondes": 7
     }
   },
   "empreintes": {
@@ -3389,7 +3389,7 @@
     "maake": "a0a3015f3165e0492c68c4a6f6abf0f619fac60e",
     "maarakha_kippour": "120bfc42bee05d63e1daec30ed8e078069ee59b9",
     "maarakhat_hapara": "e89de8225cfe0287153c74e5fb638f11b76aac96",
-    "maarakhot": "ebbaf159ac64615b1f6a742b366b62fd7879a8fb",
+    "maarakhot": "3e64ea60d7c601e53de86db5eed3a44a38f6fd8d",
     "machta": "bf640b9b340c376d4767169bdd17326232d6c7cf",
     "machta_kessef": "c1aead05bcc9a5d0497a06fd69fe770519a2bf89",
     "magrefa": "1b229c59aa19ac3e9e36e741f7ddc601162d29de",
