@@ -1,4 +1,4 @@
-// Quand l'œil et la lumière se sont posés : une seule image, à une définition que la machine ne tiendrait pas en marche, remplace alors la boucle.
+// Quand l'œil et la lumière se sont posés : l'image passe à une définition que la machine ne tiendrait pas en marche.
 const POSE_S = 0.5;
 // En mètres et en cosinus : le lissage du regard s'approche de sa consigne sans jamais l'atteindre.
 const ECART_DE_VUE = 1e-4;

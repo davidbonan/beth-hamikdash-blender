@@ -218,6 +218,8 @@ const DPR = Math.min(devicePixelRatio, PROFIL.dprMax);
 let echelle = PROFIL.echelleDepart;
 const guetteur = PROFIL.repos ? guetterLeRepos(camera) : null;
 let toileAuRepos = false;
+const definitionsAuRepos = [...new Set(PROFIL.repos?.definitions.map((definition) => Math.min(devicePixelRatio, definition)))];
+let definitionAuRepos = definitionsAuRepos[0];
 
 function dimensionner() {
   camera.aspect = innerWidth / innerHeight;
@@ -228,10 +230,10 @@ function dimensionner() {
   // Taille d'abord : sans largeur CSS, la toile vaut 300 px × DPR et élargit la page sur mobile.
   renderer.setSize(innerWidth, innerHeight);
   toileAuRepos = guetteur?.repos ?? false;
-  const definition = toileAuRepos ? Math.min(devicePixelRatio, PROFIL.repos) : Math.min(DPR, PROFIL.definitionMax) * echelle;
+  const definition = toileAuRepos ? definitionAuRepos : Math.min(DPR, PROFIL.definitionMax) * echelle;
   renderer.setPixelRatio(toileAuRepos ? definition : DPR * Math.min(echelle, 1));
   HAUTEUR_IMAGE.value = Math.round(innerHeight * definition);
-  rendu.redimensionner(innerWidth, innerHeight, definition);
+  rendu.redimensionner({ largeur: innerWidth, hauteur: innerHeight, definition, prises: toileAuRepos ? PROFIL.repos.antiCrenelage : PROFIL.antiCrenelage });
   dallage.redimensionner(innerWidth * definition, innerHeight * definition);
 }
 dimensionner();
@@ -660,6 +662,18 @@ function ajusterEchelle(dt) {
   dimensionner();
 }
 
+// Trop fine, la première définition du repos se voit en une demi-seconde : elle ne retient pas longtemps le doigt qui repart.
+const IMAGES_DU_PREMIER_REPOS = 30;
+const regulateurAuRepos = PROFIL.repos?.vivant
+  ? regulerEchelle({ paliers: definitionsAuRepos, depart: definitionAuRepos, cadence: CADENCE, imagesDuDepart: IMAGES_DU_PREMIER_REPOS }, { quandABout() {}, quandALAise() {} })
+  : null;
+function ajusterLeRepos(dt) {
+  const voulue = regulateurAuRepos.suivre(dt, performance.now() / 1000);
+  if (voulue === null) return;
+  definitionAuRepos = voulue;
+  dimensionner();
+}
+
 const lieuOccupe = () => lieuEn(corps.set(camera.position.x, marche.piedsY + 1, camera.position.z));
 let lieuPresent = null;
 // Le lieu se relève toutes les quatre images ; la lampe et l'air le rejoignent au temps écoulé, pas à l'image.
@@ -851,16 +865,14 @@ function uneImage(dt) {
 
 const commande = () => manette.tourne || manette.long !== 0 || manette.lat !== 0 || manette.vert !== 0;
 let reposPermis = true;
-// Vrai tant que l'image posée tient lieu de la suivante.
-function resterAuRepos(dt) {
-  if (!guetteur) return false;
+function suivreLeRepos(dt) {
+  if (!guetteur) return;
   if (film || fondus > 0 || !reposPermis) guetteur.reprendre();
-  const lumiere = [Math.log(oeilAdapte.facteur), lampe.intensity / LAMPE_MAX, brume.density / AIR_DEHORS];
-  const repose = guetteur.suivre(dt, { occupe: commande(), lumiere });
-  if (repose === toileAuRepos) return repose;
+  // La boucle qui continue montre la lumière s'adapter : seule l'image unique attend qu'elle ait fini.
+  const lumiere = PROFIL.repos.vivant ? [] : [Math.log(oeilAdapte.facteur), lampe.intensity / LAMPE_MAX, brume.density / AIR_DEHORS];
+  if (guetteur.suivre(dt, { occupe: commande(), lumiere }) === toileAuRepos) return;
   dimensionner();
-  if (repose) dessiner(0);
-  return repose;
+  if (toileAuRepos && !PROFIL.repos.vivant) dessiner(0);
 }
 renderer.setAnimationLoop(() => {
   if (pannes.enReprise || pannes.contextePerdu || imageSuspendue) {
@@ -874,9 +886,11 @@ renderer.setAnimationLoop(() => {
   }
   const dt = Math.min(horloge.getDelta(), 0.1);
   avancer(dt);
-  if (resterAuRepos(dt)) return;
+  suivreLeRepos(dt);
+  if (toileAuRepos && !PROFIL.repos.vivant) return;
   // Avant le tracé : retailler la toile efface l'image qu'elle porte.
-  ajusterEchelle(dt);
+  if (toileAuRepos) ajusterLeRepos(dt);
+  else ajusterEchelle(dt);
   tracer(dt);
 });
 const figer = () => renderer.setAnimationLoop(null);
@@ -967,7 +981,7 @@ window.__etat = () => {
   const d = 180 / Math.PI;
   return { lacet: +(e.y * d).toFixed(2), tangage: +(e.x * d).toFixed(2), roulis: +(e.z * d).toFixed(4),
            x: +camera.position.x.toFixed(3), y: +camera.position.y.toFixed(3), z: +camera.position.z.toFixed(3),
-           piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: guetteur?.repos ?? false,
+           piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: toileAuRepos, definition: +(HAUTEUR_IMAGE.value / innerHeight).toFixed(2),
            fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU,
            exposition: +renderer.toneMappingExposure.toFixed(3), fermeture: +oeilAdapte.fermeture.toFixed(2),
            luminance: rendu.luminance && +rendu.luminance.toFixed(4) };

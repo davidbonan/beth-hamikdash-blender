@@ -69,6 +69,7 @@ def mesurer(profil):
         stable = triangles === avant ? stable + 1 : 0;
         avant = triangles;
       }}
+      __repos(false);
       const mesures = {{}};
       for (const vue of {json.dumps(vues)}) {{
         __vue(vue);

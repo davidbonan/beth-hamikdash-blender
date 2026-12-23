@@ -754,7 +754,8 @@ export function chaine(renderer, scene, camera) {
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
   // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.
-  function redimensionner(l, h, definition) {
+  function redimensionner({ largeur: l, hauteur: h, definition, prises }) {
+    cibleScene.samples = prises;
     composeur.setPixelRatio(definition);
     composeur.setSize(l, h);
     cibleScene.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);

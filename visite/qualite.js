@@ -93,12 +93,16 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
   return finie ? duree : Math.max(duree, LIAISON_LENTE_MS);
 }
 
+// `repos` : les définitions, en pixels par point, essayées quand on s'arrête (`repos.js`) ; `vivant`, la boucle y continue, sans quoi une seule image se pose.
+// Deux prises au repos : sans elles les joints verticaux se lisent en pointillé noir, et quatre pèsent 85 Mo de plus sur un iPhone 17 sans rien montrer de mieux.
+const REPOS_VIVANT = tactile ? { definitions: [3, 2.5, 2], antiCrenelage: 2, vivant: true } : null;
+
 // `fines` : la pierre de taille et le dallage en calcaire à vacuoles, en 2048 ; `irregularite` : ce qu'une pierre a de clarté, de chaleur, de pente et de bombé à elle,
 // de chanfrein en plus (la part qu'il gagne sur JOINT et LISERE) et d'affleurement (l'écart de la pente de son joint) ;
 // `assises` : les joints de la pierre de taille calés sur les arêtes de chaque face, plutôt que sur une trame du monde.
 // `lumiere` : le côté des cartes de lumière encodées en ASTC (`compression.js`), nul pour ne pas les encoder, et `brute`, leur côté là où la machine ne lit pas l'ASTC ou n'encode pas.
 // `etalonnage` : la pierre au soleil sort de l'épaule de la courbe, où sa nappe se tassait ; l'ombre se relève, moins qu'au soleil de midi (0,6) qui ne creusait pas les ressauts, et la lumière cuite du jour reprend sa chaleur.
-const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
+const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: Infinity, lumiere: { cote: null, brute: Infinity }, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
               irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
@@ -110,7 +114,7 @@ const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, defin
 // Un téléphone part à `echelleDepart`, monte tant que le palier du dessus tiendrait ses 30 images et ne descend que sous elles : chaque iPhone trouve la sienne.
 // `preProfondeur` : à 390 × 844 elle coûte plus de géométrie qu'elle n'épargne de pixels (50 → 39 ms mesurés sans elle).
 // `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
-const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
+const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
@@ -119,7 +123,7 @@ const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0
 
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.
 // Pays simplifié, nappes en 512, parokhet en 1024 : c'est le pic du chargement qu'iOS juge, et ce qui l'abaisse en perdant le moins.
-const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 0.55], echelleDepart: 0.7, paysage: "./pays_leger.glb",
+const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 0.55], echelleDepart: 0.7, repos: null, paysage: "./pays_leger.glb",
   textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: 512, parokhet: 1024, nuages: 512 }, ecartDetail: 2,
   occlusion: null, halo: null, rayons: null,
   fumee: { pas: 8, octaves: 1 }, feuDeLAutel: null };
@@ -128,9 +132,9 @@ const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 
 // Sans nappes ni ombre des lampes : sur son GPU l'image passait de 80-106 ms à 52-57, les nappes pour moitié. `plates` : la pierre et le marbre gardent leur photo en couleur, lue une fois et sans relief.
 // `antiCrenelage` nul, le FXAA de la chaîne reste seul sur les arêtes : à deux prises, l'image d'un iPad de 6e génération passait de 60 à 73 ms dans l'Azara et de 75 à 107 dans l'Ezrat Nashim.
 // `sondes` fausses : chaque matière qui reflète sa salle ou sa cour est un programme de plus, 42 gros au lieu de 22.
-// `echelles` s'arrête à 0,7 : à 0,55 cet iPad ne gagnait que 3 à 14 ms, loin encore de ses 30 images. `repos` : la définition, en pixels par point, de l'image posée quand on s'arrête (`repos.js`).
+// `echelles` s'arrête à 0,7 : à 0,55 cet iPad ne gagnait que 3 à 14 ms, loin encore de ses 30 images.
 // `porteeDetail` : du parvis, le Kotel et ses abords, derrière les murs, faisaient encore un quart des triangles tracés.
-const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7], repos: 2, antiCrenelage: 0, habillageEssentiel: true, paysage: null, figurants: { presents: false, ombre: false },
+const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7], repos: { definitions: [2], antiCrenelage: 0, vivant: false }, antiCrenelage: 0, habillageEssentiel: true, paysage: null, figurants: { presents: false, ombre: false },
   textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, plates: { pierre: 512, marbre: 512 }, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
 
 const PROFILS = { haute: LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };

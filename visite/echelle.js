@@ -16,10 +16,10 @@ const IMAGES_A_BOUT = 600;
 // À `aise` ou plus fin, la médiane ramenée à `aise` restée vive ce nombre d'images de suite, une minute : la machine tiendrait mieux.
 const IMAGES_A_L_AISE = 3600;
 
-// `paliers` du plus fin au plus grossier ; on part de `depart`, en visant `cadence` images par seconde. `quandABout` : le dernier palier ne suffit pas ; `quandALAise` : `aise` est tenu sans peine.
-export function regulerEchelle({ paliers, depart, aise, cadence }, { quandABout, quandALAise }) {
+// `paliers` du plus fin au plus grossier ; on part de `depart`, en visant `cadence` images par seconde ; `imagesDuDepart` : ce qu'on en voit avant de le juger. `quandABout` : le dernier palier ne suffit pas ; `quandALAise` : `aise` est tenu sans peine.
+export function regulerEchelle({ paliers, depart, aise, cadence, imagesDuDepart = IMAGES_ENTRE_CHANGEMENTS }, { quandABout, quandALAise }) {
   const lentMs = LENT_MS[cadence], intenableMs = LENT_MS[cadence / 2], imageMs = 1000 / cadence;
-  let palier = paliers.indexOf(depart), images = 0, attente = IMAGES_ENTRE_CHANGEMENTS;
+  let palier = paliers.indexOf(depart), images = 0, attente = imagesDuDepart;
   const palierAise = paliers.indexOf(aise);
   let montee = -Infinity, remontee = 0, pause = PAUSE_S, intenables = 0, vives = 0;
   const durees = new Float32Array(IMAGES_ENTRE_CHANGEMENTS);

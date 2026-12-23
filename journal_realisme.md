@@ -676,6 +676,13 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - Vérifié sur l'iPad : image posée 0,8 à 1,1 s après un saut, trame la plus longue à la pose 99 à 300 ms, première image en repartant 80 à 119 ms. 25 arrêts et départs de suite sans perte de contexte, 346 Mo à l'arrêt contre 253 au chargement. En marche à 0,7 : Azara 63 ms, Oulam 82.
 - `__repos(false)` coupe l'image posée : sans lui, `__rythme` à l'arrêt compte des images qui ne se tracent pas, et `parcourir.py` avec.
 
+### Définition au repos sur téléphone : `haute` et `basse`
+
+- En `haute`, un iPhone plafonnait à 1,5 pixel par point sur un écran qui en a 3 ; en `basse`, à 2 au mieux. Seul `sobre` avait une image posée.
+- À l'arrêt depuis 0,5 s, un appareil tactile passe à 3 pixels par point, et descend à 2,5 puis 2 s'il n'y tient pas 30 images. La boucle continue : les figurants, le feu et la fumée ne se figent pas. Bureau, `minimale` et `sobre` inchangés.
+- Deux prises d'anticrénelage au repos : sans elles, les joints verticaux du Heikhal se lisaient en pointillé noir. Mémoire estimée en `haute` dans l'Azara, simulateur : environ 1 131 Mo en marche, puis 1 224 au repos sans prise, 1 283 à deux, 1 368 à quatre.
+- Non vérifié : un vrai iPhone, son rythme à 3 et sa limite de mémoire.
+
 ## Écart à Cycles (ΔE moyen)
 
 | Vue | Départ | Fin de l'étape 5 | Consolidation |
