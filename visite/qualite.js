@@ -125,12 +125,12 @@ const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 
   fumee: { pas: 8, octaves: 1 }, feuDeLAutel: null };
 
 // Un vieil iPad perd son contexte en compilant les nuanceurs de matière, passé la quarantaine : seules les familles qui couvrent l'écran gardent leur appareil, sans pays ni figurants, qui ont les leurs.
-// Sans nappes ni ombre des lampes : sur son GPU l'image passait de 80-106 ms à 52-57, les nappes pour moitié.
+// Sans nappes ni ombre des lampes : sur son GPU l'image passait de 80-106 ms à 52-57, les nappes pour moitié. `plates` : la pierre et le marbre gardent leur photo en couleur, lue une fois et sans relief.
 // `antiCrenelage` nul, le FXAA de la chaîne reste seul sur les arêtes : à deux prises, l'image d'un iPad de 6e génération passait de 60 à 73 ms dans l'Azara et de 75 à 107 dans l'Ezrat Nashim.
 // `sondes` fausses : chaque matière qui reflète sa salle ou sa cour est un programme de plus, 42 gros au lieu de 22.
 // `porteeDetail` : du parvis, le Kotel et ses abords, derrière les murs, faisaient encore un quart des triangles tracés.
 const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7, 0.55], antiCrenelage: 0, habillageEssentiel: true, paysage: null, figurants: { presents: false, ombre: false },
-  textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
+  textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, plates: { pierre: 512, marbre: 512 }, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
 
 const PROFILS = { haute: LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };
 const force = demande in PROFILS;

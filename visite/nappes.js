@@ -51,7 +51,11 @@ export async function nappes() {
   };
 
   const jeux = new Map();
-  const cote = PROFIL.textures.nappes;
+  const { nappes: cote, plates } = PROFIL.textures;
+  await Promise.all(Object.entries(plates ?? {}).map(async ([nom, cotePlat]) => {
+    const { couleur, moyenne, rugosite } = JEUX[nom];
+    jeux.set(nom, { couleur: regler(await chargeur.loadAsync(couleur[cotePlat]), THREE.SRGBColorSpace), moyenne: new THREE.Vector3(...moyenne), rugosite });
+  }));
   const aCharger = cote ? [
     ...Object.entries(JEUX).map(([nom, jeu]) => [nom, jeu, cote]),
     ...(PROFIL.textures.fines ? Object.entries(FINES).map(([nom, jeu]) => [nom, jeu, COTE_DES_FINES]) : []),

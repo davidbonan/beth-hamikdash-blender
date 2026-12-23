@@ -658,9 +658,15 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 
 - `visite/compression.js` encode les cartes de lumière en ASTC 4 × 4 dans un contexte WebGL à part, au chargement, depuis les mêmes WebP. PSNR 43,8 dB sur les 97 cartes ; la pire, `maarakhot`, 33,3 dB. Sans ASTC, les cartes brutes d'avant.
 - Mémoire des cartes : `sobre` et `minimale` 74,8 → 38,7 Mo, de 512 à 1024 ; `basse` 154,8 → 66,7 Mo, de 1024 à la pleine définition. `haute` inchangé.
-- **iPad de 6e génération (Safari 17), profil `sobre`** : la pierre des cours avait porté les gros nuanceurs de 23 à 33, et le contexte tombait pendant le chargement (2 fois sur 2 avant l'ASTC). Sans `PIERRE_DE_COUR` ni `MARCHES_NIKANOR` en `sobre`, et toutes les cartes lues en `uv1`, il en reste 20 : aucune perte sur 10 chargements dont 5 à froid. Prêt en 45 à 57 s à froid contre 31 à 38 s pour `main` : écart non expliqué.
+- **iPad de 6e génération (Safari 17), profil `sobre`** : la pierre des cours avait porté les gros nuanceurs de 23 à 33, et le contexte tombait pendant le chargement (2 fois sur 2 avant l'ASTC). Sans `PIERRE_DE_COUR` ni `MARCHES_NIKANOR` en `sobre`, et toutes les cartes lues en `uv1`, il en reste 20 : aucune perte sur 10 chargements dont 5 à froid. Voile levé à froid, en alternance avec `main` et hors modules : 3 à 12 s de plus selon la série (les 54 à 57 s relevées d'abord ne l'étaient pas en alternance). L'ASTC en explique 0,4 à 3,6 s, le reste ne l'est pas. L'attente est surtout commune : 0,7 à 1,3 s de liaison par gros nuanceur, puis 7 à 13 s de première image ; retirer le code mort d'un nuanceur n'y gagne presque rien.
 - MSAA ×2 essayé en `sobre` puis retiré : les tirets noirs des marches disparaissaient, pour 21 à 43 % de temps d'image en plus sur l'iPad.
 - Cadence sur l'iPad à 0,7 de définition, `main` → sans MSAA : Azara 50 → 60 ms, Ezrat Nashim 72 → 75 ms. À la définition 1 : 81 → 90 et 110 → 114.
+
+### Pierre et marbre en `sobre`
+
+- `plates` (`qualite.js`) : la pierre, le dallage et le marbre d'Hérode lisent leur photo de 512 en une prise, sur l'axe que la face regarde, sans relief ; elle remplace la moucheture calculée. `Roche_eraflee` ne compile plus sa variante, qui n'y dessinait rien. 21 gros nuanceurs, contre 23 sur `main`.
+- iPad de 6e génération, sans → avec, à 0,7 puis à la définition 1 : Ezrat Nashim 79 → 71 et 126 → 110 ms ; Azara 54 à 61 → 60 à 63 et 92 à 95 → 97 à 99 ; Oulam 68 à 74 → 76 à 86 et 116 à 123 → 135 à 140. Aucune perte de contexte, 2,6 Mo de plus, premier chargement pas plus long.
+- `minimale` et `basse` inchangés à l'image dans Chromium.
 
 ## Écart à Cycles (ΔE moyen)
 

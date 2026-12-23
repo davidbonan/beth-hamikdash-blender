@@ -51,8 +51,8 @@ const PLANCHER_DU_CALCAIRE = 1.1;
 // La carte cuite porte déjà les rebonds de Cycles : à 1,44 1,52 1,72, la cour les comptait deux fois et le mur de meleke
 // sortait 13 L plus clair que sa référence Cycles. La moitié du surplus garde la crème de l'ombre (banc realisme, étape 2).
 const REBOND_DU_CALCAIRE = new Map([[PIERRE, [1.22, 1.26, 1.36]], [DALLE, [1.38, 1.4, 1.45]]]);
-// Celles qui gardent leur appareil au profil sobre : les murs, les sols, l'or, et l'étoffe pour les keruvim de la Parokhet.
-const ESSENTIELLES = new Set([PIERRE, DALLE, METAL, ETOFFE]);
+// Celles qui gardent leur appareil au profil sobre : les murs, les sols, le marbre du Beit, l'or, et l'étoffe pour les keruvim de la Parokhet.
+const ESSENTIELLES = new Set([PIERRE, DALLE, MARBRE_HERODE, METAL, ETOFFE]);
 // Le dôme éclairant est beige et désaturé : à 1, l'or au soleil n'en reflétait qu'un gris-vert.
 const REFLET_DU_METAL = 1.6;
 // Ce que reflète la sonde d'une cour : ses métaux. Le dallage s'en tient au miroir, ou au ciel : prise au centre, la sonde
@@ -203,6 +203,9 @@ const CARREAU = {
   // Le lambris de cèdre est un bois choisi et poli : un placage, plus grand et plus calme qu'une poutre équarrie.
   16: [2.8, 0.45, 0.40, 0.50, 0.35],
 };
+
+// Sans relief pour porter la pierre, la couleur en dit davantage.
+const CARREAU_PLAT = { 1: [2.4, 0.55, 0.28, 0, 0.65], 9: CARREAU[9], 13: [1.6, 0.45, 0.20, 0, 0.20] };
 
 // Aux profils `fines`, la pierre de taille et le dallage prennent un calcaire scié à ses vacuoles, deux fois plus fin.
 // Le parement est scié lisse : ses vacuoles sont des points de COULEUR. En relief, elles le grainaient en crépi ; appuyées, en travertin.
@@ -567,7 +570,11 @@ const Pavage PAVAGE_DES_COURS = Pavage(ROVAD_DALLE, vec2(PIERRE_COURTE, PIERRE_L
 
 void dalles(vec3 P, Pavage pavage, out vec3 teinte, out vec3 pente, out float rugo, out float usure,
             out vec4 photo){
+#ifdef NAPPE_PLATE
+  float g = 0.5 * GRAIN_PLEIN;
+#else
   float g = grain(P * 7.0, empreinteMax() * 7.0);
+#endif
   // Les rovadim se comptent en sortant du Heikhal, qui est à l'ouest : les rangées
   // s'empilent sur X et chacune court sur Z, d'un bout à l'autre de la cour.
   float ligne, sensX, sensZ;
@@ -851,8 +858,13 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
   // La moucheture DÉVIE autour d'une moyenne fixe : d'un bloc au suivant c'est son
   // motif qui change, jamais sa valeur. La teinte est l'affaire du banc, et cinq
   // finitions qui s'éclairciraient l'une l'autre rendraient cinq calcaires.
+#ifdef NAPPE_PLATE
+  float mouchete = 0.14, lustre = 0.0;
+#else
   float mouchete = 0.14 + ((grain(P * vec3(1.0, taille.lit, 1.0) / (taille.pas * AMA), empreinteMax() * taille.lit / (taille.pas * AMA)) - 0.5) * 0.03
                          + (grain(P / (taille.fin * AMA), empreinteMax() / (taille.fin * AMA)) - 0.5) * 0.02) * taille.force;
+  float lustre = (grain(P / (0.35 * AMA), empreinteMax() / (0.35 * AMA)) - 0.5) * 0.16;
+#endif
   float f = b.parite * 0.10 + grain(P / (30.0 * AMA)) * 0.22 + b.tireBloc * 0.68;
   vec3 base = banc(f) * mix(vec3(1.0), OMBRE_JOINT, clamp(coulure + mouchete, 0.0, 1.0))
             * mix(OMBRE_STYLOLITHE, vec3(1.0), stylolithes(P, b, a));
@@ -870,7 +882,7 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
   teinte = mix(base * FOND_DU_JOINT, base, b.creux);
   // La rugosité varie DANS le bloc, pas seulement d'un bloc à l'autre : sous un soleil
   // rasant c'est le lustre qui donne la surface, la teinte ne fait que la colorer.
-  rugo = (b.tireBloc - 0.5) * 0.18 + (grain(P / (0.35 * AMA), empreinteMax() / (0.35 * AMA)) - 0.5) * 0.16 + taille.lustre;
+  rugo = (b.tireBloc - 0.5) * 0.18 + lustre + taille.lustre;
 #ifdef PIERRE_DE_COUR
   rugo += 0.16 * (1.0 - b.creux);
 #endif
@@ -1046,6 +1058,19 @@ uniform sampler2D uGravure;    // r hauteur du modelé
 varying vec2 vGravure;
 #endif
 
+#ifdef NAPPE_PLATE
+uniform sampler2D uNappeC;
+uniform vec4 uCarreau;
+uniform float uChroma;
+uniform vec3 uMoyenne;
+uniform float uRugoMoy;
+// Une seule prise, sur l'axe que la face regarde : le blockout est en cubes, et trois prises doublaient l'image d'un vieil iPad.
+vec4 nappePlate(vec3 p, vec3 N){
+  vec3 a = abs(N);
+  return texture2D(uNappeC, a.x > max(a.y, a.z) ? p.zy : a.y > a.z ? p.xz : p.xy);
+}
+#endif
+
 #ifdef NAPPE
 uniform sampler2D uNappeN;
 uniform vec4 uCarreau;        // x carreaux/m, y couleur, z relief, w rugosité
@@ -1142,6 +1167,17 @@ vec3 penteNappeDuFil(float carreau){
   return (mPiece.e2 * sa.x + mPiece.fil * sa.y) * w.x + (mPiece.e1 * sb.x + mPiece.fil * sb.y) * w.y;
 }
 #endif
+#endif
+
+#if defined(NAPPE_PLATE) || defined(NAPPE_COULEUR)
+// porosite (Finition.relief) : un bloc scié garde moins de vacuoles qu'un bloc piqué, en couleur et en lustre comme en relief.
+void teinterDeLaPhoto(vec4 c, float porosite, inout vec3 teinte, inout float rugo){
+  vec3 rapport = c.rgb / uMoyenne;
+  rapport = mix(vec3(dot(rapport, vec3(0.2126, 0.7152, 0.0722))), rapport, uChroma);
+  // Poussé au-delà de 1, l'écart rendrait une vacuole négative.
+  teinte *= max(mix(vec3(1.0), rapport, uCarreau.y * porosite), vec3(0.15));
+  rugo += (c.a - uRugoMoy) * uCarreau.w * porosite;
+}
 #endif
 
 // Ce que le temps fait à une paroi et qu'aucun blockout ne porte. La pluie de
@@ -1598,6 +1634,10 @@ void matiere(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, ou
   // le mipmap, qui la ramène à sa moyenne — donc à un rapport de 1 — exactement quand
   // elle cesse de tenir sous le pixel. L'y soumettre en plus l'effacerait à seize
   // mètres, là où le grain de la pierre porte encore.
+#ifdef NAPPE_PLATE
+  vec4 c = nappePlate(P * uCarreau.x + photo.xyz, N);
+  teinterDeLaPhoto(c, photo.w, teinte, rugo);
+#endif
 #ifdef NAPPE
   vec3 p = P * uCarreau.x;
   vec3 pb = p + photo.xyz;      // le carreau recalé sur le bloc, quand il y a des blocs
@@ -1639,12 +1679,7 @@ void matiere(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, ou
 #else
   c.rgb *= mix(vec3(1.0), texture2D(uNappeC, p.xz * 0.2).rgb / uMoyenne, 0.35);
 #endif
-  vec3 rapport = c.rgb / uMoyenne;
-  rapport = mix(vec3(dot(rapport, vec3(0.2126, 0.7152, 0.0722))), rapport, uChroma);
-  // Poussé au-delà de 1, l'écart rendrait une vacuole négative.
-  // photo.w est la porosité du bloc (Finition.relief) : un bloc scié garde moins de vacuoles qu'un bloc piqué, en couleur et en lustre comme en relief.
-  teinte *= max(mix(vec3(1.0), rapport, uCarreau.y * photo.w), vec3(0.15));
-  rugo += (c.a - uRugoMoy) * uCarreau.w * photo.w;
+  teinterDeLaPhoto(c, photo.w, teinte, rugo);
 #endif
 #endif
 }
@@ -1862,8 +1897,8 @@ export function habiller(materiau, horloges, jeux) {
   const fine = PROFIL.textures.fines && NAPPE_FINE_DE[rendue];
   const jeu = jeux.get(fine || NAPPE_DE[rendue]);
   if (jeu) {
-    const [cote, couleur, chroma, relief, rugosite] = fine ? CARREAU_FIN[fine] : CARREAU[rendue];
-    uniformes.uNappeN = { value: jeu.normale };
+    const [cote, couleur, chroma, relief, rugosite] = fine ? CARREAU_FIN[fine] : (jeu.normale ? CARREAU : CARREAU_PLAT)[rendue];
+    if (jeu.normale) uniformes.uNappeN = { value: jeu.normale };
     uniformes.uCarreau = { value: new THREE.Vector4(1 / cote, couleur, relief, rugosite) };
     uniformes.uChroma = { value: chroma };
     if (jeu.couleur) {
@@ -1873,7 +1908,7 @@ export function habiller(materiau, horloges, jeux) {
     }
   }
   const parokhet = materiau.name === "Parokhet_tissee";
-  const eraflee = nom === "Roche_eraflee";
+  const eraflee = nom === "Roche_eraflee" && rendue === ROCHE;
   if (parokhet) uniformes.uParokhet = { value: jeux.get("parokhet").motif };
   if (gravure) uniformes.uGravure = { value: jeux.get("gravures").motif };
   const refletDuDallage = materiau.userData.refletDuDallage === true;
@@ -1899,8 +1934,8 @@ export function habiller(materiau, horloges, jeux) {
     + (origineNikanor ? "#define MARCHES_NIKANOR\n" : "")
     + (PROFIL.grainLeger ? "#define GRAIN_LEGER\n" : "")
     + (MINERAUX.has(rendue) ? "#define TEMPERE\n" : "")
-    + (jeu ? "#define NAPPE\n" : "")
-    + (jeu?.couleur ? "#define NAPPE_COULEUR\n" : "")
+    + (jeu?.normale ? "#define NAPPE\n" : jeu ? "#define NAPPE_PLATE\n" : "")
+    + (jeu?.normale && jeu.couleur ? "#define NAPPE_COULEUR\n" : "")
     + (parokhet ? "#define PAROKHET\n" : "")
     + (eraflee ? "#define ERAFLURE\n" : "")
     + (gravure ? "#define GRAVURE\n" : "")
