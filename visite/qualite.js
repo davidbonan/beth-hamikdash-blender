@@ -102,9 +102,11 @@ const REPOS_VIVANT = tactile ? { definitions: [3, 2.5, 2], antiCrenelage: 2, viv
 // `assises` : les joints de la pierre de taille calés sur les arêtes de chaque face, plutôt que sur une trame du monde.
 // `lumiere` : le côté des cartes de lumière encodées en ASTC (`compression.js`), nul pour ne pas les encoder, et `brute`, leur côté là où la machine ne lit pas l'ASTC ou n'encode pas.
 // `etalonnage` : la pierre au soleil sort de l'épaule de la courbe, où sa nappe se tassait ; l'ombre se relève, moins qu'au soleil de midi (0,6) qui ne creusait pas les ressauts, et la lumière cuite du jour reprend sa chaleur.
+// Brutes, les cartes de lumière prennent 370 Mo : de trop sur un téléphone, dont la définition monte au repos.
+const LUMIERE_LOURDE = { cote: tactile ? Infinity : null, brute: Infinity };
 const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
   habillageEssentiel: false, paysage: "./pays.glb",
-  textures: { decor: Infinity, lumiere: { cote: null, brute: Infinity }, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
+  textures: { decor: Infinity, lumiere: LUMIERE_LOURDE, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
               irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 2048, portee: 40, penombre: true, lointaine: 2048 }, occlusion: { prises: 12, definition: 0.5 },
   halo: { force: 0.10, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 40 }, sanctuaire: { ombre: true, carte: Infinity }, feux: { ombre: true, carte: Infinity }, figurants: { presents: true, ombre: true },

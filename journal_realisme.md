@@ -681,7 +681,8 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - En `haute`, un iPhone plafonnait à 1,5 pixel par point sur un écran qui en a 3 ; en `basse`, à 2 au mieux. Seul `sobre` avait une image posée.
 - À l'arrêt depuis 0,5 s, un appareil tactile passe à 3 pixels par point, et descend à 2,5 puis 2 s'il n'y tient pas 30 images. La boucle continue : les figurants, le feu et la fumée ne se figent pas. Bureau, `minimale` et `sobre` inchangés.
 - Deux prises d'anticrénelage au repos : sans elles, les joints verticaux du Heikhal se lisaient en pointillé noir. Mémoire estimée en `haute` dans l'Azara, simulateur : environ 1 131 Mo en marche, puis 1 224 au repos sans prise, 1 283 à deux, 1 368 à quatre.
-- Non vérifié : un vrai iPhone, son rythme à 3 et sa limite de mémoire.
+- Première version en ligne : la page tombait sur un vrai iPhone. Les cartes de lumière de `haute`, brutes, y prenaient 370 Mo ; encodées en ASTC sur tactile, comme en `basse`, l'Azara passe de 1 131 à 931 Mo en marche et de 1 283 à 1 083 au repos. 20 arrêts et départs sous `?budget=1100` sans perte de contexte.
+- Non vérifié : que la mémoire était bien la cause de la chute, et le rythme d'un vrai iPhone à 3.
 
 ## Écart à Cycles (ΔE moyen)
 
