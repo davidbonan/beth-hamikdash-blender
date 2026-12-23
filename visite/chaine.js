@@ -44,14 +44,15 @@ const ECHANTILLONS = PROFIL.occlusion?.prises ?? 0;
 // Un mètre et demi : l'occlusion doit dire « ce coin est un coin », pas ombrer la
 // cour. Plus large, elle assombrit les murs entiers dès qu'on s'en approche.
 const RAYON = 1.5;
-const FORCE = 2.4;
+// Faible : la lumière cuite porte déjà l'ombre des coins, une passe forte la comptait deux fois.
+const FORCE = 0.5;
 // Le second rayon, celui du CONTACT. 1,5 m dit « ce coin est un coin » ; il ne dit rien
 // du pli de trois centimètres où la contremarche rencontre le giron, où le fût pose sur
 // sa base, où court le joint d'une assise. C'est ce trait fin, et lui seul, que l'œil
 // lit comme « photographié » : sans lui deux surfaces qui se touchent restent deux
 // aplats posés l'un contre l'autre.
 const RAYON_FIN = 0.25;
-const FORCE_FIN = 2.2;
+const FORCE_FIN = 0.9;
 const BIAIS_FIN = 0.01;
 // Il s'éteint bien plus tôt que l'autre : passé trente mètres, 25 cm ne tiennent plus qu'en quelques pixels de la passe.
 const PORTEE_FIN = [14.0, 30.0];
@@ -61,6 +62,8 @@ const PORTEE = [45.0, 120.0];
 const PLEIN_SOLEIL = [0.3, 0.8];
 // La part d'occlusion que le plein soleil efface : entière, elle salit les aplats qu'il éclaire de face.
 const EPARGNE_AU_SOLEIL = 0.7, EPARGNE_AU_SOLEIL_FIN = 0.4;
+// En part de la distance : au-delà, deux pixels voisins sont deux objets, et l'occlusion de l'un ne déborde pas sur l'autre.
+const ECART_D_UN_OBJET = 0.15;
 
 const OCCLUSION = {
   uniforms: {
@@ -92,7 +95,7 @@ const OCCLUSION = {
       float zS = distanceLue(uvS);
       if (zS <= 0.0) return 0.0;
       float devant = -S.z - zS;
-      return step(biais, devant) * clamp(portee / max(devant, 1e-4), 0.0, 1.0);
+      return step(biais, devant) * (1.0 - smoothstep(portee, 2.0 * portee, devant));
     }
 
     // De chaque côté, le voisin le plus proche en distance : celui d'au-delà d'une arête fausserait la face.
@@ -108,7 +111,7 @@ const OCCLUSION = {
       vec2 texel = 1.0 / vec2(textureSize(tProfondeur, 0));
       vec2 uv = (floor(vUv / texel) + 0.5) * texel;
       float z = distanceLue(uv);
-      if (z <= 0.0) { gl_FragColor = vec4(1.0); return; }   // le ciel n'occlut rien
+      if (z <= 0.0) { gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0); return; }   // le ciel n'occlut rien
       vec3 P = positionVue(uv, z);
       vec3 N = normaleVue(uv, P, texel);
       // Le repère tangent est arbitraire autour de la normale : il tourne sur un motif de
@@ -135,7 +138,7 @@ const OCCLUSION = {
       float aoFin = exp(-uForceFin * occFin / float(${ECHANTILLONS}));
       ao = mix(ao, 1.0, smoothstep(${PORTEE[0].toFixed(1)}, ${PORTEE[1].toFixed(1)}, z));
       aoFin = mix(aoFin, 1.0, smoothstep(${PORTEE_FIN[0].toFixed(1)}, ${PORTEE_FIN[1].toFixed(1)}, z));
-      gl_FragColor = vec4(ao, aoFin, 0.0, 1.0);
+      gl_FragColor = vec4(ao, aoFin, z, 1.0);
     }`,
 };
 
@@ -143,20 +146,31 @@ const COMPOSITION = {
   uniforms: { tDiffuse: { value: null }, tAO: { value: null }, uPas: { value: new THREE.Vector2() }, uPart: { value: 1 } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
+    ${DISTANCE_LUE}
     uniform sampler2D tDiffuse, tAO;
     uniform vec2 uPas;
     uniform float uPart;
     varying vec2 vUv;
-    void main(){
-      // Un tirage au hasard par pixel laisse, après neuf voisins, un grain qui marbre tout
-      // ce que seul le ciel éclaire. Seize voisins couvrent le motif de rotation entier.
-      // Pas de guidage par la profondeur : le débord tient dans deux texels.
-      vec2 ao = vec2(0.0);
+    // Un tirage au hasard par pixel laisse, après neuf voisins, un grain qui marbre tout
+    // ce que seul le ciel éclaire. Seize voisins couvrent le motif de rotation entier.
+    vec2 occlusionLissee(float z){
+      vec2 somme = vec2(0.0);
+      float poids = 0.0;
       for (int y = -2; y <= 1; y++)
-        for (int x = -2; x <= 1; x++)
-          ao += texture2D(tAO, vUv + vec2(float(x), float(y)) * uPas).rg;
-      ao = mix(vec2(1.0), ao / 16.0, uPart);
+        for (int x = -2; x <= 1; x++) {
+          vec3 voisin = texture2D(tAO, vUv + vec2(float(x), float(y)) * uPas).rgb;
+          float parente = max(0.0, 1.0 - abs(voisin.b - z) / (${ECART_D_UN_OBJET.toFixed(2)} * z));
+          somme += voisin.rg * parente;
+          poids += parente;
+        }
+      return poids > 1e-3 ? somme / poids : vec2(1.0);
+    }
+
+    void main(){
       vec4 c = texture2D(tDiffuse, vUv);
+      float z = distanceLue(vUv);
+      if (z <= 0.0) { gl_FragColor = c; return; }
+      vec2 ao = mix(vec2(1.0), occlusionLissee(z), uPart);
       float soleil = smoothstep(${PLEIN_SOLEIL[0].toFixed(2)}, ${PLEIN_SOLEIL[1].toFixed(2)}, dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)));
       vec2 garde = mix(ao, vec2(1.0), vec2(${EPARGNE_AU_SOLEIL.toFixed(2)}, ${EPARGNE_AU_SOLEIL_FIN.toFixed(2)}) * soleil);
       gl_FragColor = vec4(c.rgb * garde.x * garde.y, c.a);
@@ -678,7 +692,7 @@ export function chaine(renderer, scene, camera) {
 
   const composeur = new Composeur(renderer, cibleScene);
   const prePasse = PROFIL.preProfondeur && new PrePasseDeProfondeur(scene, camera);
-  const cibleAO = PROFIL.occlusion && new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const cibleAO = PROFIL.occlusion && new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const passeAO = PROFIL.occlusion && new ShaderPass(OCCLUSION);
   const composition = passeAO && new ShaderPass(COMPOSITION);
   if (passeAO) {
@@ -736,7 +750,7 @@ export function chaine(renderer, scene, camera) {
   const etalonnage = new ShaderPass(ETALONNAGE);
   if (PROFIL.etalonnage) etalonnage.uniforms.uReleve.value = PROFIL.etalonnage.releve;
   composeur.addPass(etalonnage);
-  for (const passe of [passeAO, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
+  for (const passe of [passeAO, composition, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
   // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.

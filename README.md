@@ -294,6 +294,13 @@ qu'une force au-dessus de 1 ne passe pas sous zéro ; le contact s'éteint entre
 30 m. Le plein soleil efface sept dixièmes de la grande occlusion et quatre du contact :
 entières, elles salissaient les aplats qu'il éclaire de face.
 
+Trois fois plus forts, c'était trop : la lumière cuite porte déjà l'ombre des coins, et la
+passe la comptait deux fois. À l'ombre, les moulures, les bancs et les balustres
+traînaient une auréole noire que Cycles ne montre pas. Le grand rayon est revenu de 2,4 à
+0,5 et le contact de 2,2 à 0,9 ; un objet à plus de deux rayons devant un fond ne
+l'assombrit plus ; le flou de la composition lit la distance de chaque voisin, et
+l'occlusion d'un objet ne déborde plus sur le ciel ni sur le mur derrière lui.
+
 Les ombres portées avaient la même dureté partout : le pied d'une colonne et la crête
 d'un mur à quarante mètres y avaient un bord aussi net l'un que l'autre. Le soleil fait
 un demi-degré, et l'ombre qu'il porte s'élargit d'un centimètre par mètre séparant
