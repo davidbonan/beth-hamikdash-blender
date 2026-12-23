@@ -654,6 +654,14 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - Visibilité : le masque conserve les tuiles vues depuis les six cellules adjacentes. Aux trois positions reproduites, cinq erreurs deviennent une (76 pixels de sol du Har HaBayit). Échantillon aléatoire distinct : 4 erreurs sur 173 434 tuiles masquées, 23 pixels au maximum.
 - WebGL : avertissements de copie du tampon de lecture du photomètre avec `STREAM_READ` ; aucun dans les journaux haute et basse avec `STREAM_COPY`. Nikanor : deux pas synchronisés au-delà de 100 ms sur le premier essai, aucun au second (p95 21,7 ms, max 26,3 ms). Aucune saccade sur les deux séries de 600 images.
 
+### Profils légers — cartes en ASTC, nuanceurs de `sobre`
+
+- `visite/compression.js` encode les cartes de lumière en ASTC 4 × 4 dans un contexte WebGL à part, au chargement, depuis les mêmes WebP. PSNR 43,8 dB sur les 97 cartes ; la pire, `maarakhot`, 33,3 dB. Sans ASTC, les cartes brutes d'avant.
+- Mémoire des cartes : `sobre` et `minimale` 74,8 → 38,7 Mo, de 512 à 1024 ; `basse` 154,8 → 66,7 Mo, de 1024 à la pleine définition. `haute` inchangé.
+- **iPad de 6e génération (Safari 17), profil `sobre`** : la pierre des cours avait porté les gros nuanceurs de 23 à 33, et le contexte tombait pendant le chargement (2 fois sur 2 avant l'ASTC). Sans `PIERRE_DE_COUR` ni `MARCHES_NIKANOR` en `sobre`, et toutes les cartes lues en `uv1`, il en reste 20 : aucune perte sur 10 chargements dont 5 à froid. Prêt en 45 à 57 s à froid contre 31 à 38 s pour `main` : écart non expliqué.
+- MSAA ×2 essayé en `sobre` puis retiré : les tirets noirs des marches disparaissaient, pour 21 à 43 % de temps d'image en plus sur l'iPad.
+- Cadence sur l'iPad à 0,7 de définition, `main` → sans MSAA : Azara 50 → 60 ms, Ezrat Nashim 72 → 75 ms. À la définition 1 : 81 → 90 et 110 → 114.
+
 ## Écart à Cycles (ΔE moyen)
 
 | Vue | Départ | Fin de l'étape 5 | Consolidation |

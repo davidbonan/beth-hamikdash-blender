@@ -40,7 +40,7 @@ function demande(maillage) {
   return {
     positions: copie(attributes.position),
     normales: attributes.normal && copie(attributes.normal),
-    uvs: UVS.filter((nom) => attributes[nom]).map((nom) => copie(attributes[nom])),
+    uvs: [...new Set(UVS.map((nom) => attributes[nom]))].filter(Boolean).map(copie),
     index: index.array.slice(),
     tuiles: plages(maillage.geometry),
     metre: 1 / maillage.matrixWorld.getMaxScaleOnAxis(),

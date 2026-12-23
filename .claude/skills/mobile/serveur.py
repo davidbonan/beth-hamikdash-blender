@@ -9,6 +9,7 @@ loopback du Mac ; --reseau l'ouvre au réseau local, pour un vrai appareil. Rien
 import argparse
 import json
 import mimetypes
+import posixpath
 import queue
 import sys
 import threading
@@ -62,7 +63,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def translate_path(self, chemin):
-        chemin = urlparse(chemin).path
+        chemin = "/" + posixpath.normpath("/" + urlparse(chemin).path).lstrip("/")
         if chemin.startswith("/visite/"):
             return str(RACINE / "visite" / chemin[len("/visite/"):])
         return str(RACINE / "site" / chemin.lstrip("/"))

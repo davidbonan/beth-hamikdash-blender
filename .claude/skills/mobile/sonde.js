@@ -58,11 +58,13 @@
   // Les plus grosses allocations vivantes, pour savoir qui paie la mémoire.
   window.__allocations = (n = 30) => [...tailles.values()].sort((a, b) => b.taille - a.taille).slice(0, n)
     .map(({ famille, taille, forme }) => `${famille} ${(taille / 1048576).toFixed(1)} Mo ${forme}`);
+  const ASTC_4x4 = 0x93b0, ASTC_4x4_SRGB = 0x93d0;
   const parTexel = (gl, format) => {
     const f = {
       [gl.RGBA8]: 4, [gl.SRGB8_ALPHA8]: 4, [gl.RGBA16F]: 8, [gl.RGBA32F]: 16, [gl.R8]: 1, [gl.RG8]: 2,
       [gl.R16F]: 2, [gl.RG16F]: 4, [gl.R32F]: 4, [gl.DEPTH_COMPONENT24]: 4, [gl.DEPTH24_STENCIL8]: 4,
       [gl.DEPTH_COMPONENT16]: 2, [gl.DEPTH_COMPONENT32F]: 4, [gl.RGB8]: 4, [gl.RGBA]: 4, [gl.RGB]: 4,
+      [ASTC_4x4]: 1, [ASTC_4x4_SRGB]: 1,
     }[format];
     return f ?? 4;
   };
@@ -99,7 +101,7 @@
     envelopper("texStorage3D", (cible, _niveaux, format, l, h, p) => compter("textures", liee(cible), l * h * p * parTexel(gl, format)));
     envelopper("texImage2D", (cible, niveau, format, ...reste) => {
       if (niveau !== 0) return;
-      const [l, h] = typeof reste[0] === "number" ? reste : [reste[2]?.width ?? 0, reste[2]?.height ?? 0];
+      const [l, h] = reste.length > 3 ? reste : [reste[2]?.width ?? 0, reste[2]?.height ?? 0];
       const faces = cible >= gl.TEXTURE_CUBE_MAP_POSITIVE_X && cible <= gl.TEXTURE_CUBE_MAP_NEGATIVE_Z ? 6 : 1;
       const texture = liee(faces === 6 ? gl.TEXTURE_CUBE_MAP : cible);
       if (faces === 6 && cible !== gl.TEXTURE_CUBE_MAP_POSITIVE_X) return;
@@ -131,6 +133,12 @@
       if (!s) noter("shader_nul", { perdu: gl.isContextLost(), ...memoire() });
       return s;
     };
+    // `?froid` : des nuanceurs que l'appareil n'a jamais vus, sans quoi son cache cache le coût d'un premier chargement.
+    if (new URLSearchParams(location.search).has("froid")) {
+      const envoyer = gl.shaderSource.bind(gl), jeton = 1 + Math.floor(Math.random() * 1e6);
+      gl.shaderSource = (nuanceur, source) => envoyer(nuanceur, gl.getShaderParameter(nuanceur, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER
+        ? source.replace(/void main\s*\(\s*(void)?\s*\)\s*\{/, `$& if (gl_FragCoord.x < -${jeton}.0) discard;`) : source);
+    }
     // `?autopsie` : chaque programme se nomme au journal puis se lie sans attendre — le dernier nommé sans « programme_lie » est celui qui fait tomber le contexte.
     if (new URLSearchParams(location.search).has("autopsie")) {
       const sources = new WeakMap(), fragments = new WeakMap(), sommets = new WeakMap();

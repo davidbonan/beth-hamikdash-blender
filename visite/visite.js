@@ -315,6 +315,12 @@ const sousSonde = new Set(brut ? [] : separerDuHeikhal(
 const eclairage = eclairerLeTemple({ scene, renderer, rendu, detail, astres: { soleil, appoint, cielAmbiant }, ciel, brume, temple: gltf.scene, sousSonde,
   emprises: EMPRISES, reperes, annoncerAttente });
 
+// Une carte lue en `uv` ici et en `uv1` là compilait deux fois la même matière : toutes se lisent en `uv1`, au besoin le même tampon sous deux noms.
+function lireLaCarteEnUv1(geometrie, { texture, direction, canal }) {
+  if (canal === 0) geometrie.setAttribute("uv1", geometrie.attributes.uv);
+  for (const carte of [texture, direction]) if (carte) carte.channel = 1;
+}
+
 gltf.scene.traverse((o) => {
   if (!o.isMesh) return;
   o.geometry.computeBoundingBox();
@@ -333,7 +339,7 @@ gltf.scene.traverse((o) => {
   orienterLeTissage(o);
   if (!brut) {
     const groupe = o.userData.groupeCuit;
-    const pierreDeCour = pierresDesCours.has(groupe) && ["Pierre_claire", "Sol", "Pierre_colonne", "Sol_pose", "Pierre_posee"].includes(o.material.name);
+    const pierreDeCour = !PROFIL.habillageEssentiel && pierresDesCours.has(groupe) && ["Pierre_claire", "Sol", "Pierre_colonne", "Sol_pose", "Pierre_posee"].includes(o.material.name);
     const occlusion = occlusions.get(groupe);
     const lumiere = lumieres.get(o.userData.groupeCuit);
     // Une matière est partagée entre concepts ; ses cartes cuites et son reflet ne le sont pas.
@@ -347,7 +353,10 @@ gltf.scene.traverse((o) => {
     if (groupe === "quinze_marches" && pierreDeCour) o.material.userData.origineNikanor = origineNikanor;
     if (refletDuDallage) o.material.userData.refletDuDallage = true;
     if (occlusion) o.material.aoMap = occlusion;
-    if (lumiere) Object.assign(o.material, { lightMap: lumiere.texture, lightMapIntensity: lumiere.echelle });
+    if (lumiere) {
+      Object.assign(o.material, { lightMap: lumiere.texture, lightMapIntensity: lumiere.echelle });
+      lireLaCarteEnUv1(o.geometry, lumiere);
+    }
     if (dansLeHeikhal) {
       materiauxHeikhal.push(o.material);
       o.material.userData.sonde = sondeDuHeikhal;
