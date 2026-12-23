@@ -668,6 +668,14 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - iPad de 6e génération, sans → avec, à 0,7 puis à la définition 1 : Ezrat Nashim 79 → 71 et 126 → 110 ms ; Azara 54 à 61 → 60 à 63 et 92 à 95 → 97 à 99 ; Oulam 68 à 74 → 76 à 86 et 116 à 123 → 135 à 140. Aucune perte de contexte, 2,6 Mo de plus, premier chargement pas plus long.
 - `minimale` et `basse` inchangés à l'image dans Chromium.
 
+### Définition de `sobre` : plancher à 0,7 et image posée
+
+- L'iPad de 6e génération tournait à 0,55 : 563 × 384 pixels étirés sur 2048 × 1396. Le régulateur y descendait pour 30 images par seconde qu'il n'atteint à aucun palier ; `echelles` s'arrête à 0,7.
+- `repos.js` : l'œil, la lampe et l'exposition immobiles depuis 0,5 s, une seule image à la définition 2 remplace la boucle jusqu'au prochain mouvement. Le feu, la fumée et l'eau s'y figent ; `sobre` n'a pas de figurants. Sous un toit, elle attend que l'œil s'adapte.
+- Coût d'une image sur cet iPad, à 1 / 1,5 / 2 : Azara 113 / 216 / 372 ms, Heikhal 120 / 239 / 423, Oulam 144 / 339 / 671. Environ 86 Mo de plus à 2.
+- Vérifié sur l'iPad : image posée 0,8 à 1,1 s après un saut, trame la plus longue à la pose 99 à 300 ms, première image en repartant 80 à 119 ms. 25 arrêts et départs de suite sans perte de contexte, 346 Mo à l'arrêt contre 253 au chargement. En marche à 0,7 : Azara 63 ms, Oulam 82.
+- `__repos(false)` coupe l'image posée : sans lui, `__rythme` à l'arrêt compte des images qui ne se tracent pas, et `parcourir.py` avec.
+
 ## Écart à Cycles (ΔE moyen)
 
 | Vue | Départ | Fin de l'étape 5 | Consolidation |

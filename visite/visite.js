@@ -15,6 +15,7 @@ import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from
 import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
 import { brancherJauge, signalerSaccade } from "./jauge.js";
 import { regulerEchelle } from "./echelle.js";
+import { guetterLeRepos } from "./repos.js";
 import { commandes } from "./pilotage.js";
 import { panneau } from "./fiche.js";
 import { initiation } from "./initiation.js";
@@ -160,6 +161,7 @@ const LAMPE_TETE = 6;
 const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.5, taim: LAMPE_TETE, lishkat_hagola: LAMPE_TETE,
   lishkat_hakelim: LAMPE_TETE, lishkot_haleviim: LAMPE_TETE, lishkat_chashaim: LAMPE_TETE, beit_hamoked: LAMPE_TETE,
   ...Object.fromEntries([...lieuxSouterrains(DESSIN_DU_PLAN)].map((lieu) => [lieu, LAMPE_TETE])) };
+const LAMPE_MAX = Math.max(...Object.values(LAMPE_PAR_LIEU));
 const lampe = new THREE.PointLight(0xffe9c4, 0, 26, 1.7);
 camera.add(lampe);
 scene.add(camera);
@@ -214,6 +216,8 @@ function accueillirTroupe(troupe) {
 // une image plus douce ; la garder coûte le mouvement, qui est ce qu'on est venu voir.
 const DPR = Math.min(devicePixelRatio, PROFIL.dprMax);
 let echelle = PROFIL.echelleDepart;
+const guetteur = PROFIL.repos ? guetterLeRepos(camera) : null;
+let toileAuRepos = false;
 
 function dimensionner() {
   camera.aspect = innerWidth / innerHeight;
@@ -223,14 +227,21 @@ function dimensionner() {
   camera.updateProjectionMatrix();
   // Taille d'abord : sans largeur CSS, la toile vaut 300 px × DPR et élargit la page sur mobile.
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(DPR * Math.min(echelle, 1));
-  const definition = Math.min(DPR, PROFIL.definitionMax) * echelle;
+  toileAuRepos = guetteur?.repos ?? false;
+  const definition = toileAuRepos ? Math.min(devicePixelRatio, PROFIL.repos) : Math.min(DPR, PROFIL.definitionMax) * echelle;
+  renderer.setPixelRatio(toileAuRepos ? definition : DPR * Math.min(echelle, 1));
   HAUTEUR_IMAGE.value = Math.round(innerHeight * definition);
   rendu.redimensionner(innerWidth, innerHeight, definition);
   dallage.redimensionner(innerWidth * definition, innerHeight * definition);
 }
 dimensionner();
-addEventListener("resize", dimensionner);
+function redimensionner() {
+  guetteur?.reprendre();
+  dimensionner();
+}
+addEventListener("resize", redimensionner);
+// Safari peut vider la toile d'un onglet caché : au retour elle se retrace.
+if (guetteur) document.addEventListener("visibilitychange", guetteur.reprendre);
 
 // ---------------------------------------------------------------------------
 // modèle
@@ -814,7 +825,7 @@ function conduire(dt) {
 await detail.acheve((part) => chargement.avancer("detail", part));
 voilerLInvisible({ renderer, scene, camera, marche, detail, temple: gltf.scene });
 await chargement.glisserPendantLeGel("image");
-function uneImage(dt) {
+function avancer(dt) {
   const filme = film !== null;
   if (filme) suivreLeFilm(dt); else conduire(dt);
   depuisLeReleve += dt;
@@ -828,20 +839,45 @@ function uneImage(dt) {
     }
   }
   annonces?.suivre();
+}
+function tracer(dt) {
   accorderExposition(dt);
   dessiner(dt);
 }
+function uneImage(dt) {
+  avancer(dt);
+  tracer(dt);
+}
+
+const commande = () => manette.tourne || manette.long !== 0 || manette.lat !== 0 || manette.vert !== 0;
+let reposPermis = true;
+// Vrai tant que l'image posée tient lieu de la suivante.
+function resterAuRepos(dt) {
+  if (!guetteur) return false;
+  if (film || fondus > 0 || !reposPermis) guetteur.reprendre();
+  const lumiere = [Math.log(oeilAdapte.facteur), lampe.intensity / LAMPE_MAX, brume.density / AIR_DEHORS];
+  const repose = guetteur.suivre(dt, { occupe: commande(), lumiere });
+  if (repose === toileAuRepos) return repose;
+  dimensionner();
+  if (repose) dessiner(0);
+  return repose;
+}
 renderer.setAnimationLoop(() => {
-  if (pannes.enReprise || pannes.contextePerdu || imageSuspendue) return;
+  if (pannes.enReprise || pannes.contextePerdu || imageSuspendue) {
+    guetteur?.reprendre();
+    return;
+  }
   // Le plan couvre la scène : elle ne se dessine pas dessous, et ne rattrape pas le temps passé à le lire.
   if (planMiddot.ouvert()) {
     horloge.getDelta();
     return;
   }
   const dt = Math.min(horloge.getDelta(), 0.1);
+  avancer(dt);
+  if (resterAuRepos(dt)) return;
   // Avant le tracé : retailler la toile efface l'image qu'elle porte.
   ajusterEchelle(dt);
-  uneImage(dt);
+  tracer(dt);
 });
 const figer = () => renderer.setAnimationLoop(null);
 
@@ -922,14 +958,16 @@ window.__focale = (mm) => {
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(18 / mm / camera.aspect));
   camera.updateProjectionMatrix();
 };
-window.__echelle = (voulue) => { echelle = voulue; dimensionner(); dessiner(0); };
+window.__echelle = (voulue) => { echelle = voulue; redimensionner(); dessiner(0); };
+// Une mesure de rythme se prend sans repos : l'image posée ne se retrace plus.
+window.__repos = (permis) => { reposPermis = permis; };
 window.__reflets = (voulus) => { dallage.allumer(voulus); dessiner(0); };
 window.__etat = () => {
   const e = new THREE.Euler(0, 0, 0, "YXZ").setFromQuaternion(camera.quaternion);
   const d = 180 / Math.PI;
   return { lacet: +(e.y * d).toFixed(2), tangage: +(e.x * d).toFixed(2), roulis: +(e.z * d).toFixed(4),
            x: +camera.position.x.toFixed(3), y: +camera.position.y.toFixed(3), z: +camera.position.z.toFixed(3),
-           piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2),
+           piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: guetteur?.repos ?? false,
            fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU,
            exposition: +renderer.toneMappingExposure.toFixed(3), fermeture: +oeilAdapte.fermeture.toFixed(2),
            luminance: rendu.luminance && +rendu.luminance.toFixed(4) };
