@@ -3,7 +3,7 @@ from mathutils import Vector
 
 from ..primitives.parametres import Z_AZ, Z_BAT
 from ..primitives.matieres import (MAT_BRONZE, MAT_CEDRE, MAT_CHENE_SCULPTE, MAT_FER_LAME, MAT_MARBRE,
-                                   MAT_MARBRE_HERODE, MAT_OR)
+                                   MAT_MARBRE_HERODE, MAT_OR, MAT_OR_MAILLON)
 from ..primitives.volumes import (alea, box, chaine, cone, courbe, cyl, cyl_between, limbe, plage, plaque,
                                   revolution, sphere, tore)
 from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_H, ROVAD_SAILLIE, couches_middot, escalier,
@@ -32,9 +32,11 @@ box("Batiment_socle_corps", BX_O, BX_E - 16, -35, 35, Z_AZ, Z_BAT, "40_Ulam", MA
 # rovadim. Bartenura ad loc. les compte depuis le bas — la 4e et la 7e de trois amot, la
 # 12e de quatre jusqu'à l'Oulam : 19 amot de marches, et 3 de plat au pied du Mizbea'h.
 GIRONS_ULAM = (1, 1, 1, 3, 1, 1, 3, 1, 1, 1, 1, 4)
+# Chaque degré est une assise d'une demi-ama, posée sur la précédente et filant jusqu'au socle : plein jusqu'au sol,
+# un degré de six amot de haut sur une de large rendait le flanc en dos de livres serrés, chacun cerné de son biseau.
 _x = BX_E + sum(GIRONS_ULAM)
 for i, giron in enumerate(GIRONS_ULAM):
-    box(f"Marche_Ulam_{i:02d}", _x - giron, _x, -11, 11, Z_AZ, Z_AZ + 0.5 * (i + 1), "40_Ulam")
+    box(f"Marche_Ulam_{i:02d}", BX_E, _x, -11, 11, Z_AZ + 0.5 * i, Z_AZ + 0.5 * (i + 1), "40_Ulam")
     _x -= giron
 
 # --- Oulam : façade 100 large, ouverture 20 × 40 (Middot 3:7), « וְלֹא הָיָה לוֹ שְׁעָרִים » (Rambam Beit HaBe'hira 4:8)
@@ -185,7 +187,7 @@ for k, x in enumerate((BX_E - 13.25, BX_E - 10.5, BX_E - 7.75)):
 # Zekharia 6:14), qui ne sont pas visibles de l'Oulam.
 for k, y in enumerate((-24, -13, 13, 24)):
     chaine(f"Ulam_sharsheret_{k}", (BX_E - 10.5, y, Z_BAT + 39.4), (BX_E - 10.5, y, Z_BAT + 3.5),
-           0.24, "40_Ulam", MAT_OR(), tube=0.075, majeur=8, mineur=5)
+           0.24, "40_Ulam", MAT_OR_MAILLON(0.075), tube=0.075, majeur=8, mineur=5)
 # Deux tables de l'Oulam (marbre au nord... CHOIX : marbre à droite en entrant = nord ; or au sud)
 table_de_service("Ulam_table_marbre", (-90, -88, 5.5, 6.5), Z_BAT, 1.5, "40_Ulam", MAT_MARBRE())
 table_de_service("Ulam_table_or", (-90, -88, -6.5, -5.5), Z_BAT, 1.5, "40_Ulam", MAT_OR())

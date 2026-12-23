@@ -48,12 +48,13 @@ from mathutils import Matrix, Vector
 MODELE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(MODELE))
 from beit_hamikdash_collees import separer_collees  # noqa: E402
+from beit_hamikdash_partage import ecrire_le_partage  # noqa: E402
 from beit_hamikdash_occlusion import (LAMPES_DE_SALLE, cuire_occlusion, reglages_de_la_lumiere, reglages_du_concept,  # noqa: E402
                                       retenus)
 from beit_hamikdash_recuisson import Recuisson, empreinte, verrou  # noqa: E402
+from unites import AMA  # noqa: E402
 
 DOSSIER = MODELE.parent / "visite"
-AMA = 0.48
 
 # Le peuple, la fumée et les accessoires de plan sont une mise en scène, pas le
 # bâtiment ; le pays et les caméras ne se visitent pas.
@@ -513,12 +514,14 @@ def livrer(chantier):
     """Remplace l'export servi par celui du chantier, cartes d'abord, reperes.json en dernier : la visite reste servie pendant la cuisson."""
     reperes = json.loads((chantier / "reperes.json").read_text(encoding="utf-8"))
     cartes = {c["carte"] for nature in ("occlusion", "lumiere") for c in reperes[nature].values()}
+    cartes.update(c["direction"] for c in reperes["lumiere"].values() if "direction" in c)
     for carte in chantier.glob("*/*.webp"):
         destination = DOSSIER / carte.relative_to(chantier)
         destination.parent.mkdir(exist_ok=True)
         shutil.move(carte, destination)
     shutil.move(chantier / "temple.glb", DOSSIER / "temple.glb")
     shutil.move(chantier / "reperes.json", DOSSIER / "reperes.json")
+    ecrire_le_partage()
     # Une nature que la cuisson n'a pas ouverte n'a rien recuit — `--sans-occlusion` garde donc ses cartes.
     for nature in ("occlusion", "lumiere"):
         if not (chantier / nature).is_dir():
@@ -643,8 +646,7 @@ def exporter(chantier):
         # elles : la carte d'ombre se mord alors elle-même, et l'intérieur du Heikhal
         # se couvre d'un damier clair/sombre à l'échelle du texel.
         export_normals=True,
-        # Seules les plaques gravées portent des UV — celles de `beit_hamikdash_gravures.py`,
-        # que le blockout écrit lui-même : aucun dépliage à la main, rien à repeindre.
+        # UV générées pour les plaques gravées et la coupe des pierres des cours.
         # Un maillage sans couche UV ne sort aucune coordonnée ; les concepts qui
         # mêlent plaques et volumes nus en portent pour tous, à zéro sur les nus.
         export_texcoords=True,

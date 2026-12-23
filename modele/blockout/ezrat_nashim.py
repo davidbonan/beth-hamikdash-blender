@@ -4,11 +4,12 @@ from .primitives.parametres import CANDELABRES_SHOEVA, Z_EZN, Z_HAR
 from .primitives.matieres import (MAT_BOIS_MAARAKHA, MAT_BRONZE, MAT_CEDRE, MAT_CHENE, MAT_EAU, MAT_ECHELLE,
                                   MAT_LECHEM, MAT_OR, MAT_PIERRE, MAT_SOL, MAT_TERRE_CUITE, braise)
 from .primitives.volumes import (BALUSTRE, FENTES_GZIR, alea, box, colonne_cannelee, cone, cyl, cyl_between, graver, gzir,
-                                 mur_perce, piece_tournee, plage, prism, revolution, tube_between)
+                                 piece_tournee, plage, prism, revolution, tube_between)
 from .primitives.gravures import bandeau_fleurons
+from .primitives.taille_des_cours import parement
 from .primitives.ouvrages import (BANDEAU, CORNICHE, ENCADREMENT_SHAAR, FILET_OR, PILASTRE_CHAPITEAU,
                                   SAILLIE_BANDEAU, SAILLIE_MOULURE, SOCLE, battants, ceinture, moulure,
-                                  pilastre, shaar)
+                                  pilastre, poseur, shaar)
 from .har_habayit import HX1, MUR_HAR
 from .mehilot_haaron.trace import RITZPA_MESHUNA, Z_TETE
 
@@ -50,25 +51,47 @@ SOUS_CORNICHE_LISHKA_EN = Z_EZN + H_LISHKA_EN + min(zb for zb, _, _ in CORNICHE)
 # (TIMORA_SUR_CADRE) : à 1,5 ama de cadre elles ne se voyaient pas de la cour.
 CADRE_LISHKA_EN = 2.5
 CRETE_LISHKA_EN = Z_EZN + H_LISHKA_EN + max(zh for _, zh, _ in CORNICHE)
+# CHOIX de taille : deux listels encadrent un bandeau en retrait. La saillie
+# maximale et les niveaux restent ceux du bandeau de l'enceinte.
+BANDEAU_CHAMBRE = ((0, 0.18, 0.74), (0.18, 0.38, 1), (0.38, 1.10, 0.74),
+                   (1.10, 1.30, 1), (1.30, 1.70, 0.40))
 PAREMENT_LIBRE_LISHKA_EN = (Z_EZN + max(zh for _, zh, _ in SOCLE), SOUS_CORNICHE_LISHKA_EN - PILASTRE_CHAPITEAU)
-Z_BANDEAU_LISHKA_EN = (sum(PAREMENT_LIBRE_LISHKA_EN) - max(zh for _, zh, _ in BANDEAU)) / 2
+Z_BANDEAU_LISHKA_EN = (sum(PAREMENT_LIBRE_LISHKA_EN) - max(zh for _, zh, _ in BANDEAU_CHAMBRE)) / 2
+
+
+def tables_de_pierre(nom, paroi, travee):
+    """CHOIX : encadrer le champ de pierre sous le bandeau, sans percer le mur."""
+    gauche, droite = travee
+    bas, haut = PAREMENT_LIBRE_LISHKA_EN[0] + 0.36, Z_BANDEAU_LISHKA_EN - 0.38
+    pose = poseur(nom, paroi, "10_EzratNashim", MAT_PIERRE())
+    for i, (retrait, largeur, sortie) in enumerate(((0, 0.21, 0.25), (0.32, 0.09, 0.13))):
+        a, b = gauche + retrait, droite - retrait
+        z, h = bas + retrait, haut - retrait
+        pose(f"appui_{i}", a, b, z, z + largeur, 0, sortie)
+        pose(f"tete_{i}", a, b, h - largeur, h, 0, sortie)
+        pose(f"gauche_{i}", a, a + largeur, z + largeur, h - largeur, 0, sortie)
+        pose(f"droite_{i}", b - largeur, b, z + largeur, h - largeur, 0, sortie)
+
+
 for nm, xa, ya, cour in (("Nezirim_SE", EX1 - 40, -67.5, "N"), ("Etzim_NE", EX1 - 40, 27.5, "S"),
                          ("Metzoraim_NO", EX0, 27.5, "S"), ("Shemanya_SO", EX0, -67.5, "N")):
     xb, yb = xa + 40, ya + 40
     parois = {"S": ("x", ya, -1), "N": ("x", yb, 1), "O": ("y", xa, -1), "E": ("y", xb, 1)}
     e = MUR_LISHKA_EN
+    axe_cour = "O" if xa > EX0 else "E"
     for a, b, c, d, side in ((xa, xb, ya, ya + e, "S"), (xa, xb, yb - e, yb, "N"),
                              (xa, xa + e, ya, yb, "O"), (xb - e, xb, ya, yb, "E")):
         nom = f"Lishkat_{nm}_{side}"
+        if side in (cour, axe_cour):
+            pan = (a, b, c, d, Z_EZN, Z_EZN + H_LISHKA_EN)
+            parement(nom, (pan, side, (6, 12) if side == cour else None), "10_EzratNashim")
+        else:
+            box(nom, a, b, c, d, Z_EZN, Z_EZN + H_LISHKA_EN, "10_EzratNashim")
         if side == cour:
-            mur_perce(nom, a, b, c, d, Z_EZN, Z_EZN + H_LISHKA_EN, "10_EzratNashim",
-                      [((a + b) / 2, 6)], 12)
             # Un פתח de chambre n'est pas un שער : Middot 2:3 ne le change pas en or, et
             # il ne reçoit qu'un cadre de pierre.
             shaar(f"{nom}_cadre", parois[side], (a + b) / 2, Z_EZN, SOUS_CORNICHE_LISHKA_EN, e,
                   "10_EzratNashim", MAT_PIERRE(), largeur=6, hauteur=12, cadre=CADRE_LISHKA_EN)
-        else:
-            box(nom, a, b, c, d, Z_EZN, Z_EZN + H_LISHKA_EN, "10_EzratNashim")
     ceinture(f"Lishkat_{nm}_couronnement", xa, xb, ya, yb, e,
              Z_EZN + H_LISHKA_EN, CORNICHE, "10_EzratNashim",
              filet=MAT_OR() if FILET_OR else None)
@@ -77,17 +100,20 @@ for nm, xa, ya, cour in (("Nezirim_SE", EX1 - 40, -67.5, "N"), ("Etzim_NE", EX1 
              baies={cour: [(milieu - 3, milieu + 3)]})
     # Le bandeau partage le parement libre en deux panneaux égaux. Calé sur la gezuztra, il
     # tombait aux deux tiers d'un mur de quinze amot et se collait aux chapiteaux.
-    ceinture(f"Lishkat_{nm}_bandeau", xa, xb, ya, yb, e, Z_BANDEAU_LISHKA_EN, BANDEAU, "10_EzratNashim",
+    ceinture(f"Lishkat_{nm}_bandeau", xa, xb, ya, yb, e, Z_BANDEAU_LISHKA_EN, BANDEAU_CHAMBRE, "10_EzratNashim",
              saillie=SAILLIE_BANDEAU, baies={cour: [(milieu - 3, milieu + 3)]})
     # Pilastres aux deux bouts des deux faces tournées vers la cour, et au milieu de celle
     # qui n'a pas de porte.
-    axe_cour = "O" if xa > EX0 else "E"
     for side in (cour, axe_cour):
         u0, u1 = (xa, xb) if side in "SN" else (ya, yb)
         positions = [u0 + 1.25, u1 - 1.25] + ([(u0 + u1) / 2] if side != cour else [])
         for k, u in enumerate(positions):
             pilastre(f"Lishkat_{nm}_pilastre_{side}{k}", parois[side], u, Z_EZN,
                      SOUS_CORNICHE_LISHKA_EN, "10_EzratNashim")
+        centre = (u0 + u1) / 2
+        reserve = (3 + CADRE_LISHKA_EN + 0.5 if side == cour else 1.25) + 0.65
+        for k, travee in enumerate(((u0 + 3.15, centre - reserve), (centre + reserve, u1 - 3.15))):
+            tables_de_pierre(f"Lishkat_{nm}_{side}_table_{k}", parois[side], travee)
 # Ce que la Michna met DANS ces chambres. Elles étaient quatre boîtes vides : leurs
 # usages sont pourtant donnés un par un (Middot 2:5), et ce sont eux qui apportent à
 # l'Ezrat Nashim les quatre matières qu'elle n'a pas — l'eau, le bois, le feu, la terre
@@ -278,7 +304,9 @@ def balustrade(nom, trace, z, col, colonnes=()):
             revolution(f"{nom}_balustre_{k}_{i:03d}", xa + s * ux - 0.3 * uy, ya + s * uy + 0.3 * ux,
                        z + 0.25, BALUSTRE, col, verts=10)
     for i, (x, y) in enumerate(des):
-        box(f"{nom}_de_{i:02d}", x - 0.4, x + 0.4, y - 0.4, y + 0.4, z, z + 2.1, col)
+        for partie, bas, haut, r in (("base", 0, 0.35, 0.4), ("corps", 0.35, 1.75, 0.34),
+                                     ("chapeau", 1.75, 2.1, 0.4)):
+            box(f"{nom}_de_{i:02d}_{partie}", x - r, x + r, y - r, y + r, z + bas, z + haut, col)
 
 
 def entablement(nom, trace, col):
@@ -290,6 +318,18 @@ def entablement(nom, trace, col):
     paroi, u0, u1 = ((("x", ya, 1 if xa > xb else -1), *sorted((xa, xb))) if ya == yb else
                      (("y", xa, 1 if yb > ya else -1), *sorted((ya, yb))))
     bandeau_fleurons(f"{nom}_frise", paroi, u0 + 1, u1 - 1, Z_ARCHITRAVE + 0.775, col, MAT_PIERRE())
+
+
+def soffite(nom, paroi, positions):
+    """CHOIX : traverses de pierre sur les axes des colonnes et cadres sous la dalle."""
+    pose = poseur(nom, paroi, "10_EzratNashim", MAT_PIERRE())
+    for i, u in enumerate(positions):
+        pose(f"traverse_{i}", u - 0.64, u + 0.64, Z_ARCHITRAVE, Z_GEZ, 0, 1.7)
+    for i, (a, b) in enumerate(zip(positions, positions[1:])):
+        a, b = sorted((a, b))
+        pose(f"fond_{i}", a + 0.64, b - 0.64, Z_GEZ - 0.38, Z_GEZ, 0, 0.28)
+        for j, u in enumerate((a + 0.64, b - 0.86)):
+            pose(f"retour_{i}_{j}", u, u + 0.22, Z_GEZ - 0.22, Z_GEZ, 0.28, 1.7)
 
 
 def miroir(trace, sens):
@@ -311,8 +351,10 @@ for nm, sens in (("nord", 1), ("sud", -1)):
     # Corniche au nu de la dalle, côté cour : cymaise puis larmier, sous la balustrade. Pas sur
     # le bout qui regarde la porte est : elle y entrait dans le liseré du cadre.
     face_cour = miroir(GEZ_RIVE_COUR[:-1], sens)
-    bande_le_long(f"Gezuztra_{nm}_cymaise", face_cour, -0.3, 0.0, Z_GEZ, Z_GEZ + 0.35, "10_EzratNashim")
-    bande_le_long(f"Gezuztra_{nm}_larmier", face_cour, -0.6, 0.0, Z_GEZ + 0.35, Z_GEZ + 0.9, "10_EzratNashim")
+    for partie, bas, haut, debord in (("listel", 0, 0.14, 0.32), ("gorge", 0.14, 0.38, 0.17),
+                                      ("cymaise", 0.38, 0.52, 0.39), ("larmier", 0.52, 0.84, 0.6),
+                                      ("couronne", 0.84, 1, 0.43)):
+        bande_le_long(f"Gezuztra_{nm}_{partie}", face_cour, -debord, 0, Z_GEZ + bas, Z_GEZ + haut, "10_EzratNashim")
     balustrade(f"Gezuztra_{nm}_balustrade", rive, Z_GEZ + 1, "10_EzratNashim", colonnes)
     for k, trace in enumerate(GEZ_RIVES_CHAMBRE):
         balustrade(f"Gezuztra_{nm}_balustrade_dos_{k}", miroir(trace, sens), Z_GEZ + 1, "10_EzratNashim")
@@ -323,6 +365,7 @@ for nm, sens in (("nord", 1), ("sud", -1)):
     # Au droit de chaque colonne, un pilastre sur le mur du fond, sous la galerie et au-dessus.
     for mur, fond, positions in (("", ("x", 67.5 * sens, -sens), X_COLONNES_GEZ),
                                  ("_est", ("y", EX1, -1), [sens * y for y in Y_COLONNES_GEZ_EST])):
+        soffite(f"Gezuztra_{nm}{mur}_soffite", fond, positions)
         for i, u in enumerate(positions):
             pilastre(f"EzratNashim_pilastre_{nm}{mur}_bas_{i:02d}", fond, u, Z_EZN, Z_ARCHITRAVE,
                      "10_EzratNashim", largeur=2.0, saillie=0.7)
@@ -418,10 +461,12 @@ X_ULAM_NIKANOR = EX0 + ULAM_NIKANOR + EIL_NIKANOR
 # Quinze marches semi-circulaires vers la porte de Nikanor (Middot 2:5), 0.5 × 0.5,
 # centrées sur l'axe, rayon décroissant en montant. Elles partent du devant de l'אוּלָם :
 # « קֹדֶם שֶׁיִּכָּנֵס לָאוּלָם הָיָה עוֹלֶה בַּמַּעֲלוֹת » (Rashi sur 40:22).
+# Flèche inférieure à 2 mm sur la première marche (14 mm à 24 pans).
+PANS_NIKANOR = 72
 for i in range(15):
     r = 7.5 - i * 0.5 + 6
     poly = [(X_ULAM_NIKANOR + r * math.cos(t), r * math.sin(t))
-            for t in [-math.pi / 2 + math.pi * k / 24 for k in range(0, 25)]]
+            for t in [-math.pi / 2 + math.pi * k / PANS_NIKANOR for k in range(PANS_NIKANOR + 1)]]
     prism(f"Marche_Nikanor_{i:02d}", poly, Z_EZN, Z_EZN + 0.5 * (i + 1), "10_EzratNashim")
 # Deux tribunaux de vingt-trois : « שְׁלֹשָׁה בָתֵּי דִינִין הָיוּ שָׁם, אֶחָד יוֹשֵׁב עַל פֶּתַח הַר הַבַּיִת,
 # וְאֶחָד יוֹשֵׁב עַל פֶּתַח הָעֲזָרָה, וְאֶחָד יוֹשֵׁב בְּלִשְׁכַּת הַגָּזִית » (Sanhedrin 11:2). Chacun au seuil

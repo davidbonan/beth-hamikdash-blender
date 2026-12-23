@@ -93,15 +93,16 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
   return finie ? duree : Math.max(duree, LIAISON_LENTE_MS);
 }
 
-// `fines` : la pierre de taille et le dallage en calcaire à vacuoles, en 2048 ; `irregularite` : ce qu'une pierre a de clarté, de chaleur, de pente et de bombé à elle ;
+// `fines` : la pierre de taille et le dallage en calcaire à vacuoles, en 2048 ; `irregularite` : ce qu'une pierre a de clarté, de chaleur, de pente et de bombé à elle,
+// de chanfrein en plus (la part qu'il gagne sur JOINT et LISERE) et d'affleurement (l'écart de la pente de son joint) ;
 // `assises` : les joints de la pierre de taille calés sur les arêtes de chaque face, plutôt que sur une trame du monde.
-// `etalonnage` : la pierre au soleil sort de l'épaule de la courbe, où sa nappe se tassait ; l'ombre se relève d'autant, et la lumière cuite du jour reprend sa chaleur.
-const LOURD = { etalonnage: { exposition: 0.85, releve: 0.6 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
+// `etalonnage` : la pierre au soleil sort de l'épaule de la courbe, où sa nappe se tassait ; l'ombre se relève, moins qu'au soleil de midi (0,6) qui ne creusait pas les ressauts, et la lumière cuite du jour reprend sa chaleur.
+const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: Infinity, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
-              irregularite: { bloc: 0.008, bombe: 0.004, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
+              irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 2048, portee: 40, penombre: true, lointaine: 2048 }, occlusion: { prises: 12, definition: 0.5 },
-  halo: { force: 0.20, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 40 }, sanctuaire: { ombre: true, carte: Infinity }, feux: { ombre: true, carte: Infinity }, figurants: { presents: true, ombre: true },
+  halo: { force: 0.10, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 40 }, sanctuaire: { ombre: true, carte: Infinity }, feux: { ombre: true, carte: Infinity }, figurants: { presents: true, ombre: true },
   fumee: { pas: 48, octaves: 3 }, feuDeLAutel: { flammes: 24, fumee: 48, octaves: 4 }, reflets: { definition: 0.5 }, sondes: true,
   bouge: { pose: 1 / 96, prises: 12 } };
 
@@ -112,7 +113,7 @@ const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0
   habillageEssentiel: false, paysage: "./pays.glb",
   textures: { decor: 1024, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
-  halo: { force: 0.16, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 12 }, sanctuaire: { ombre: true, carte: 256 }, feux: { ombre: false, carte: 256 }, figurants: { presents: true, ombre: false },
+  halo: { force: 0.08, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 12 }, sanctuaire: { ombre: true, carte: 256 }, feux: { ombre: false, carte: 256 }, figurants: { presents: true, ombre: false },
   fumee: { pas: 16, octaves: 2 }, feuDeLAutel: { flammes: 12, fumee: 18, octaves: 2 }, reflets: null, sondes: true };
 
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.

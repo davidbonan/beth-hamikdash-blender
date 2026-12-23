@@ -27,16 +27,20 @@ moulure("Azara_couronnement_sud", AX0 - T, AX1, AY0 - T, AY0, Z_AZ + H_MUR, CORN
 # saute les baies — une porte n'a pas de pied de mur en travers — et les corps bâtis.
 # Ses angles sont rentrants : il court d'un nu intérieur à l'autre, sinon il ressort dehors en moignon.
 LISHKOT_NIKANOR_EMPRISES = [(y0 - LISHKA_DEBORD, y1 + LISHKA_DEBORD) for y0, y1 in LISHKOT_NIKANOR.values()]
-moulure("Azara_socle_est", AX1, AX1 + T, AY0, AY1, Z_AZ, SOCLE, "20_Azara",
+# Le socle intérieur repose sur le même sol que les pilastres. À Z_AZ,
+# il restait suspendu 2,5 amot au-dessus de l'Ezrat Israël.
+moulure("Azara_socle_est", AX1, AX1 + T, AY0, AY1, Z_EZI, SOCLE, "20_Azara",
         mitres=("libre", "libre"), cotes=(True, False), reserve=[(-5, 5)] + LISHKOT_NIKANOR_EMPRISES)
 moulure("Azara_socle_ouest", AX0 - T, AX0, AY0, AY1, Z_AZ, SOCLE, "20_Azara",
         mitres=("bute", "bute"), cotes=(False, True))
 LISHKOT_COUR_SUD = [(x0 - LISHKA_DEBORD, x1 + LISHKA_DEBORD) for x0, x1 in (MELACH_X, PARVA_X, MEDICHIN_X)]
 for _nm, _y0, _y1, _cotes, _corps in (("nord", AY1, AY1 + T, (True, False), CORPS_NORD),
                                       ("sud", AY0 - T, AY0, (False, True), CORPS_SUD + LISHKOT_COUR_SUD)):
-    moulure(f"Azara_socle_{_nm}", AX0, AX1, _y0, _y1, Z_AZ, SOCLE, "20_Azara",
-            mitres=("libre", "bute"), cotes=_cotes,
-            reserve=_corps + [(p - 5, p + 5) for p in OUVERTURES[_nm]])
+    _reserve = _corps + [(p - 5, p + 5) for p in OUVERTURES[_nm]]
+    moulure(f"Azara_socle_{_nm}", AX0, X_DOUKHAN, _y0, _y1, Z_AZ, SOCLE, "20_Azara",
+            cotes=_cotes, reserve=_reserve)
+    moulure(f"Azara_socle_{_nm}_israel", X_DOUKHAN, AX1, _y0, _y1, Z_EZI, SOCLE, "20_Azara",
+            mitres=("libre", "bute"), cotes=_cotes, reserve=_reserve)
 # Face est, celle que l'Ezrat Nashim regarde : ce mur-là descend jusqu'à la terrasse du
 # 'Heil, et c'est là que son pied se pose. Trente-cinq amot de parement d'un seul tenant
 # se lisent en gros œuvre ; le bandeau y porte, comme dans l'Ezrat Nashim, le niveau du

@@ -30,9 +30,9 @@ sys.path.insert(0, str(MODELE))
 import beit_hamikdash_gestes as G  # noqa: E402
 from figurants.corps import Gabarit, Humain  # noqa: E402
 from figurants.habillage import appliquer_visibilite  # noqa: E402
+from unites import AMA  # noqa: E402
 
 SORTIE = MODELE / "keruvim.blend"
-AMA = 0.48
 TEFAH = AMA / 6
 
 # Les mains se rejoignent au milieu de la kaporet : c'est la portée du blockout (PORTEE_KERUV,

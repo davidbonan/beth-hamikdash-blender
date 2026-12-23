@@ -2,7 +2,8 @@ from .primitives.parametres import Z_AZ, Z_EZN, Z_HAR, Z_MAARAKHA
 from .primitives.matieres import MAT_CEDRE, MAT_CHAUX, MAT_EAU, MAT_FER, MAT_MARBRE, MAT_SOL
 from .primitives.volumes import box, cyl, cyl_between, ner_sur_tablette, plage, tore
 from .primitives.ouvrages import dalle_percee, escalier, escalier_a_vis, massif_evide, medura
-from .ezrat_nashim import EX1, MIKVE
+from .primitives.taille_des_cours import daller
+from .ezrat_nashim import EX0, EX1, MIKVE
 from .azara import AX0, AY0, AY1, T, X_DOUKHAN
 from .lishkot import BOR, PUITS_MESIBA
 from .mizbeach import HAUT, KIYOR_BOR, MX0, MY0
@@ -64,12 +65,14 @@ VIDES_SOUS_AZARA = [
     (*BOR, Z_EZN, Z_AZ),
     *KIYOR_BOR,
 ]
-massif_evide("Azara_sol", AX0 - T, X_DOUKHAN, AY0 - T, AY1 + T, Z_AZ - 1, Z_AZ,
-             VIDES_SOUS_AZARA, "20_Azara", MAT_SOL())
+daller("Azara_sol", ((AX0 - T, X_DOUKHAN, AY0 - T, AY1 + T, Z_AZ - 1, Z_AZ),
+                     (AX0, X_DOUKHAN, AY0, AY1), VIDES_SOUS_AZARA), "20_Azara")
 massif_evide("Podium_azara", AX0 - T, X_DOUKHAN, AY0 - T, AY1 + T, Z_EZN, Z_AZ - 1,
              VIDES_SOUS_AZARA, "00_HarHabayit")
-massif_evide("EzratNashim_sol", AX0 - T, EX1 + 5, AY0 - T, AY1 + T, Z_EZN - 1, Z_EZN,
-             VIDES_SOUS_AZARA + [(*MIKVE, Z_HAR, Z_EZN), (*RITZPA_MESHUNA, Z_TETE, Z_EZN)], "10_EzratNashim", MAT_SOL())
+daller("EzratNashim_sol", ((AX0 - T, EX1 + 5, AY0 - T, AY1 + T, Z_EZN - 1, Z_EZN),
+                           (EX0, EX1, AY0, AY1),
+                           VIDES_SOUS_AZARA + [(*MIKVE, Z_HAR, Z_EZN), (*RITZPA_MESHUNA, Z_TETE, Z_EZN)]),
+       "10_EzratNashim")
 massif_evide("Podium_har", AX0 - T, EX1 + 5, AY0 - T, AY1 + T, Z_HAR, Z_EZN - 1,
              VIDES_SOUS_AZARA + [(*MIKVE, Z_HAR, Z_EZN), BLOC], "00_HarHabayit")
 

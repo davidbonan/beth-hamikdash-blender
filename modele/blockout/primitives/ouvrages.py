@@ -455,8 +455,12 @@ def creneaux(name, x0, x1, y0, y1, z, col, mat=None, pas=4.0, large=2.0, haut=2.
 # langue que les sources donnent au Temple — le כַּרְכֹּב du Mizbea'h (Shemot 27:5 ; Zeva'him 62a), les
 # rovadim de l'Oulam (Rambam Beit HaBe'hira 4:9), l'assise en débord du Bayit
 # (« אַפֵּיק שָׂפָה וְעַיֵּיל שָׂפָה », Baba Batra 4a).
-CORNICHE = ((-2.20, -1.55, 0.34), (-1.55, -0.30, 1.00), (-0.30, 0.60, 0.60))
-SOCLE = ((0.00, 1.90, 1.00), (1.90, 2.60, 0.42))
+# CHOIX de taille pour les deux cours : gradins sous le larmier, gorge sous
+# la tablette du socle. Même enveloppe et même lit de pose du filet d'or.
+CORNICHE = ((-2.20, -1.98, 0.34), (-1.98, -1.77, 0.54), (-1.77, -1.55, 0.72),
+            (-1.55, -0.30, 1.00), (-0.30, -0.12, 0.78), (-0.12, 0.60, 0.60))
+SOCLE = ((0.00, 0.32, 1.00), (0.32, 1.54, 0.84), (1.54, 1.69, 0.72),
+         (1.69, 1.90, 1.00), (1.90, 2.14, 0.66), (2.14, 2.60, 0.42))
 BANDEAU = ((0.00, 1.30, 1.00), (1.30, 1.70, 0.40))
 # La saillie est calée sur celle des lishkot de l'Azara (LISHKA_DEBORD), et pour la même
 # raison : c'est la mesure au-dessous de laquelle une moulure cesse de jeter une ombre.
@@ -790,6 +794,27 @@ def baie_de_shaar(nom, paroi, centre, z0, ebrasement, col, metal, largeur=10, ha
     pose("or_shkufa", centre - demi, centre + demi, haut - e, haut, 0.0, -ebrasement)
 
 
+def habiller_jambage(pose, limites, niveaux):
+    """CHOIX de restitution : deux montants en relief encadrent la timora.
+    Le socle et le tailloir restent dans la largeur du jambage, hors du passage.
+    """
+    a, b, nu = limites
+    pied, tete, milieu, palmier = niveaux
+    rive = (b - a) * 0.085
+    for rang, (bas, haut, sortie) in enumerate((
+        (pied, pied + 0.36, 0.42), (pied + 0.36, pied + 1.68, 0.23),
+        (pied + 1.68, pied + 1.86, 0.36), (pied + 1.86, pied + 2.12, 0.15),
+        (tete - 1.24, tete - 1.06, 0.31), (tete - 1.06, tete - 0.64, 0.16),
+        (tete - 0.64, tete - 0.39, 0.35), (tete - 0.39, tete, 0.54),
+    )):
+        pose(f"assise_{rang}", a, b, bas, haut, nu, nu + sortie)
+    for i, u in enumerate((a, b - rive)):
+        pose(f"montant_{i}", u, u + rive, pied + 2.12, tete - 1.24, nu, nu + 0.14)
+    for i, sens in enumerate((-1, 1)):
+        z = milieu + sens * (palmier / 2 + 0.28)
+        pose(f"table_{i}", a + rive, b - rive, z - 0.09, z + 0.09, nu, nu + 0.11)
+
+
 def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
           largeur=10, hauteur=20, cadre=CHAMBRANLE, ressauts=0, pied=None):
     """L'encadrement bâti d'une porte : ressauts, chambranle, corniche, timorim, or de la baie.
@@ -847,6 +872,11 @@ def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
     for face, sortie in (("O", -1), ("E", 1)):
         timora(f"{nom}_timora_{face}", jambage, centre + sortie * (interieur + cadre / 2),
                z0 + (hauteur - palmier) / 2, palmier, col, metal or mat)
+        if nom.startswith(("Azara_porte_", "Nikanor_ouest", "Lishkat_")) and hauteur >= 12 and cadre >= 2.5:
+            bord = CHAMBRANLE_FILET if metal else 0
+            a, b = sorted(centre + sortie * (interieur + d) for d in (bord, cadre - bord))
+            habiller_jambage(poseur(f"{nom}_{face}", paroi, col, mat), (a, b, nu),
+                              (pied, tete, z0 + hauteur / 2, palmier))
     if metal is None:
         return
     # Filets du métal de la baie sur les arêtes du chambranle et au larmier, comme `FILET_OR` aux corniches : CHOIX (Beit HaBe'hira 1:11).
@@ -880,6 +910,13 @@ def pilastre(nom, paroi, u, z0, z1, col, mat=None, largeur=2.5, saillie=0.9):
     pied_chapiteau = z1 - PILASTRE_CHAPITEAU
     pose("fut", largeur / 2, z0, pied_chapiteau, saillie)
     pose("astragale", largeur / 2 + 0.15, pied_chapiteau, pied_chapiteau + 0.3, saillie + 0.15)
+    if col in ("10_EzratNashim", "20_Azara"):
+        # CHOIX : un col en retrait et une échine sous le tailloir, dans
+        # l'emprise du chapiteau déjà réservée près des baies.
+        pose("col", largeur / 2 + 0.06, pied_chapiteau + 0.3, z1 - 0.62, saillie + 0.06)
+        pose("echine", largeur / 2 + 0.22, z1 - 0.62, z1 - 0.34, saillie + 0.24)
+        pose("chapiteau", largeur / 2 + 0.35, z1 - 0.34, z1, saillie + 0.4)
+        return
     pose("chapiteau", largeur / 2 + 0.35, pied_chapiteau + 0.3, z1, saillie + 0.4)
 
 

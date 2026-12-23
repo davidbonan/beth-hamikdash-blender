@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
-import { calerLesAssises, deplierLesFibres, habiller, refleteSaCour, ETOFFES, HAUTEUR_IMAGE, EXPOSITION, EXPOSITION_DEHORS } from "./matieres.js";
+import { calerLesAssises, deplierLesFibres, habiller, orienterLeTissage, refleteSaCour, ETOFFES, HAUTEUR_IMAGE, EXPOSITION, EXPOSITION_DEHORS, PART_DU_CALCAIRE, TEINTE_CUITE } from "./matieres.js";
 import { nappes } from "./nappes.js";
 import { cartesLumiere, cartesOcclusion, rechargerCartes } from "./occlusion.js";
 import { adaptation } from "./adaptation.js";
@@ -264,6 +264,13 @@ const horloges = [];                    // uniformes de temps à faire avancer
 const brut = new URLSearchParams(location.search).has("brut");
 const IDS = new Set(CONCEPTS.keys());
 const habillees = new Set();
+const pierresDesCours = new Set(fiche.concepts
+  .filter(({ zone }) => zone === "azara" || zone === "ezrat_nashim")
+  .map(({ id }) => id));
+const marchesNikanor = EMPRISES.get("quinze_marches");
+// L'emprise du demi-disque commence sur son diamètre, au pied du porche.
+const origineNikanor = new THREE.Vector3(marchesNikanor.min.x, marchesNikanor.min.y,
+  (marchesNikanor.min.z + marchesNikanor.max.z) / 2);
 const materiauxHeikhal = [];
 // Le mur oriental du Heikhal a six amot, et derrière lui l'Oulam onze sur soixante-dix, sous le même plafond à quarante amot (Middot 4:6-7) :
 // l'emprise du Heikhal monte au toit, par-dessus la salle d'en haut, et finit à la face de l'Oulam.
@@ -277,7 +284,8 @@ const sondes = new Map([["oulam", boiteDeLOulam(oulam)], ...boitesDesSondes(EMPR
 const materiauxDesCours = new Map([...sondes.keys()].map((cour) => [cour, []]));
 const sondeDuHeikhal = boiteDuHeikhal(sousLePlafond, unirEmprises(EMPRISES, ["menora", "shulchan", "mizbeach_hazahav"]), EMPRISES.get("menora"));
 // L'or garde le poli de la feuille battue, dans la salle comme aux cours. Pas un dallage, qui poli se lit mouillé.
-const RUGOSITE_DE_L_OR = 0.25;
+// L'or massif (0,3 dans Blender) y tombe à 0,25 ; les plaques des parois (0,4) gardent leur écart, et la Menora s'en détache.
+const POLI_DE_L_OR = 0.25 / 0.3;
 const estDeLOr = (materiau) => /^Or(_|$)/.test(materiau.name);
 
 function conceptDe(objet) {
@@ -322,14 +330,21 @@ gltf.scene.traverse((o) => {
   porterAuLoin(o);
   if (!brut) calerLesAssises(o);
   deplierLesFibres(o);
+  orienterLeTissage(o);
   if (!brut) {
-    const occlusion = occlusions.get(o.userData.groupeCuit);
+    const groupe = o.userData.groupeCuit;
+    const pierreDeCour = pierresDesCours.has(groupe) && ["Pierre_claire", "Sol", "Pierre_colonne", "Sol_pose", "Pierre_posee"].includes(o.material.name);
+    const occlusion = occlusions.get(groupe);
     const lumiere = lumieres.get(o.userData.groupeCuit);
     // Une matière est partagée entre concepts ; ses cartes cuites et son reflet ne le sont pas.
-    const refletDuDallage = PROFIL.reflets && DALLAGES_REFLETES[o.userData.groupeCuit] === o.material.name;
+    const refletDuDallage = PROFIL.reflets && (DALLAGES_REFLETES[groupe] === o.material.name || o.material.name === "Sol_pose");
     const dansLeHeikhal = PROFIL.sondes && sousSonde.has(o);
     const cour = !PROFIL.sondes ? null : portesSurLOulam.has(o) ? "oulam" : !sousSonde.has(o) && refleteSaCour(o.material) ? courDe(o, sondes) : null;
-    if (occlusion || lumiere || dansLeHeikhal || refletDuDallage || cour) o.material = o.material.clone();
+    if (occlusion || lumiere || dansLeHeikhal || refletDuDallage || cour || pierreDeCour) o.material = o.material.clone();
+    if (pierreDeCour) o.material.userData.pierreDeCour = true;
+    // De nuit, le miroir du sol et les ombres occupent déjà les 16 unités de texture WebGL.
+    if (pierreDeCour && !refletDuDallage && lumiere?.direction) o.material.userData.directionCuite = lumiere.direction;
+    if (groupe === "quinze_marches" && pierreDeCour) o.material.userData.origineNikanor = origineNikanor;
     if (refletDuDallage) o.material.userData.refletDuDallage = true;
     if (occlusion) o.material.aoMap = occlusion;
     if (lumiere) Object.assign(o.material, { lightMap: lumiere.texture, lightMapIntensity: lumiere.echelle });
@@ -341,7 +356,7 @@ gltf.scene.traverse((o) => {
       materiauxDesCours.get(cour).push(o.material);
       o.material.userData.sonde = sondes.get(cour);
     }
-    if ((dansLeHeikhal || cour) && !refletDuDallage && estDeLOr(o.material)) o.material.roughness = RUGOSITE_DE_L_OR;
+    if ((dansLeHeikhal || cour) && !refletDuDallage && estDeLOr(o.material)) o.material.roughness *= POLI_DE_L_OR;
   }
   if (!brut && !habillees.has(o.material.uuid)) {
     habillees.add(o.material.uuid);
@@ -398,6 +413,7 @@ troupes.charger(TROUPE_LIBRE);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 async function poserPays({ scene: pays }) {
+  pays.name = "pays";
   pays.updateMatrixWorld(true);
   const maisons = [];
   pays.traverse((o) => {
@@ -594,8 +610,10 @@ vues.prendreVue(depart);
 
 const horloge = new THREE.Clock();
 let image = 0;
+let dessins = 0;
 
 function dessiner(dt) {
+  dessins++;
   for (const u of horloges) u.value += dt;
   eclairage.vaciller(dt);
   troupes.animer(dt);
@@ -632,11 +650,21 @@ let depuisLeReleve = 0;
 function accorderLampe(lieu, part) {
   lampe.intensity += ((LAMPE_PAR_LIEU[lieu] ?? 0) / oeilAdapte.facteur - lampe.intensity) * part;
 }
-// Le Heikhal et le Kodesh HaKodashim s'éclairent à leurs lampes, réglées sans adaptation.
-const SANS_ADAPTATION = new Set(["heikhal", "kodesh_hakodashim"]);
+// Le Heikhal et le Kodesh HaKodashim s'éclairent à leurs lampes, réglées sans adaptation, chacun derrière son seuil.
+// À l'approche du seuil l'œil cesse déjà de s'ouvrir : il s'ouvrait dans le passage de l'Oulam puis se refermait dans le Heikhal.
+const SANS_ADAPTATION = new Map([["heikhal", "portes_heikhal"], ["kodesh_hakodashim", "parokhet"]]);
+const APPROCHE_DU_SEUIL = 4;
+const distanceAuSol = (boite, p) => Math.hypot(Math.max(boite.min.x - p.x, 0, p.x - boite.max.x), Math.max(boite.min.z - p.z, 0, p.z - boite.max.z));
+const SEUILS = [...SANS_ADAPTATION.values()].map((seuil) => EMPRISES.get(seuil));
+function retenueDevantLeSeuil(oeil) {
+  let proche = Infinity;
+  for (const seuil of SEUILS) proche = Math.min(proche, distanceAuSol(seuil, oeil));
+  return 1 - THREE.MathUtils.smoothstep(proche, 0, APPROCHE_DU_SEUIL);
+}
 function accorderExposition(dt) {
   oeilAdapte.mesurer(camera.position);
-  const facteur = SANS_ADAPTATION.has(lieuPresent) ? oeilAdapte.relacher(dt) : oeilAdapte.accorder(dt, rendu.luminance);
+  const facteur = SANS_ADAPTATION.has(lieuPresent) ? oeilAdapte.relacher(dt)
+    : oeilAdapte.accorder(dt, rendu.luminance, retenueDevantLeSeuil(camera.position));
   renderer.toneMappingExposure = EXPOSITION.value = EXPOSITION_DEHORS * facteur;
 }
 // L'air ne rend que le ciel : sous un toit il n'a rien à rendre, et son voile couvrait le cèdre des lishkot.
@@ -873,11 +901,10 @@ function poserLOeil(position, regard) {
   camera.position.copy(position); camera.lookAt(regard); marche.suivreLaCamera();
   marche.accorderRegard();
 }
-window.__cam = (x, y, z, cx, cy, cz) => {
-  poserLOeil(new THREE.Vector3(x, y, z), new THREE.Vector3(cx, cy, cz));
-  dessiner(0);
-};
+window.__poser = (x, y, z, cx, cy, cz) => poserLOeil(new THREE.Vector3(x, y, z), new THREE.Vector3(cx, cy, cz));
+window.__cam = (...pose) => { window.__poser(...pose); dessiner(0); };
 window.__rendre = () => dessiner(0);
+window.__dessins = () => dessins;
 // Une capture fige la boucle et la fait tourner elle-même, à pas fixe : la marche, les flammes et les figurants avancent d'autant.
 window.__figer = figer;
 window.__image = uneImage;
@@ -905,6 +932,40 @@ window.__ombres = (actives) => {
   dessiner(0);
 };
 Object.defineProperty(window, "__figurants", { get: troupes.chargements });
+// Le banc dose chaque apport de lumière, de 0 à 1, à moment et pose fixés : les intensités de départ sont relevées au premier appel.
+const intensitesDeDepart = new Map();
+window.__contributions = ({ ciel = 1, appoint: partAppoint = 1, cuite = 1, chaleur = 1, reflets = 1, occlusion = 1, calcaire = 1, releve = 1 } = {}) => {
+  const doser = (objet, cle, part) => {
+    if (!intensitesDeDepart.has(objet)) intensitesDeDepart.set(objet, {});
+    const depart = intensitesDeDepart.get(objet);
+    depart[cle] ??= objet[cle];
+    objet[cle] = depart[cle] * part;
+  };
+  doser(cielAmbiant, "intensity", ciel);
+  const teinte = TEINTE_CUITE.value;
+  if (!intensitesDeDepart.has(teinte)) intensitesDeDepart.set(teinte, teinte.clone());
+  teinte.lerpColors(new THREE.Color(1, 1, 1), intensitesDeDepart.get(teinte), chaleur);
+  doser(appoint, "intensity", partAppoint);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const materiau of [o.material].flat()) {
+      if (materiau.lightMap) doser(materiau, "lightMapIntensity", cuite);
+      if ("envMapIntensity" in materiau) doser(materiau, "envMapIntensity", reflets);
+    }
+  });
+  rendu.doserLOcclusion(occlusion);
+  rendu.doserLaReleve(releve);
+  doser(PART_DU_CALCAIRE, "value", calcaire);
+  dessiner(0);
+};
+// Ce que la page éclaire vraiment, pour que deux bancs servis depuis deux arbres se distinguent.
+window.__lumieres = () => {
+  const arrondi = (v) => +v.toFixed(4);
+  const versLeSoleil = soleil.position.clone().sub(soleil.target.position).normalize();
+  return { moment: eclairage.moment, soleil: { direction: versLeSoleil.toArray().map(arrondi), intensite: soleil.intensity, couleur: soleil.color.getHexString() },
+           appoint: appoint.intensity, ciel: cielAmbiant.intensity, teinteCuite: TEINTE_CUITE.value.toArray().map(arrondi), calcaire: PART_DU_CALCAIRE.value,
+           expositionDehors: EXPOSITION_DEHORS, ...rendu.reglages() };
+};
 window.__moteur = { renderer, scene, rendu, detail, temple: gltf.scene };
 window.__sol = marche.solEn;
 window.__sols = marche.solsLibres;

@@ -140,11 +140,12 @@ const OCCLUSION = {
 };
 
 const COMPOSITION = {
-  uniforms: { tDiffuse: { value: null }, tAO: { value: null }, uPas: { value: new THREE.Vector2() } },
+  uniforms: { tDiffuse: { value: null }, tAO: { value: null }, uPas: { value: new THREE.Vector2() }, uPart: { value: 1 } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse, tAO;
     uniform vec2 uPas;
+    uniform float uPart;
     varying vec2 vUv;
     void main(){
       // Un tirage au hasard par pixel laisse, après neuf voisins, un grain qui marbre tout
@@ -154,7 +155,7 @@ const COMPOSITION = {
       for (int y = -2; y <= 1; y++)
         for (int x = -2; x <= 1; x++)
           ao += texture2D(tAO, vUv + vec2(float(x), float(y)) * uPas).rg;
-      ao /= 16.0;
+      ao = mix(vec2(1.0), ao / 16.0, uPart);
       vec4 c = texture2D(tDiffuse, vUv);
       float soleil = smoothstep(${PLEIN_SOLEIL[0].toFixed(2)}, ${PLEIN_SOLEIL[1].toFixed(2)}, dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)));
       vec2 garde = mix(ao, vec2(1.0), vec2(${EPARGNE_AU_SOLEIL.toFixed(2)}, ${EPARGNE_AU_SOLEIL_FIN.toFixed(2)}) * soleil);
@@ -470,7 +471,7 @@ const ETALONNAGE = {
   uniforms: { tDiffuse: { value: null }, uTemps: { value: 0 },
               uFroid: { value: new THREE.Color(0.94, 0.97, 1.06) },
               uChaud: { value: new THREE.Color(1.00, 1.00, 0.99) },
-              uContraste: { value: 0.25 }, uNettete: { value: 0.5 }, uReleve: { value: 0.45 },
+              uContraste: { value: 0.25 }, uNettete: { value: 0.25 }, uReleve: { value: 0.45 },
               uPas: { value: new THREE.Vector2() },
               uVignette: { value: 0.12 }, uGrain: { value: 0.010 } },
   vertexShader: OCCLUSION.vertexShader,
@@ -555,7 +556,9 @@ class Photometre extends Pass {
     if (!this.tampon) {
       this.tampon = gl.createBuffer();
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.tampon);
-      gl.bufferData(gl.PIXEL_PACK_BUFFER, this.cases.byteLength, gl.STREAM_READ);
+      // Chromium prépare une copie de lecture à chaque barrière avec STREAM_READ.
+      // La petite grille est relue une seule fois après le signal de la barrière.
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, this.cases.byteLength, gl.STREAM_COPY);
     }
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.tampon);
     gl.readPixels(0, 0, GRILLE, GRILLE, gl.RGBA, gl.FLOAT, 0);
@@ -747,26 +750,28 @@ export function chaine(renderer, scene, camera) {
     halo?.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
     arretes.material.uniforms.resolution.value.set(1 / composeur.renderTarget1.width, 1 / composeur.renderTarget1.height);
     etalonnage.uniforms.uPas.value.set(1 / composeur.renderTarget1.width, 1 / composeur.renderTarget1.height);
-    const tanFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     if (passeAO) {
       cibleAO.setSize(Math.round(l * definition * PROFIL.occlusion.definition), Math.round(h * definition * PROFIL.occlusion.definition));
       composition.uniforms.uPas.value.set(1 / cibleAO.width, 1 / cibleAO.height);
-      passeAO.uniforms.uTanFov.value = tanFov;
-      passeAO.uniforms.uAspect.value = camera.aspect;
     }
-    fumee.uniforms.uTanFov.value = tanFov;
-    fumee.uniforms.uAspect.value = camera.aspect;
     if (feu) {
       cibleFeu.setSize(demi.l, demi.h);
       voileDuFeu.uniforms.uPas.value.set(1 / cibleFeu.width, 1 / cibleFeu.height);
-      feu.uniforms.uTanFov.value = tanFov;
-      feu.uniforms.uAspect.value = camera.aspect;
     }
     if (!rayons) return;
     cibleRayons.setSize(demi.l, demi.h);
     airEclaire.uniforms.uPas.value.set(1 / cibleRayons.width, 1 / cibleRayons.height);
-    rayons.uniforms.uTanFov.value = tanFov;
-    rayons.uniforms.uAspect.value = camera.aspect;
+  }
+
+  // Les passes qui refont la position d'un pixel depuis sa profondeur suivent le champ à chaque image :
+  // le film et la focale du banc le changent sans redimensionner, et l'occlusion se lisait alors dans l'ancien champ.
+  function suivreLeChamp() {
+    const tanFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    for (const passe of [passeAO, fumee, feu, rayons]) {
+      if (!passe) continue;
+      passe.uniforms.uTanFov.value = tanFov;
+      passe.uniforms.uAspect.value = camera.aspect;
+    }
   }
 
   // L'éclat des faisceaux au moment, et `partDeLAir` celle que le lieu en garde : sous un centième, la passe ne se fait plus.
@@ -867,6 +872,7 @@ export function chaine(renderer, scene, camera) {
     if (feu) voileDuFeu.enabled = feuDeLAutelVu();
     const eclaire = rayons && airEclaire.enabled;
     poserLeBouge(dt);
+    suivreLeChamp();
     PROFONDEUR_DE_LA_SCENE.uProche.value = camera.near;
     PROFONDEUR_DE_LA_SCENE.uLoin.value = camera.far;
     etalonnage.uniforms.uTemps.value = performance.now() * 0.001;
@@ -939,5 +945,14 @@ export function chaine(renderer, scene, camera) {
     }
   }
 
-  return { rendre, redimensionner, enfumer, embraser, eclairerLeFeu, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, get luminance() { return photometre.luminance; } };
+  const doserLOcclusion = (part) => { if (composition) composition.uniforms.uPart.value = part; };
+  const releveDeDepart = etalonnage.uniforms.uReleve.value;
+  const doserLaReleve = (part) => { etalonnage.uniforms.uReleve.value = releveDeDepart * part; };
+
+  const reglages = () => ({
+    occlusion: composition ? composition.uniforms.uPart.value : null,
+    etalonnage: Object.fromEntries(["uContraste", "uNettete", "uReleve", "uVignette", "uGrain"].map((u) => [u, etalonnage.uniforms[u].value])),
+  });
+
+  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, get luminance() { return photometre.luminance; } };
 }

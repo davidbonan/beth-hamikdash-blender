@@ -1,0 +1,736 @@
+{
+  "_lisez_moi": "Le banc de comparaison du réalisme (roadmap_realisme.md, étape 1) : des cadrages fixes et des trajets, en mètres et en repère de la visite (x est, y haut, z sud), comme reperes.json. `position` est l'œil, `cible` le point visé, `focale` en mm sur un 24 × 36, `moment` celui de eclairage.js (sans lui, le jour), `temps` l'horloge des figurants en secondes. `cycles` : rendu aussi dans Cycles par modele/beit_hamikdash_reference.py, même caméra, mêmes sources ; `zones` y chiffrent l'écart par matière, en fractions x0, y0, x1, y1 de l'image. Un trajet part de `depart`, le regard sur `cible`, puis enchaîne ses `etapes` : chacune mène en `secondes` l'œil `vers` un point et le regard vers une `cible`, l'un et l'autre facultatifs ; sans aucun des deux, c'est une pause. .claude/skills/realisme/banc.mjs capture et mesure le tout.",
+  "format": [
+    1280,
+    800
+  ],
+  "cadrages": [
+    {
+      "id": "kiyor",
+      "position": [
+        -25.6,
+        1.55,
+        9.4
+      ],
+      "cible": [
+        -28.3,
+        0.75,
+        6.72
+      ],
+      "focale": 24,
+      "cycles": true,
+      "zones": {
+        "cuve": [
+          0.36,
+          0.41,
+          0.64,
+          0.59
+        ],
+        "pierre": [
+          0.68,
+          0.34,
+          0.94,
+          0.52
+        ],
+        "bois": [
+          0.325,
+          0.3,
+          0.35,
+          0.55
+        ],
+        "dallage": [
+          0.0,
+          0.7,
+          0.26,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "facade_oulam",
+      "position": [
+        -8.0,
+        1.55,
+        -9.0
+      ],
+      "cible": [
+        -40.0,
+        14.0,
+        -1.0
+      ],
+      "focale": 20,
+      "cycles": true,
+      "zones": {
+        "marbre_soleil": [
+          0.6,
+          0.4,
+          0.92,
+          0.6
+        ],
+        "dessous_ressauts": [
+          0.385,
+          0.3,
+          0.41,
+          0.62
+        ],
+        "assises": [
+          0.72,
+          0.56,
+          0.96,
+          0.72
+        ],
+        "porche": [
+          0.41,
+          0.3,
+          0.55,
+          0.76
+        ],
+        "soubassement": [
+          0.58,
+          0.75,
+          0.95,
+          0.88
+        ],
+        "marches": [
+          0.45,
+          0.79,
+          0.57,
+          0.91
+        ],
+        "dallage": [
+          0.62,
+          0.92,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "entree_heikhal",
+      "position": [
+        -40.0,
+        4.43,
+        0.0
+      ],
+      "cible": [
+        -60.0,
+        5.5,
+        0.0
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "cour_ombre",
+      "position": [
+        -55.0,
+        1.55,
+        -28.0
+      ],
+      "cible": [
+        -75.0,
+        1.0,
+        -20.0
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "mur_meleke",
+      "position": [
+        -19.0,
+        1.55,
+        -31.3
+      ],
+      "cible": [
+        -21.6,
+        1.3,
+        -32.4
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "marches_rasantes",
+      "position": [
+        -25.0,
+        1.55,
+        -8.0
+      ],
+      "cible": [
+        -32.0,
+        1.4,
+        0.0
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "menora",
+      "position": [
+        -56.5,
+        4.43,
+        0.5
+      ],
+      "cible": [
+        -59.6,
+        4.2,
+        3.6
+      ],
+      "focale": 28
+    },
+    {
+      "id": "parokhet",
+      "position": [
+        -60.0,
+        4.43,
+        -1.5
+      ],
+      "cible": [
+        -66.3,
+        6.5,
+        0.0
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "pli_parokhet",
+      "position": [
+        -62.3,
+        4.2,
+        3.0
+      ],
+      "cible": [
+        -66.2,
+        4.0,
+        4.4
+      ],
+      "focale": 24,
+      "cycles": true
+    },
+    {
+      "id": "beit_hamoked",
+      "position": [
+        -6.0,
+        1.55,
+        -29.5
+      ],
+      "cible": [
+        -8.16,
+        0.8,
+        -36.7
+      ],
+      "focale": 24
+    },
+    {
+      "id": "flanc_marches",
+      "position": [
+        -26.6,
+        1.55,
+        -8.6
+      ],
+      "cible": [
+        -31.5,
+        1.2,
+        -5.28
+      ],
+      "focale": 24
+    },
+    {
+      "id": "pied_du_poteau",
+      "position": [
+        -28.4,
+        1.3,
+        8.4
+      ],
+      "cible": [
+        -30.0,
+        0.25,
+        6.72
+      ],
+      "focale": 35
+    },
+    {
+      "id": "potence_du_kiyor",
+      "position": [
+        -26.8,
+        1.55,
+        8.9
+      ],
+      "cible": [
+        -29.0,
+        2.5,
+        6.72
+      ],
+      "focale": 35
+    },
+    {
+      "id": "levi",
+      "position": [
+        -8.3,
+        1.55,
+        4.6
+      ],
+      "cible": [
+        -6.47,
+        1.3,
+        2.93
+      ],
+      "focale": 35,
+      "temps": 3
+    },
+    {
+      "id": "har_habayit",
+      "position": [
+        88.8,
+        -6.13,
+        0.0
+      ],
+      "cible": [
+        40.0,
+        4.0,
+        0.0
+      ],
+      "focale": 24
+    },
+    {
+      "id": "ezrat_nashim",
+      "cycles": true,
+      "position": [
+        64.0,
+        -3.25,
+        6.0
+      ],
+      "cible": [
+        10.0,
+        6.0,
+        0.0
+      ],
+      "focale": 24
+    },
+    {
+      "id": "nikanor_marches",
+      "cycles": true,
+      "position": [16, -3.25, 4],
+      "cible": [9, -1.6, 0],
+      "focale": 22,
+      "zones": {
+        "marches": [0.24, 0.53, 0.68, 0.94]
+      }
+    },
+    {
+      "id": "chambre_facade",
+      "cycles": true,
+      "position": [8.8, -3.25, 5.2],
+      "cible": [12, -1.3, 13.2],
+      "focale": 21
+    },
+    {
+      "id": "galerie_nord",
+      "cycles": true,
+      "position": [26, -3.25, -24],
+      "cible": [34, 0, -31],
+      "focale": 20
+    },
+    {
+      "id": "porte_bekhorot",
+      "cycles": true,
+      "position": [-35, 1.55, 20],
+      "cible": [-31.68, 5, 32.4],
+      "focale": 22
+    },
+    {
+      "id": "ezrat_nashim_oblique",
+      "cycles": true,
+      "position": [34, -3.25, -9],
+      "cible": [17, 0, 17],
+      "focale": 22,
+      "zones": {
+        "dallage": [0.12, 0.75, 0.81, 0.98],
+        "chambre": [0.36, 0.4, 0.56, 0.66]
+      }
+    },
+    {
+      "id": "azara_est",
+      "position": [-22, 1.55, -20],
+      "cible": [-1, 3, -15],
+      "focale": 22,
+      "zones": {
+        "pilastres": [0.2, 0.16, 0.59, 0.57],
+        "socle": [0.36, 0.57, 0.6, 0.67]
+      }
+    },
+    {
+      "id": "azara_doukhan",
+      "cycles": true,
+      "position": [-6.6, 1.55, -9],
+      "cible": [-33, 4, -2],
+      "focale": 22
+    },
+    {
+      "id": "azara_nord",
+      "cycles": true,
+      "position": [
+        -8.0,
+        1.55,
+        26.0
+      ],
+      "cible": [
+        -12.0,
+        3.0,
+        -30.0
+      ],
+      "focale": 20
+    },
+    {
+      "id": "portique_est",
+      "position": [
+        104.5,
+        -6.13,
+        60.0
+      ],
+      "cible": [
+        104.5,
+        -5.5,
+        20.0
+      ],
+      "focale": 24
+    },
+    {
+      "id": "lishkat_hagazit",
+      "position": [
+        -70.99,
+        1.55,
+        -28.32
+      ],
+      "cible": [
+        -70.99,
+        1.2,
+        -36.0
+      ],
+      "focale": 20
+    },
+    {
+      "id": "seuil_beit_hamoked",
+      "position": [
+        -8.16,
+        1.55,
+        -32.64
+      ],
+      "cible": [
+        -8.16,
+        1.3,
+        -24.0
+      ],
+      "focale": 24
+    },
+    {
+      "id": "facade_nuit",
+      "position": [
+        -8.0,
+        1.55,
+        -9.0
+      ],
+      "cible": [
+        -40.0,
+        14.0,
+        -1.0
+      ],
+      "focale": 20,
+      "moment": "nuit"
+    },
+    {
+      "id": "azara_nuit",
+      "position": [
+        -8.0,
+        1.55,
+        26.0
+      ],
+      "cible": [
+        -12.0,
+        3.0,
+        -30.0
+      ],
+      "focale": 20,
+      "moment": "nuit"
+    },
+    {
+      "id": "azara_fin_de_nuit",
+      "position": [
+        -8.0,
+        1.55,
+        26.0
+      ],
+      "cible": [
+        -12.0,
+        3.0,
+        -30.0
+      ],
+      "focale": 20,
+      "moment": "fin_de_nuit"
+    },
+    {
+      "id": "azara_avant_l_aube",
+      "position": [
+        -8.0,
+        1.55,
+        26.0
+      ],
+      "cible": [
+        -12.0,
+        3.0,
+        -30.0
+      ],
+      "focale": 20,
+      "moment": "avant_l_aube"
+    },
+    {
+      "id": "azara_aube",
+      "position": [
+        -8.0,
+        1.55,
+        26.0
+      ],
+      "cible": [
+        -12.0,
+        3.0,
+        -30.0
+      ],
+      "focale": 20,
+      "moment": "aube"
+    }
+  ],
+  "trajets": [
+    {
+      "id": "lateral_nikanor",
+      "depart": [16, -3.25, 4],
+      "cible": [9, -1.6, 0],
+      "focale": 22,
+      "etapes": [
+        { "vers": [16, -3.25, -4], "secondes": 5 }
+      ]
+    },
+    {
+      "id": "lateral_kiyor",
+      "depart": [
+        -25.6,
+        1.55,
+        9.4
+      ],
+      "cible": [
+        -28.3,
+        0.75,
+        6.72
+      ],
+      "focale": 24,
+      "etapes": [
+        {
+          "vers": [
+            -24.54,
+            1.55,
+            8.34
+          ],
+          "secondes": 3
+        }
+      ]
+    },
+    {
+      "id": "lateral_mur_meleke",
+      "depart": [
+        -19.0,
+        1.55,
+        -31.3
+      ],
+      "cible": [
+        -21.6,
+        1.3,
+        -32.4
+      ],
+      "focale": 24,
+      "etapes": [
+        {
+          "vers": [
+            -18.6,
+            1.55,
+            -30.4
+          ],
+          "secondes": 2
+        }
+      ]
+    },
+    {
+      "id": "soleil_ombre_heikhal",
+      "depart": [
+        -36.3,
+        4.43,
+        0.0
+      ],
+      "cible": [
+        -66.0,
+        5.0,
+        0.0
+      ],
+      "focale": 24,
+      "etapes": [
+        {
+          "vers": [
+            -54.0,
+            4.43,
+            0.0
+          ],
+          "secondes": 12
+        }
+      ]
+    },
+    {
+      "id": "aller_retour_beit_hamoked",
+      "depart": [
+        -8.16,
+        1.55,
+        -26.0
+      ],
+      "cible": [
+        -8.16,
+        1.3,
+        -34.0
+      ],
+      "focale": 24,
+      "etapes": [
+        {
+          "secondes": 4
+        },
+        {
+          "vers": [
+            -8.16,
+            1.55,
+            -31.0
+          ],
+          "secondes": 2.5
+        },
+        {
+          "vers": [
+            -4.5,
+            1.55,
+            -33.5
+          ],
+          "cible": [
+            -1.0,
+            1.3,
+            -36.0
+          ],
+          "secondes": 3
+        },
+        {
+          "secondes": 5
+        },
+        {
+          "cible": [
+            -8.16,
+            1.3,
+            -24.0
+          ],
+          "secondes": 1.5
+        },
+        {
+          "vers": [
+            -8.16,
+            1.55,
+            -31.0
+          ],
+          "secondes": 3
+        },
+        {
+          "vers": [
+            -8.16,
+            1.55,
+            -26.0
+          ],
+          "secondes": 2.5
+        },
+        {
+          "secondes": 5
+        }
+      ]
+    },
+    {
+      "id": "lateral_heikhal",
+      "note": "le long du mur sud du Heikhal, gravures d'or en biais et Menora devant : le scintillement des métaux et du relief à l'intérieur",
+      "depart": [
+        -49.5,
+        4.43,
+        1.2
+      ],
+      "focale": 24,
+      "cible": [
+        -55.5,
+        5.2,
+        4.8
+      ],
+      "etapes": [
+        {
+          "vers": [
+            -56.5,
+            4.43,
+            1.2
+          ],
+          "cible": [
+            -62.5,
+            5.0,
+            4.8
+          ],
+          "secondes": 3.5
+        }
+      ]
+    },
+    {
+      "id": "approche_oulam",
+      "note": "roadmap photoréalisme, scène pilote : un pas de côté devant la façade, puis l'approche du porche au nord du Mizbea'h, à l'exposition automatique",
+      "depart": [
+        -8.0,
+        1.55,
+        -9.0
+      ],
+      "focale": 20,
+      "cible": [
+        -40.0,
+        14.0,
+        -1.0
+      ],
+      "etapes": [
+        {
+          "secondes": 1
+        },
+        {
+          "vers": [
+            -8.0,
+            1.55,
+            -5.5
+          ],
+          "cible": [
+            -40.0,
+            14.0,
+            1.0
+          ],
+          "secondes": 3
+        },
+        {
+          "vers": [
+            -24.0,
+            1.55,
+            -6.0
+          ],
+          "cible": [
+            -40.0,
+            9.0,
+            -1.0
+          ],
+          "secondes": 4
+        },
+        {
+          "secondes": 2
+        }
+      ]
+    }
+  ]
+}

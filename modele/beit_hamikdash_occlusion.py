@@ -1,4 +1,5 @@
 """Cuit dans Cycles, par concept de la visite, l'occlusion du ciel (visite/occlusion/) ou la lumière indirecte (visite/lumiere/), sur la couche UV « Occlusion »."""
+import contextlib
 import ctypes
 import math
 import pathlib
@@ -11,6 +12,8 @@ import numpy as np
 from mathutils import Vector
 
 from beit_hamikdash_depliage import COUCHE, LARGEUR_ILE_MIN, deplier
+from sources_de_lumiere import CIEL, HALO_DU_SOLEIL, LUEURS_DE, SOLEIL_COULEUR, SOLEIL_FORCE, SOUFFLE_DES_BRAISES
+from sources_de_lumiere import LAMPES as SOURCES, SOLEIL as VERS_LE_SOLEIL
 
 VISITE = pathlib.Path(__file__).resolve().parents[1] / "visite"
 
@@ -35,6 +38,11 @@ TAILLE = (128, 2048)
 # Les douze bœufs du Yam font 140 000 faces lisses : la règle des faces le porterait au plafond, quand 512 ne se distingue pas de 2048.
 TAILLE_DE = {"yam": 512}
 ECHANTILLONS = 256
+# Le premier moment du ciel et des rebonds oriente le relief de la pierre des cours.
+CIEL_ORIENTE = {"azara", "ezrat_nashim", "lishkat_haetzim", "lishkat_hametzoraim",
+                "lishkat_hanezirim", "lishkat_beit_shemanya", "gezuztra", "portes_azara", "shaar_nikanor"}
+PRISES_DIRECTION = 64
+PRISES_RETOUR = 128
 PORTEE = 8.0
 # La sonde de visite/sonde.js écarte déjà le ciel du Heikhal : une portée longue y éteindrait la Menora.
 PORTEE_SOUS_SONDE = 3.0
@@ -43,26 +51,27 @@ SOUS_SONDE = {"heikhal", "parokhet"}
 # Celles-ci sont à cheval sur le Heikhal et le KhK : une seule carte pour les deux les mettrait en désaccord.
 EXCLUS = {"kodesh_hakodashim", "sculptures_murs"}
 
-# Le soleil de visite/visite.js et le ciel vu de visite/ciel.js, en repère Blender : (x, y, z) three = (x, z, -y).
-SOLEIL = Vector((150.0, -55.0, 160.0)).normalized()
-SOLEIL_COULEUR = 0xFFEAD6
-SOLEIL_FORCE = 4.9
+# Le soleil, le ciel et les lampes de sources_de_lumiere.py, en repère Blender : (x, y, z) three = (x, -z, y) Blender.
+SOLEIL = Vector((VERS_LE_SOLEIL[0], -VERS_LE_SOLEIL[2], VERS_LE_SOLEIL[1])).normalized()
 DIAMETRE_SOLEIL = 0.0093
-CIEL = {"haut": 0x2F5FA6, "bas": 0xA8C6E6, "sol": 0xA89C86, "horizon": 6.0}
 # Ciel clair, soleil à 45° : le ciel pose au sol de l'ordre du quart de ce qu'y pose le soleil. Le dôme vu, lui, est réglé pour l'écran.
 DIFFUS = 0.25
 # Le bleu du dôme vu, entier, virait les ombres des cours au bleu franc.
 SATURATION_CIEL = 0.27
-# La Menora, l'Arche, les braises et les lueurs de la Lishkat HaGazit de visite/visite.js (candela, et le souffle
-# moyen des braises) ; en repère three, comme reperes.json. `une_par_point` : la visite y allume une lampe par
-# position, et non une seule à leur centre.
-LAMPES = {"flammes": {"couleur": 0xFFE1AA, "intensite": 35.0, "hauteur": 0.35},
-          "arche": {"couleur": 0xFFEED2, "intensite": 9.0, "hauteur": 0.0},
-          "braises": {"couleur": 0xFF7A2A, "intensite": 6.0 * 0.86, "hauteur": 0.0},
-          "lueurs": {"couleur": 0xFFD8A0, "intensite": 4.0, "hauteur": 0.0, "une_par_point": True}}
+
+
+def lampe_cuite(source, **reglage):
+    """Une source de la visite, posée `hauteur` au-dessus de ses points de reperes.json."""
+    return {"couleur": source["couleur"], "intensite": source["intensite"], "hauteur": 0.0} | reglage
+
+
+# Les braises cuisent à leur souffle moyen. `une_par_point` : la visite y allume une lampe par position, et non une seule à leur centre.
+LAMPES = {"flammes": lampe_cuite(SOURCES["menora"], hauteur=SOURCES["menora"]["hauteur"]),
+          "arche": lampe_cuite(SOURCES["arche"]),
+          "braises": lampe_cuite(SOURCES["braise"], intensite=SOURCES["braise"]["intensite"] * SOUFFLE_DES_BRAISES),
+          "lueurs": lampe_cuite(LUEURS_DE["lishkat_hagazit"], une_par_point=True)}
 # Les lampes d'une salle, sous le concept dont elles signent la carte : les régler ne recuit que lui et ses voisins.
-LAMPES_DE_SALLE = {"arche_wilson": {"couleur": 0xFFE2B8, "intensite": 24.0, "hauteur": 0.0, "une_par_point": True},
-                   "beit_hamoked": {"couleur": 0xFF9A50, "intensite": 16.0, "hauteur": 0.0, "une_par_point": True}}
+LAMPES_DE_SALLE = {salle: lampe_cuite(LUEURS_DE[salle], une_par_point=True) for salle in ("arche_wilson", "beit_hamoked")}
 # Albédo de la visite rapporté à celui de Cycles, mesuré en rendant les deux depuis la même caméra ; les autres matières sont à 3 % près.
 ALBEDO_VISITE = {"Marbre_Herode": (1.12, 1.07, 1.07), "Sol": (1.11, 1.10, 1.09)}
 ECHANTILLONS_REBONDS = 1024
@@ -132,13 +141,13 @@ def radiance_du_ciel(directions):
     dessus = bas + (haut - bas) * np.clip(hauteur, 0.0, 1.0) ** 0.55
     dessous = bas + (sol - bas) * np.minimum(-hauteur * CIEL["horizon"], 1.0)
     vers_soleil = np.maximum(directions @ np.array(SOLEIL), 0.0)[:, None]
-    halo = np.array([1.0, 0.84, 0.58]) * (0.10 * vers_soleil ** 4 + 0.45 * vers_soleil ** 160)
+    halo = np.array(HALO_DU_SOLEIL) * (0.10 * vers_soleil ** 4 + 0.45 * vers_soleil ** 160)
     radiance = np.where(hauteur > 0.0, dessus, dessous) + halo
     gris = (radiance @ [0.2126, 0.7152, 0.0722])[:, None]
     return gris + (radiance - gris) * SATURATION_CIEL
 
 
-def poser_ciel(scene, largeur=1024):
+def poser_ciel(scene, largeur=1024, polarite=0):
     """Le ciel en image équirectangulaire, ramené à DIFFUS."""
     hauteur = largeur // 2
     azimut = (0.5 - (np.arange(largeur) + 0.5) / largeur) * 2 * np.pi
@@ -149,6 +158,12 @@ def poser_ciel(scene, largeur=1024):
     angle_solide = (np.cos(el).ravel() * (2 * np.pi / largeur) * (np.pi / hauteur))[:, None]
     au_sol = (radiance * np.maximum(directions[:, 2:3], 0.0) * angle_solide).sum(axis=0) @ [0.2126, 0.7152, 0.0722]
     force = DIFFUS * SOLEIL_FORCE * SOLEIL.z / au_sol
+    if polarite:
+        # Les trois canaux portent chacun un axe de la visite. La différence
+        # des deux ciels donne ∫ L(ω) ω cos θ dω, occultations comprises.
+        luma = radiance @ [0.2126, 0.7152, 0.0722]
+        axes = directions[:, [0, 2, 1]] * [1, 1, -1]
+        radiance = luma[:, None] * (1 + polarite * axes) * 0.5
 
     image = bpy.data.images.new("Ciel", largeur, hauteur, float_buffer=True, is_data=True)
     image.pixels.foreach_set(np.concatenate([radiance, np.ones((len(radiance), 1))], axis=1).astype(np.float32).ravel())
@@ -267,10 +282,129 @@ def cuire_occlusion_de(obj, taille, portee):
     return pixels
 
 
+def ciels_opposes(scene):
+    naturel = scene.world
+    ciels = []
+    for sens in (1, -1):
+        poser_ciel(scene, polarite=sens)
+        ciels.append(scene.world)
+    scene.world = naturel
+    return ciels
+
+
+def direction_du_ciel(obj, taille, ciels):
+    """Les lampes restent éteintes après cuire_lumiere_de. Même dépliage que la lumière."""
+    scene = bpy.context.scene
+    naturel, prises = scene.world, scene.cycles.samples
+    image = bpy.data.images.new("Direction", taille, taille, float_buffer=True, is_data=True)
+    try:
+        scene.cycles.samples = PRISES_DIRECTION
+        scene.world = ciels[0]
+        positif = cuire(obj, image, type="DIFFUSE", pass_filter={"DIRECT"})[..., :3]
+        scene.world = ciels[1]
+        negatif = cuire(obj, image, type="DIFFUSE", pass_filter={"DIRECT"})[..., :3]
+        # Le diffus de Cycles est divisé par π. Sur un plan dégagé sous
+        # un ciel uniforme, la moyenne de cos θ vaut 2/3.
+        return (positif - negatif) * (1.5 * math.pi / (DIFFUS * SOLEIL_FORCE * SOLEIL.z))
+    finally:
+        scene.world, scene.cycles.samples = naturel, prises
+        bpy.data.images.remove(image)
+
+
+@contextlib.contextmanager
+def ponderer_le_premier_rebond(sens):
+    """Au premier impact seulement, pondérer le flux par (1 ± ω) / 2.
+
+    Incoming pointe vers la surface à éclairer : le retour vient du sens opposé.
+    Conserver la matière initiale à tous les impacts suivants et hors de la passe.
+    """
+    retraits = []
+    try:
+        for mat in bpy.data.materials:
+            arbre = mat.node_tree
+            if arbre is None:
+                continue
+            for bsdf in [n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED"]:
+                retraits.append(ponderer_albedo(arbre, bsdf.inputs["Base Color"], sens))
+        yield
+    finally:
+        for retirer in reversed(retraits):
+            retirer()
+
+
+def ponderer_albedo(arbre, entree, sens):
+    origine = entree.links[0].from_socket if entree.links else None
+    chemin, test, geo, axe, poids, produit = noeuds = [
+        arbre.nodes.new("ShaderNode" + type_noeud) for type_noeud in
+        ("LightPath", "Math", "NewGeometry", "VectorMath", "VectorMath", "MixRGB")]
+    test.operation = "COMPARE"
+    arbre.links.new(chemin.outputs["Ray Depth"], test.inputs[0])
+    test.inputs[1].default_value = 1
+    test.inputs[2].default_value = 0.1
+    axe.operation = "SCALE"
+    arbre.links.new(geo.outputs["Incoming"], axe.inputs[0])
+    axe.inputs["Scale"].default_value = -0.5 * sens
+    poids.operation = "ADD"
+    arbre.links.new(axe.outputs[0], poids.inputs[0])
+    poids.inputs[1].default_value = (0.5, 0.5, 0.5)
+    produit.blend_type = "MULTIPLY"
+    arbre.links.new(test.outputs[0], produit.inputs[0])
+    if origine is None:
+        produit.inputs[1].default_value = entree.default_value
+    else:
+        arbre.links.new(origine, produit.inputs[1])
+    arbre.links.new(poids.outputs[0], produit.inputs[2])
+    arbre.links.new(produit.outputs[0], entree)
+
+    def retirer():
+        for noeud in noeuds:
+            arbre.nodes.remove(noeud)
+        if origine is not None:
+            arbre.links.new(origine, entree)
+
+    return retirer
+
+
+def retour_directionnel(obj, image, sources):
+    """Moment indirect par canal, ramené à la luminance pour éviter une direction teintée."""
+    cycles = bpy.context.scene.cycles
+    prises = cycles.samples
+    try:
+        cycles.samples = PRISES_RETOUR
+        for source in sources:
+            source.hide_render = False
+        with ponderer_le_premier_rebond(1):
+            plus = cuire(obj, image, type="DIFFUSE", pass_filter={"INDIRECT"})[..., :3]
+        with ponderer_le_premier_rebond(-1):
+            moins = cuire(obj, image, type="DIFFUSE", pass_filter={"INDIRECT"})[..., :3]
+        energie = plus + moins
+        luma = energie @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        moment = (plus - moins) * luma[..., None] / np.maximum(energie, 1e-4)
+        return moment[..., [0, 2, 1]] * np.array([1, 1, -1], dtype=np.float32) * (
+            1.5 * math.pi / (DIFFUS * SOLEIL_FORCE * SOLEIL.z))
+    finally:
+        cycles.samples = prises
+        for source in sources:
+            source.hide_render = True
+
+
+def ecrire_direction(direction, chemin, brut):
+    # Même réduction 2×2 que l'irradiance, zéro codé à mi-échelle. Préserver
+    # les trois composantes : la sous-sélection de chroma mélange les îles UV.
+    h, l = direction.shape[:2]
+    moyenne = direction.reshape(h // 2, 2, l // 2, 2, 3).mean(axis=(1, 3))
+    pixels = np.ones((*moyenne.shape[:2], 4), dtype=np.float32)
+    pixels[..., :3] = np.round(np.clip(moyenne, -1, 1) * 63 + 64) / 128
+    png = brut / f"{chemin.stem}.png"
+    ecrire_png(pixels, png)
+    subprocess.run(["cwebp", "-quiet", "-noalpha", "-lossless", str(png), "-o", str(chemin)], check=True)
+
+
 # La passe Diffuse sans couleur rend E/π, et la lightMap de three attend l'irradiance E.
-def cuire_lumiere_de(obj, taille, sources, seuil):
+def cuire_lumiere_de(obj, taille, eclairage):
     """Le ciel qui arrive sans rebond, et tout ce qui rebondit, sources comprises ; leur lumière directe reste à la visite."""
     scene = bpy.context.scene
+    sources, seuil, ciels = eclairage
     seuil_scene = scene.cycles.adaptive_threshold
     scene.cycles.samples = ECHANTILLONS_REBONDS
     scene.cycles.adaptive_threshold = seuil
@@ -285,8 +419,12 @@ def cuire_lumiere_de(obj, taille, sources, seuil):
     scene.cycles.adaptive_threshold = seuil_scene
     ciel = cuire(obj, image, type="DIFFUSE", pass_filter={"DIRECT"})[..., :3]
     normales = cuire(obj, image, type="NORMAL", normal_space="OBJECT")[..., :3] * 2.0 - 1.0
+    direction = None
+    if ciels:
+        direction = direction_du_ciel(obj, taille, ciels) + retour_directionnel(obj, image, sources)
+        direction /= np.maximum(np.linalg.norm(direction, axis=-1, keepdims=True), 1.0)
     bpy.data.images.remove(image)
-    return debruiter(math.pi * (rebonds + ciel), normales)
+    return debruiter(math.pi * (rebonds + ciel), normales), direction
 
 
 # Dans une salle qui ne voit le jour que par sa porte, le bruit de Cycles reste dans la carte et l'interpolation l'étale en nuages sur la pierre.
@@ -370,6 +508,8 @@ def reglages_de_la_lumiere(lampes):
 
 def reglages_du_concept(ident, reglages, lampes):
     """Les réglages de toutes les cartes, et ce que le concept a en propre : le changer ne recuit que lui."""
+    if ident in CIEL_ORIENTE:
+        reglages += f" ciel_oriente={PRISES_DIRECTION} retour_oriente={PRISES_RETOUR}"
     if ident in SEUIL_DE:
         reglages += f" seuil={SEUIL_DE[ident]}"
     if ident in LAMPES_DE_SALLE:
@@ -395,6 +535,7 @@ def cuire_occlusion(choisis, chantier, eclaires=frozenset(), lampes=None, gardee
     sortie_lumiere.mkdir(parents=True, exist_ok=True)
     preparer_cycles()
     sources = eclairer(bpy.context.scene, lampes or {}) if eclaires else []
+    ciels = ciels_opposes(bpy.context.scene) if CIEL_ORIENTE.intersection(eclaires) else []
     debut = time.time()
     with tempfile.TemporaryDirectory() as brut:
         for ident, obj, taille in choisis:
@@ -402,9 +543,16 @@ def cuire_occlusion(choisis, chantier, eclaires=frozenset(), lampes=None, gardee
             depart = time.time()
             if ident in eclaires:
                 chemin = sortie_lumiere / f"{ident}.webp"
-                echelle = ecrire_lumiere(cuire_lumiere_de(obj, 2 * taille, sources, SEUIL_DE.get(ident, SEUIL_REBONDS)), chemin, pathlib.Path(brut))
+                eclairage = sources, SEUIL_DE.get(ident, SEUIL_REBONDS), ciels if ident in CIEL_ORIENTE else ()
+                energie, moment = cuire_lumiere_de(obj, 2 * taille, eclairage)
+                echelle = ecrire_lumiere(energie, chemin, pathlib.Path(brut))
+                if moment is not None:
+                    direction = sortie_lumiere / f"{ident}_direction.webp"
+                    ecrire_direction(moment, direction, pathlib.Path(brut))
                 lumieres[ident] = {"carte": f"lumiere/{ident}.webp", "canal": canal, "echelle": echelle,
                                    "secondes": round(time.time() - depart)}
+                if ident in CIEL_ORIENTE:
+                    lumieres[ident]["direction"] = f"lumiere/{direction.name}"
                 print(f"  lumière   {ident:26s} {taille:5d} px  ×{echelle:.2f}  {chemin.stat().st_size / 1e3:5.0f} ko  {time.time() - depart:4.0f} s", flush=True)
             elif ident not in occlusions and ident not in lumieres:
                 portee = PORTEE_SOUS_SONDE if ident in SOUS_SONDE else PORTEE

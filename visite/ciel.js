@@ -20,10 +20,11 @@
  */
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { CIEL, HALO_DU_SOLEIL, SOLEIL as ASTRE_DU_JOUR } from "./partage.js";
 import { PROFIL } from "./qualite.js";
 
 // Quarante-cinq degrés, à l'est : plus bas, les murs de l'Azara mettaient la cour à l'ombre ; plus haut, le reflet du soleil sortait du dallage vu.
-export const SOLEIL = new THREE.Vector3(150, 160, 55).normalize();
+export const SOLEIL = new THREE.Vector3(...ASTRE_DU_JOUR.direction).normalize();
 
 // L'AIR, et pas un brouillard. Un brouillard linéaire pose la même teinte à la même
 // distance dans toutes les directions : un calque gris sur l'image. L'air est plus dense
@@ -50,11 +51,10 @@ export const SOLEIL = new THREE.Vector3(150, 160, 55).normalize();
 const AIR = { densite: 8e-4, epaisseur: 110, effacement: [3800, 5600], pres: 150, lointain: 0.25,
               froid: [0.90, 0.94, 1.06], chaud: [1.20, 1.08, 0.92] };
 
-const HALO_DU_SOLEIL = [1.00, 0.84, 0.58];
 // Les nuages n'existent que sur le dôme VU : `couverture` 0..1, `lumiere` la face tournée vers l'astre, `ombre` l'autre, `argent` le liseré.
 const SANS_NUAGE = { couverture: 0, lumiere: 0x000000, ombre: 0x000000, argent: 0x000000 };
-const VU = { haut: 0x2f5fa6, bas: 0xa8c6e6, sol: 0xa89c86, ambiance: 1.0,
-             soleil: 2.2, etendue: 7e-5, horizon: 6.0, halo: HALO_DU_SOLEIL, etoiles: 0, rayons: 1,
+const VU = { haut: CIEL.haut, bas: CIEL.bas, sol: CIEL.sol, ambiance: 1.0,
+             soleil: 2.2, etendue: 7e-5, horizon: CIEL.horizon, halo: HALO_DU_SOLEIL, etoiles: 0, rayons: 1,
              nuages: { couverture: 0.62, lumiere: 0xfff3e2, ombre: 0x8aa2c4, argent: 0xffe2b0 } };
 // Le dôme ÉCLAIRANT tient trois réglages que la scène ne sait pas calculer seule.
 //
@@ -106,12 +106,11 @@ const LUNE_COUCHANTE = new THREE.Vector3(-150, 35, -20).normalize();
 // `feu` : le feu de l'autel, qui brûle toute la nuit (Vayikra 6:2) et que le jour noie.
 // `projecteurs` : ceux de la place du Kotel d'aujourd'hui, allumés tant que le soleil n'est pas levé.
 const LUMIERES_DE_NUIT = { astre: { couleur: 0xa9bde0, intensite: 0.35 }, appoint: 0, ciel: 0.008, cuite: 0.05, shoeva: true, feu: true, projecteurs: true };
-// `chaleurCuite` : sous l'étalonnage d'un profil, ce que la lumière cuite du jour reprend en clarté, à peine en chaleur : à (1,36 1,27 1,11), l'ombre des cours virait à l'ocre.
-// L'astre est le soleil de la cuisson, SOLEIL_COULEUR de modele/beit_hamikdash_occlusion.py.
+// `chaleurCuite` : sous l'étalonnage d'un profil, ce que la lumière cuite du jour reprend en clarté, à peine en chaleur. Sous le soleil du matin, à (1,29 1,28 1,24), l'ombre portée se remplissait jusqu'au gris : un quart du surplus reste.
 const CIELS = {
   jour: { vu: VU, eclairant: ECLAIRANT,
-          lumieres: { astre: { couleur: 0xffead6, intensite: 4.9 }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: false, projecteurs: false,
-                      chaleurCuite: [1.29, 1.28, 1.24] } },
+          lumieres: { astre: { couleur: ASTRE_DU_JOUR.couleur, intensite: ASTRE_DU_JOUR.intensite }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: false, projecteurs: false,
+                      chaleurCuite: [1.07, 1.07, 1.06] } },
   nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, lumieres: LUMIERES_DE_NUIT },
   fin_de_nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, astre: LUNE_COUCHANTE, lumieres: LUMIERES_DE_NUIT },
   avant_l_aube: { vu: VU_AVANT_L_AUBE, eclairant: ECLAIRANT_AVANT_L_AUBE,

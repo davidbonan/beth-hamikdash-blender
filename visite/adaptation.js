@@ -61,10 +61,11 @@ export function adaptation(obstacles) {
       fermeture = 1 - THREE.MathUtils.smoothstep(ouvertureEn(oeil), OUVERTURE_FERMEE, OUVERTURE_DEHORS);
       return fermeture;
     },
-    accorder(dt, luminance) {
+    // `retenue` 0 à 1 : la part de l'adaptation que l'œil garde pour un lieu réglé sans elle, dont il approche.
+    accorder(dt, luminance, retenue = 0) {
       if (luminance === null) return facteur;
       const voulu = THREE.MathUtils.clamp(CLE / luminance, 1, ADAPTATION_MAX);
-      return tendreVers(voulu ** fermeture, dt);
+      return tendreVers(voulu ** (fermeture * (1 - retenue)), dt);
     },
     relacher: (dt) => tendreVers(1, dt),
   };

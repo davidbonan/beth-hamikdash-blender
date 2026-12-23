@@ -95,6 +95,7 @@ async function niveauxPrecalcules() {
 
 export function niveauxDeDetail(scene, camera) {
   const groupe = new THREE.Group();
+  groupe.name = "niveaux_de_detail";
   // Les tuiles ne bougent pas : leur matrice est posée une fois, et three ne la recalcule plus à chaque image.
   groupe.updateMatrixWorld = () => {};
   scene.add(groupe);

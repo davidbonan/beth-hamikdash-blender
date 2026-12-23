@@ -30,6 +30,7 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_export.py` | images clés couleur + profondeur, ou planche de contrôle | `render/blockout/` ou `render/planche/`, **et le .blend** |
 | `modele/beit_hamikdash_analyse_plans.py` | recouvrement début/fin de chaque plan, glisse de l'image | rien |
 | `modele/beit_hamikdash_inspect.py` | **lit** la scène sauvegardée et répond | rien |
+| `modele/beit_hamikdash_intersections.py` | **lit** la scène : pénétrations entre pièces et dans une pièce (Parokhot, poulie du Kiyor ; `levi` seulement sur le blend de `beit_hamikdash_levi.py -- --enregistrer` ; groupes et tolérance en tête du script), maillages finaux dans le repère du monde | rien ; `--json` |
 | `modele/beit_hamikdash_marche.py` | **lit** la scène et rejoue la règle de marche de la visite : où l'on passe à pied, où l'on bute et pourquoi | `render/marche/marche.png` |
 | `modele/beit_hamikdash_visite.py` | exporte la visite 3D du navigateur | `visite/temple.glb`, `visite/reperes.json`, `visite/occlusion/` |
 | `modele/beit_hamikdash_occlusion.py` | cuit l'occlusion du ciel ou la lumière dans Cycles, appelé par le précédent | `visite/occlusion/*.webp`, `visite/lumiere/*.webp` |

@@ -80,6 +80,8 @@ export async function nappes() {
   // (matieres.js) : changer l'une sans l'autre aplatit ou exagère tout le modelé.
   const gravures = regler(await chargeur.loadAsync("matieres/gravures_3072.webp"), THREE.NoColorSpace);
   gravures.wrapS = gravures.wrapT = THREE.ClampToEdgeWrapping;
+  // Le nuanceur ne lit que la hauteur : un canal au lieu de quatre, 36 Mo de moins en haute.
+  gravures.format = THREE.RedFormat;
   await plafonner(gravures, PROFIL.textures.decor);
   jeux.set("gravures", { motif: gravures });
   return jeux;

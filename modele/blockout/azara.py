@@ -1,6 +1,7 @@
 import math
 
 from .primitives.parametres import Z_AZ, Z_EZI, Z_EZN
+from .primitives.taille_des_cours import parement
 from .primitives.matieres import (MAT_ARGENT, MAT_BRONZE, MAT_CEDRE, MAT_CHENE, MAT_MEHITZA, MAT_NEHOSHET,
                                   MAT_NEHOSHET_MARTELE, MAT_OR, MAT_PIERRE, MAT_SOL)
 from .primitives.volumes import alea, box, cone, crochet, cyl, mur_perce, revolution, revolution_axe
@@ -419,7 +420,7 @@ for k, x in enumerate((-6.0, -5.0)):
     box(f"Lishkat_Chashaim_coffre_bande_{k}", x - 0.08, x + 0.08, _y - 0.67, _y + 0.67, Z_EZN, Z_EZN + 1.32,
         "10_EzratNashim", MAT_BRONZE())
 # Mur ouest
-box("Azara_mur_ouest", AX0 - T, AX0, AY0 - T, AY1 + T, Z_AZ, Z_AZ + H_MUR, "20_Azara")
+parement("Azara_mur_ouest", ((AX0 - T, AX0, AY0 - T, AY1 + T, Z_AZ, Z_AZ + H_MUR), "E", None), "20_Azara")
 # Murs nord et sud avec trois portes chacun (10 × 20). Positions : CHOIX (Middot 1:4)
 # Les trois portes de chaque mur, nommées. La Mishna les compte « סמוכים למערב »,
 # c'est-à-dire en partant de la plus occidentale (Middot 2:6 = Shekalim 6:3 : « les
@@ -461,8 +462,8 @@ for (y0, y1, nm) in [(AY1, AY1 + T, "nord"), (AY0 - T, AY0, "sud")]:
     for k in range(0, len(bornes) - 1, 2):
         # Au-dessus de l'Ezrat Israël, le mur descend jusqu'au podium : posé à Z_AZ, il laissait un vide dessous.
         pied = Z_EZI - 1 if bornes[k] >= X_DOUKHAN else Z_AZ
-        box(f"Azara_mur_{nm}_{k // 2}", bornes[k], bornes[k + 1], y0, y1,
-            pied, Z_AZ + H_MUR, "20_Azara")
+        pan = (bornes[k], bornes[k + 1], y0, y1, pied, Z_AZ + H_MUR)
+        parement(f"Azara_mur_{nm}_{k // 2}", (pan, "S" if nm == "nord" else "N", None), "20_Azara")
     # Le cadre se pose du côté de la COUR : dehors, ces murs soutiennent dix amot de
     # remblai et leur pied est sur la terrasse du 'Heil — c'est aussi de ce côté-là que
     # le mur porte son socle et son couronnement.

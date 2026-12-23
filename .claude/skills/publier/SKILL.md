@@ -25,6 +25,8 @@ Netlify porte le certificat. `davidbonan.io/visite` redirige en 301 vers ici.
 ```bash
 $BLENDER -b modele/beit_hamikdash.blend -P modele/beit_hamikdash_visite.py -- --recuire   # si le .blend a bougé — skill cuisson
 python3 modele/beit_hamikdash_traductions.py                          # doit répondre « traductions à jour »
+python3 modele/beit_hamikdash_partage.py --verifier                   # doit répondre « partage à jour » ; sinon le lancer sans --verifier
+$BLENDER -b modele/beit_hamikdash.blend -P modele/beit_hamikdash_intersections.py   # si le .blend a bougé — 30 s ; doit finir par « intersections : aucune pénétration »
 node .claude/skills/publier/visibilite.mjs <url de la visite servie depuis l'arbre de travail> --etat   # si temple.glb a bougé — 1 min ; « à recuire » seulement → sans --etat : 30 min, GPU laissé libre, écrit visite/visibilite.json ; --verifier 400 chiffre ce qui est voilé à tort
 node .claude/skills/publier/niveaux.mjs <même url>   # si temple.glb ou un pays*.glb a bougé — 1 min, écrit visite/niveaux.bin ; sans lui, l'iPhone recalcule les niveaux à l'ouverture (minutes)
 ./construire_site.sh && (cd dist && python3 -m http.server 8790)   # relecture locale, facultative

@@ -1,6 +1,8 @@
-import { readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { trouverChrome } from './chromium.mjs'
+import { AMA } from '../../../visite/partage.js'
 
 const options = process.argv.slice(2)
 const drapeau = (nom) => {
@@ -20,23 +22,6 @@ if (!url) {
 // playwright-core s'installe dans un dossier jetable : le résoudre depuis là, pas depuis le skill.
 const requis = createRequire(`${process.cwd()}/`)
 const { chromium } = requis('playwright-core')
-
-function trouverChrome() {
-  if (process.env.CHROME) return process.env.CHROME
-  const cache = `${process.env.HOME}/Library/Caches/ms-playwright`
-  const versions = existsSync(cache)
-    ? readdirSync(cache).filter((d) => d.startsWith('chromium-')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-    : []
-  for (const version of versions.reverse()) {
-    const mac = `${cache}/${version}/chrome-mac-arm64`
-    const app = existsSync(mac) && readdirSync(mac).find((d) => d.endsWith('.app'))
-    if (!app) continue
-    const macos = `${mac}/${app}/Contents/MacOS`
-    const binaire = readdirSync(macos)[0]
-    if (binaire) return `${macos}/${binaire}`
-  }
-  throw new Error(`aucun Chromium sous ${cache} — poser CHROME=<binaire>`)
-}
 
 const navigateur = await chromium.launch({
   executablePath: trouverChrome(),
@@ -143,7 +128,7 @@ async function suivreParcours(dossier) {
       }
       await page.evaluate((i) => window.__parcours.sauter(i), i)
       await page.waitForTimeout(300)
-      const marche = await page.evaluate((DEGAGEMENT) => {
+      const marche = await page.evaluate(([DEGAGEMENT, AMA]) => {
         document.querySelector('#parcours .suivant').click()
         const trajet = window.__parcours.trajet()
         const autour = []
@@ -157,18 +142,18 @@ async function suivreParcours(dossier) {
             const segment = [x - dernier.x, y - dernier.y, z - dernier.z]
             const longueur = Math.hypot(...segment)
             const mur = longueur > 1e-4 && window.__mur([dernier.x, dernier.y, dernier.z], segment, longueur)
-            if (mur && !traverse) traverse = { concept: mur.concept, amot: [+(x / 0.48).toFixed(1), +(z / 0.48).toFixed(1)] }
+            if (mur && !traverse) traverse = { concept: mur.concept, amot: [+(x / AMA).toFixed(1), +(z / AMA).toFixed(1)] }
           }
           for (const direction of autour) {
             const mur = window.__mur([x, y, z], direction, DEGAGEMENT)
             if (mur && (!serre || mur.distance < serre.distance)) {
-              serre = { distance: +mur.distance.toFixed(2), concept: mur.concept, amot: [+(x / 0.48).toFixed(1), +(z / 0.48).toFixed(1)] }
+              serre = { distance: +mur.distance.toFixed(2), concept: mur.concept, amot: [+(x / AMA).toFixed(1), +(z / AMA).toFixed(1)] }
             }
           }
           dernier = { x, y, z }
         }
         return { pas, sauts, ecart: +window.__parcours.ecartSol().toFixed(2), traverse, serre }
-      }, DEGAGEMENT)
+      }, [DEGAGEMENT, AMA])
       // La même marche à grands pas — une image de 0,1 s à l'allure ×4 — : l'escalier doit se gravir quand même.
       // Le retour à la station passe par le fondu : on lui laisse le temps de poser la caméra.
       await page.evaluate((i) => window.__parcours.sauter(i), i)

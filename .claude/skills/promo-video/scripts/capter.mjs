@@ -7,8 +7,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { AMA } from "../../../../visite/partage.js";
 
-const AMA = 0.48;
 const OPTIONS = { "--taille": "1920x1080", "--fps": "30", "--halte": "3", "--moment": null, "--echelle": "1" };
 const MARCHE_MAX_S = 180;
 

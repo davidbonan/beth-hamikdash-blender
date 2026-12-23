@@ -29,9 +29,18 @@ function tuilesCuites({ tuiles, mobilier = [] }, fixes) {
   return meubles.every(Boolean) ? [...architecture, ...meubles] : architecture;
 }
 
-function cacheesDe(bits, tuiles) {
-  const octets = atob(bits);
-  return tuiles.filter((_, rang) => octets.charCodeAt(rang >> 3) & (1 << (rang & 7)));
+// Entre deux sondes, une ouverture peut découvrir un toit ou une arête.
+// Au changement de cellule, conserver aussi ce que voient ses voisines.
+export function masquePrudent(cellules, cle) {
+  const [x, y, z] = cle.split(",").map(Number);
+  const masque = Uint8Array.from(atob(cellules[cle][2]), (c) => c.charCodeAt(0));
+  for (const voisin of [[x - 1, y, z], [x + 1, y, z], [x, y, z - 1], [x, y, z + 1], [x, y - 1, z], [x, y + 1, z]]) {
+    const cellule = cellules[voisin.join(",")];
+    if (!cellule) continue;
+    const octets = atob(cellule[2]);
+    for (let i = 0; i < masque.length; i++) masque[i] &= octets.charCodeAt(i);
+  }
+  return masque;
 }
 
 export async function voilerLInvisible({ renderer, scene, camera, marche, detail, temple }) {
@@ -45,7 +54,11 @@ export async function voilerLInvisible({ renderer, scene, camera, marche, detail
     if (cle === occupee) return cellule;
     occupee = cle;
     const [bas, haut, bits] = cuite.cellules[cle] ?? [];
-    cellule = bits ? { bas: bas - ECART_DE_L_OEIL, haut: haut + ECART_DE_L_OEIL, cachees: cacheesDe(bits, tuiles) } : null;
+    cellule = null;
+    if (!bits) return null;
+    const masque = masquePrudent(cuite.cellules, cle);
+    const cachees = tuiles.filter((_, rang) => masque[rang >> 3] & (1 << (rang & 7)));
+    cellule = { bas: bas - ECART_DE_L_OEIL, haut: haut + ECART_DE_L_OEIL, cachees };
     return cellule;
   }
 

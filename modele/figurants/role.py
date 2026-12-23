@@ -48,10 +48,14 @@ def _levi(k, genre):
     return _musicien(nom, "leviim", genre, (-13.15, LEVIIM_Y[k], Z_AZ), cap, famille="leviim")
 
 
-def _musicien(nom, concept, genre, ou, cap, famille=None):
+def gabarit_de_musicien(nom):
     age = 0.42 + 0.45 * _alea(nom, 0)
-    gabarit = Gabarit(1.66 + 0.14 * _alea(nom, 1), age=age, peau="old_caucasian_male" if age > 0.78 else
-                      "middleage_caucasian_male")
+    return Gabarit(1.66 + 0.14 * _alea(nom, 1), age=age, peau="old_caucasian_male" if age > 0.78 else "middleage_caucasian_male")
+
+
+def _musicien(nom, concept, genre, ou, cap, famille=None):
+    gabarit = gabarit_de_musicien(nom)
+    age = gabarit.age
     retard = 0.06 * (_alea(nom, 2) - 0.5)
 
     echelle = 1.35 if genre == "nevel" else 1.0

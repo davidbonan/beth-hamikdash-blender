@@ -3,6 +3,7 @@ from .noeuds import (_MATIERES_CABLEES, _bsdf, _calc, _creuser, _grain, _neuf, _
                      vitre)
 from .pierre import (COULURE_EXPOSEE, CREUX_DALLE, DEBORD_ASSISE, JOINT, JOINT_DALLE, LISERE, OMBRE_JOINT,
                      PIERRE_LONG, ROVAD_DALLE, Appareil, _module, marbre_herode, pierre)
+from .facture_des_metaux import MARTELAGE
 from .tissage import parokhet
 
 
@@ -120,19 +121,22 @@ def dallage(name, rgb, rovad=ROVAD_DALLE, longueurs=PIERRE_LONG):
 
 def metal(name, rgb, rugosite):
     """Or et bronze : un diffus jaune ne renvoie pas la façade ni la flamme de la
-    Menora. La rugosité est brouillée au bruit — l'or du Temple est martelé, pas poli
-    au miroir, et un métal parfaitement lisse ne rend qu'un point spéculaire."""
+    Menora. La rugosité est brouillée au bruit, et creusée au marteau selon `MARTELAGE` :
+    un métal parfaitement lisse ne rend qu'un point spéculaire."""
     mat, neuf = _neuf(name, rgb)
     if not neuf:
         return mat
     liens = mat.node_tree.links
+    martelage = MARTELAGE.get(name, 1.0)
     _bsdf(mat).inputs["Metallic"].default_value = 1.0
+    # La trame recouvre l'entrée ; sa valeur par défaut est ce que l'export aplati garde (beit_hamikdash_visite.aplatir) — à 0,5, tous les métaux.
+    _bsdf(mat).inputs["Roughness"].default_value = rugosite
     trame = _noeud(mat, "ShaderNodeMapRange", -900, 260)
-    trame.inputs["To Min"].default_value = max(0.05, rugosite - 0.08)
-    trame.inputs["To Max"].default_value = min(1.0, rugosite + 0.08)
+    trame.inputs["To Min"].default_value = max(0.05, rugosite - 0.08 * martelage)
+    trame.inputs["To Max"].default_value = min(1.0, rugosite + 0.08 * martelage)
     liens.new(_grain(mat, 0.12), trame.inputs["Value"])
     liens.new(trame.outputs["Result"], _bsdf(mat).inputs["Roughness"])
-    _creuser(mat, _grain(mat, 0.09), 0.5, 0.01)
+    _creuser(mat, _grain(mat, 0.09), 0.5 * martelage, 0.01)
     return mat
 
 def marbre(name, rgb):
@@ -374,7 +378,8 @@ MAT_PIERRE = lambda: pierre("Pierre_claire", CALCAIRE)
 # personne ne la lave — elle garde la coulure entière.
 MAT_MURAILLE = lambda: _exposer(pierre("Pierre_muraille", CALCAIRE))
 MAT_OR = lambda: metal("Or", (1.0, 0.76, 0.33), 0.3)
-MAT_BRONZE = lambda: metal("Bronze", (0.66, 0.44, 0.22), 0.45)
+# Poli comme un bol de bronze battu puis tourné : à 0,45 la cuve du Kiyor se lisait satinée.
+MAT_BRONZE = lambda: metal("Bronze", (0.66, 0.44, 0.22), 0.35)
 # Le bronze de Nikanor n'est pas celui des ustensiles : tout l'argument de Middot 2:3
 # est qu'on ne l'a PAS dorée — « וְיֵשׁ אוֹמְרִים, מִפְּנֵי שֶׁנְּחֻשְׁתָּן מַצְהִיב », parce que son
 # cuivre tirait déjà sur l'or. Il se tient donc entre le bronze et l'or, et plus poli
@@ -419,7 +424,35 @@ MAT_CHAUX_FEU = lambda: enduit_noirci("Chaux_noircie", (0.95, 0.95, 0.92), (Z_AZ
 # sombre, plus chaud, jamais d'une autre roche. Son rang tient sans qu'on l'éteigne —
 # à plat sous un soleil de 20°, il ne reçoit déjà qu'un tiers de ce que prend le
 # parement, et c'est cette assiette-là qui lui cède la clarté du lin et de la chaux.
-MAT_SOL = lambda: dallage("Sol", (0.64, 0.60, 0.53))
+CALCAIRE_DU_SOL = (0.64, 0.60, 0.53)
+MAT_SOL = lambda: dallage("Sol", CALCAIRE_DU_SOL)
+
+
+def _pierre_posee(nom, couleur, rugosite):
+    """Les joints sont dans le maillage. Seuls le grain et le poli restent à tracer."""
+    mat, neuf = _neuf(nom, couleur)
+    if neuf:
+        _bsdf(mat).inputs["Roughness"].default_value = rugosite
+        _creuser(mat, _grain(mat, 0.10), 0.45, 0.009)
+        coord = _noeud(mat, "ShaderNodeUVMap", -900, 0)
+        coord.uv_map = "UVMap"
+        coupe = _noeud(mat, "ShaderNodeSeparateXYZ", -700, 0)
+        mat.node_tree.links.new(coord.outputs["UV"], coupe.inputs["Vector"])
+        intensite = _calc(mat, "MULTIPLY_ADD", coupe.outputs["Y"], 0.20, 0.90)
+        teinte = _noeud(mat, "ShaderNodeVectorMath", -400, 0)
+        teinte.operation = "SCALE"
+        teinte.inputs[0].default_value = couleur
+        mat.node_tree.links.new(intensite, teinte.inputs["Scale"])
+        mat.node_tree.links.new(teinte.outputs["Vector"], _bsdf(mat).inputs["Base Color"])
+    return mat
+
+
+def dalle_posee():
+    return _pierre_posee("Sol_pose", CALCAIRE_DU_SOL, 0.51)
+
+
+def pierre_posee():
+    return _pierre_posee("Pierre_posee", CALCAIRE, 0.78)
 MAT_LIN = lambda: etoffe("Lin_blanc", (0.88, 0.87, 0.83))     # bigdei lavan des kohanim
 MAT_MARBRE = lambda: marbre("Marbre_blanc", (0.93, 0.92, 0.89))
 MAT_MARBRE_HERODE = lambda: marbre_herode("Marbre_Herode")
@@ -437,6 +470,12 @@ MAT_CEDRE_LAMBRIS = lambda: bois("Cedre_lambris", (0.46, 0.23, 0.13))
 # Le rayon (m) part en extra glTF : la visite en a besoin pour garder la pièce lisible sous le pixel.
 def MAT_ECHELLE(piece, rayon):
     mat = bois(f"Cedre_echelle_{piece}", TEINTE_CEDRE)
+    mat["rayon"] = m(rayon)
+    return mat
+
+# Le maillon d'or porte le rayon (m) de son fil : sous le pixel, la visite le tient à un pixel et en élargit le reflet.
+def MAT_OR_MAILLON(rayon):
+    mat = metal("Or_maillon", (1.0, 0.76, 0.33), 0.3)
     mat["rayon"] = m(rayon)
     return mat
 

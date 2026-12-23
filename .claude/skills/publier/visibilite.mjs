@@ -41,7 +41,7 @@ function trouverChrome() {
 // Dans la page : les yeux d'où regarder, et ce que chacun voit. Rien d'ici n'y est visible, tout y est réimporté.
 async function regarderDepuisLaPage({ verifier, cuite }) {
   const THREE = await import('three')
-  const { CELLULE, celluleDe, empreinte, estMobilier, occulte } = await import('./visibilite.js')
+  const { CELLULE, celluleDe, empreinte, estMobilier, masquePrudent, occulte } = await import('./visibilite.js')
   const { AMA, OEIL, HAUTEUR_LIBRE } = await import('./marche.js')
   const { renderer, scene, detail, temple } = window.__moteur
   const DIVISIONS = 4, PAS = CELLULE.cote / DIVISIONS
@@ -181,10 +181,10 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
           auRasDUnMur++
           continue
         }
-        const octets = atob(bits), vus = pixelsVus(oeil)
+        const octets = masquePrudent(cuite.cellules, celluleDe(oeil)), vus = pixelsVus(oeil)
         yeux++
         tuiles.forEach((tuile, rang) => {
-          if (!(octets.charCodeAt(rang >> 3) & (1 << (rang & 7)))) return
+          if (!(octets[rang >> 3] & (1 << (rang & 7)))) return
           voilees++
           if (vus[rang] > 0) manques.push({ oeil: oeil.toArray().map((c) => +c.toFixed(2)), tuile: tuile.source.userData.concept ?? tuile.source.name, pixels: vus[rang] })
         })

@@ -72,6 +72,19 @@ function grilleSurLesMurs(regard) {
     0, 0, 0, 1);
 }
 
+// La grille de la fenêtre proche, posée par cadrerLesOmbres : calerSurLesTexels la relit.
+let grilleProche = new THREE.Matrix4();
+const HAUT = new THREE.Vector3(0, 1, 0);
+
+// Le centre de la fenêtre ne glisse que d'un nombre entier de texels : la carte refaite garde sa grille sur la pierre, et le bord d'une ombre ne saute plus à chaque recadrage.
+export function calerSurLesTexels(oeil, versLAstre) {
+  const versLaCarte = grilleProche.clone().multiply(new THREE.Matrix4().lookAt(versLAstre, new THREE.Vector3(), HAUT).invert());
+  const texel = 2 * PROFIL.ombres.portee / PROFIL.ombres.taille;
+  const p = oeil.clone().applyMatrix4(versLaCarte);
+  p.set(Math.round(p.x / texel) * texel, Math.round(p.y / texel) * texel, p.z);
+  return p.applyMatrix4(versLaCarte.invert());
+}
+
 const QUART_DE_TOUR = new THREE.Matrix4().set(0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 
 // three refait la projection de l'œil en créant sa carte : la grille s'y repose à chaque fois.
@@ -90,6 +103,7 @@ export function cadrerLesOmbres(versLAstre, enceinte) {
   lointaine.lookAt(lointaine.position.clone().sub(versLAstre));
   lointaine.updateMatrixWorld();
   const grille = grilleSurLesMurs(lointaine.matrixWorldInverse);
+  grilleProche = grille;
   projeterSur(fenetre, grille);
   const vueDe = (g) => enceinte.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(g, lointaine.matrixWorldInverse));
   const taille = vueDe(grille).getSize(new THREE.Vector3());

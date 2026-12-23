@@ -39,8 +39,7 @@ def _objet(name, data, col, mat=None):
 
 def mesh_from_pydata(name, verts, faces, col, mat=None, uv=None):
     """Maillage à partir de sommets en amot et de faces indexées. `uv`, une coordonnée
-    de texture par sommet, n'est porté que par les plaques gravées : tout le reste de la
-    scène se lit en coordonnées de monde, et n'a rien à déplier."""
+    de texture par sommet, sert aux plaques gravées et aux pierres des cours."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(m(c) for c in v) for v in verts], [], faces)
     if uv is not None:
@@ -283,8 +282,8 @@ def piece_tournee(name, x, y, z0, profil, col, mat=None, verts=64):
     o["pli_vif"] = PLI_TOURNE
     return o
 
-def revolution_axe(name, base, axe, profil, col, mat=None, verts=32, depart=None, forme=None):
-    """`revolution` le long d'un axe quelconque partant de `base` (amot), même profil.
+def revolution_axe(name, base, axe, profil, col, mat=None, verts=32, depart=None, forme=None, capots=True):
+    """`revolution` le long d'un axe quelconque partant de `base` (amot), même profil, mêmes `capots`.
 
     `depart` : direction du premier méridien, ramenée perpendiculaire à l'axe.
     `forme(θ, t)` multiplie le rayon — θ compté depuis `depart`, t la hauteur sur le
@@ -308,9 +307,9 @@ def revolution_axe(name, base, axe, profil, col, mat=None, verts=32, depart=None
             sommets.append((centre + (u * math.cos(th) + v * math.sin(th)) * rayon)[:])
     tailles = [verts if r else 1 for r, _ in profil]
     faces = []
-    if tailles[0] > 1:
+    if capots and tailles[0] > 1:
         faces.append(list(range(verts))[::-1])
-    if tailles[-1] > 1:
+    if capots and tailles[-1] > 1:
         faces.append(list(range(debut[-1], debut[-1] + verts)))
     for i in range(len(profil) - 1):
         n0, n1 = tailles[i], tailles[i + 1]
@@ -362,8 +361,11 @@ def colonne_cannelee(name, x, y, z0, z1, r, col, mat=None):
     prism(f"{name}_fut", etoile, z0 + plinthe + base, haut_fut, col, mat)
     revolution(f"{name}_echine", x, y, haut_fut, [(k * r, h * r) for k, h in ECHINE],
                col, mat, verts=24)
-    box(f"{name}_abaque", x - 1.6 * r, x + 1.6 * r, y - 1.6 * r, y + 1.6 * r,
-        z1 - abaque, z1, col, mat)
+    for partie, bas, haut, rayon in (("filet", 0, 0.21, 1.54), ("col", 0.21, 0.48, 1.42),
+                                    ("abaque", 0.48, 1, 1.6)):
+        d = rayon * r
+        box(f"{name}_{partie}", x - d, x + d, y - d, y + d,
+            z1 - abaque + bas * abaque, z1 - abaque + haut * abaque, col, mat)
 
 # Balustre de garde-corps : (rayon, hauteur) en amot, de la plinthe à la main courante.
 BALUSTRE = ((0.14, 0.00), (0.14, 0.12), (0.08, 0.20), (0.08, 0.35), (0.20, 0.70),
@@ -535,6 +537,24 @@ def gzir(cle, p0, p1, rayon, col, mat, fentes=FENTES_GZIR):
     # La moelle court de p0 à p1, en mètres : l'export y oriente les fibres et y centre les cernes.
     o["moelle"] = [m(c) for c in (*p0, *p1)]
     return o
+
+def fil(points, rayon, cotes=3):
+    """Un tube sans fond le long de la polyligne (Vector, amot), ses normales parties de l'axe : la visite les suit pour le tenir à un pixel."""
+    # Chaque anneau garde l'orientation du précédent, tournée du seul virage : refaite à chaque pas
+    # depuis un axe fixe, elle basculait dans les virages et le tube se tordait jusqu'à se traverser.
+    anneaux, u, t_avant = [], None, None
+    for k, p in enumerate(points):
+        t = (points[min(k + 1, len(points) - 1)] - points[max(k - 1, 0)]).normalized()
+        if u is None:
+            u = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))).normalized()
+        else:
+            u = (t_avant.rotation_difference(t) @ u).normalized()
+        t_avant = t
+        v = t.cross(u)
+        anneaux += [tuple(p + rayon * (math.cos(a) * u + math.sin(a) * v)) for a in (2 * math.pi * c / cotes for c in range(cotes))]
+    faces = [[k * cotes + c, k * cotes + (c + 1) % cotes, (k + 1) * cotes + (c + 1) % cotes, (k + 1) * cotes + c]
+             for k in range(len(points) - 1) for c in range(cotes)]
+    return anneaux, faces
 
 def tube_between(name, p0, p1, r, col, mat=None, verts=16):
     """Cylindre sans fonds et lissé entre deux points (amot) : ses normales partent de l'axe."""

@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { astreDu, environnement, rayonsDu, lumieresDu, peindreDome, teinterAir } from "./ciel.js";
 import { TEMPS_FLAMME, flamme } from "./flamme.js";
 import { VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
-import { FINESSE_LOINTAINE, cadrerLesOmbres, tracerOmbreLointaine } from "./ombres.js";
+import { LAMPES, LUEURS_DE, SOUFFLE_DES_BRAISES } from "./partage.js";
+import { FINESSE_LOINTAINE, cadrerLesOmbres, calerSurLesTexels, tracerOmbreLointaine } from "./ombres.js";
 import { PROFIL } from "./qualite.js";
 
 // Le soleil est posé loin devant la caméra, pas à sa hauteur : la fenêtre d'ombre le
@@ -17,22 +18,13 @@ const PAS_OMBRE = PROFIL.ombres.portee / 10;
 // pas et dont la portée meurt avant les murs. Les braises de la ma'hta, elles, vacillent à
 // la mesure d'un bassin de charbons — pas d'une flamme : deux sinus incommensurables et un
 // peu de hasard, jamais une période. Elles ne sont plus que le point chaud de la pièce.
-const ARCHE = { couleur: 0xffeed2, intensite: 9, portee: 6, carte: 512 };
+const ARCHE = { ...LAMPES.arche, portee: 6, carte: 512 };
 // Remonter `intensite` rallume les stries d'auto-ombre sur la calotte des keruvim : les regarder avant de conclure.
-const BRAISE = { couleur: 0xff7a2a, intensite: 6, portee: 8, carte: 512 };
+const BRAISE = { ...LAMPES.braise, portee: 8, carte: 512 };
 // Le feu de l'autel, une lampe au-dessus des ma'arakhot : de nuit, la seule lumière de l'Azara (Tamid 1:4).
 const FEU = { couleur: 0xff8a3a, intensite: 600, portee: 60, carte: 1024, hauteur: 3.0 };
 // L'or est métallique, il ne diffuse rien : à 150 cd l'or poli du mur brûlait autour d'elle, à 600 il brûlait déjà mat.
-const MENORA = { couleur: 0xffe1aa, intensite: 35, portee: 18, carte: 512 };
-// Les lueurs d'une salle, par concept. Les lampes de terre de la Lishkat HaGazit, une par mèche : sans elles,
-// la salle n'avait que sa lumière cuite, qui n'a pas de direction, et la pierre comme les gradins y rendaient à plat.
-// Les suspensions de l'arche de Wilson sont électriques : elles ne vacillent pas. Les deux foyers du Beit HaMoked
-// brûlent jour et nuit, « מדורות דולקים בה תמיד » (Bartenura sur Middot 1:5).
-const LUEURS_DE = {
-  lishkat_hagazit: { couleur: 0xffd8a0, intensite: 4, vacille: true },
-  arche_wilson: { couleur: 0xffe2b8, intensite: 24 },
-  beit_hamoked: { couleur: 0xff9a50, intensite: 16, vacille: true },
-};
+const MENORA = { ...LAMPES.menora, portee: 18, carte: 512 };
 // Les mâts d'or de l'Ezrat Nashim, qui ne brûlent que la nuit de Sim'hat Beit HaSho'éva (Soucca 5:2).
 const SHOEVA = { couleur: 0xffc58a, intensite: 600, portee: 200, carte: 1024 };
 const HAUTEUR_FLAMME_SHOEVA = 1.2;
@@ -127,7 +119,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
       feuDeLAutel.intensity = lumieresDu(moment).feu ? FEU.intensite * (0.9 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 6.1 + 1.3)) : 0;
     }
     if (!braise) return;
-    const souffle = 0.86 + 0.09 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 4.3 + 1.0) + 0.04 * (Math.random() - 0.5);
+    const souffle = SOUFFLE_DES_BRAISES + 0.09 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 4.3 + 1.0) + 0.04 * (Math.random() - 0.5);
     braise.intensity = BRAISE.intensite * souffle;
   }
 
@@ -143,7 +135,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
       centre.add(meche.position);
     });
     // Au-dessus des mèches et non entre elles : à un doigt de la lampe du milieu, son or brûlait.
-    const point = centre.divideScalar(flammes.length).add(new THREE.Vector3(0, 0.35, 0));
+    const point = centre.divideScalar(flammes.length).add(new THREE.Vector3(0, MENORA.hauteur, 0));
     lumiereMenora = poserLampe(MENORA, point, PROFIL.sanctuaire);
   }
 
@@ -317,8 +309,8 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     if (ombresMobilesPres(ANCRE_OMBRE)) soleil.shadow.needsUpdate = true;
     if (oeil.distanceToSquared(ANCRE_OMBRE) < PAS_OMBRE * PAS_OMBRE) return;
     ANCRE_OMBRE.copy(oeil);
-    soleil.target.position.copy(oeil);
-    soleil.position.copy(oeil).addScaledVector(directionDeLAstre, RECUL_SOLEIL);
+    soleil.target.position.copy(calerSurLesTexels(oeil, directionDeLAstre));
+    soleil.position.copy(soleil.target.position).addScaledVector(directionDeLAstre, RECUL_SOLEIL);
     soleil.target.updateMatrixWorld();
     soleil.shadow.needsUpdate = true;
   }

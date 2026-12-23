@@ -44,8 +44,8 @@ from mathutils.bvhtree import BVHTree
 MODELE = Path(bpy.path.abspath("//"))
 sys.path.insert(0, str(MODELE))
 from beit_hamikdash_visite import COLLECTIONS, DOSSIER as VISITE  # noqa: E402
+from unites import AMA  # noqa: E402
 
-AMA = 0.48
 MONTEE = AMA + 0.02
 CHUTE = 0.60
 GARDE = 0.06

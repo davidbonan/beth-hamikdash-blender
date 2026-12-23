@@ -26,6 +26,7 @@ Commandes
 """
 
 import math
+import pathlib
 import re
 import sys
 
@@ -33,9 +34,11 @@ import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from unites import AMA as AMA_DEFAUT  # noqa: E402  (si le .blend est antérieur à la propriété de scène)
+
 GRILLE = (40, 23)     # 920 rayons : la part d'écran est juste à ~1 % près
 PORTEE = 5000.0       # au-delà, c'est le fond de ciel
-AMA_DEFAUT = 0.48     # si le .blend est antérieur à la propriété de scène
 
 
 # --- lecture de la scène ------------------------------------------------------

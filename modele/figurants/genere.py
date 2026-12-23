@@ -61,6 +61,10 @@ def _poser_en_a(h, co):
         os_.rotation_mode = "QUATERNION"
         os_.matrix_basis = base
     bpy.context.view_layer.update()
+    return matrices_de_pose(h)
+
+
+def matrices_de_pose(h):
     return {b.name: np.array(h.rig.pose.bones[b.name].matrix @ b.matrix_local.inverted()) for b in h.rig.data.bones}
 
 
@@ -77,10 +81,14 @@ def _arbre(points, indices):
     return arbre
 
 
+def peau_posee(h, matrices):
+    return np.array([(_melange(matrices, {g: w for g, w in pd.items() if g in matrices}) @ [*c, 1.0])[:3]
+                     for c, pd in zip(h.co, h.poids)])
+
+
 def _poids(h, co, matrices):
     os_deformants = {b.name for b in h.rig.data.bones if b.use_deform}
-    pose = np.array([(_melange(matrices, {g: w for g, w in pd.items() if g in matrices}) @ [*c, 1.0])[:3]
-                     for c, pd in zip(h.co, h.poids)])
+    pose = peau_posee(h, matrices)
     peaux = {"corps": h.visible, "bras": h.visible & (h.bras | h.main), "tronc": h.visible & ~h.bras & ~h.main}
     indices = {nom: np.nonzero(masque)[0] for nom, masque in peaux.items()}
     arbres = {nom: _arbre(pose, i) for nom, i in indices.items()}
@@ -105,6 +113,29 @@ def _poids(h, co, matrices):
         poids.append(_normaliser({g: bras * membre.get(g, 0.0) + (1.0 - bras) * buste.get(g, 0.0)
                                   for g in set(membre) | set(buste)}))
     return poids
+
+
+def ramener_au_repos(h, me, matrices):
+    """Les poids de `me`, modelé sur le corps posé selon `matrices` (repère du squelette), et ses sommets ramenés au repos."""
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    poids = _poids(h, co, matrices)
+    repos = np.array([(np.linalg.inv(_melange(matrices, pd)) @ [*p, 1.0])[:3] for p, pd in zip(co, poids)])
+    me.vertices.foreach_set("co", repos.ravel())
+    me.update()
+    return poids
+
+
+def armer(h, objet, poids):
+    objet.parent = h.rig
+    groupes = {}
+    for i, pd in enumerate(poids):
+        for g, w in pd.items():
+            if g not in groupes:
+                groupes[g] = objet.vertex_groups.new(name=g)
+            groupes[g].add([i], w, "REPLACE")
+    objet.modifiers.new("Armature", "ARMATURE").object = h.rig
 
 
 def _alleger(me):
@@ -147,11 +178,8 @@ def revetir_du_genere(h, sorte):
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     co = _caler(h, co.reshape(-1, 3))
-    matrices = _poser_en_a(h, co)
-    poids = _poids(h, co, matrices)
-    repos = np.array([(np.linalg.inv(_melange(matrices, pd)) @ [*p, 1.0])[:3] for p, pd in zip(co, poids)])
-    me.vertices.foreach_set("co", repos.ravel())
-    me.update()
+    me.vertices.foreach_set("co", co.ravel())
+    poids = ramener_au_repos(h, me, _poser_en_a(h, co))
     for os_ in h.rig.pose.bones:
         os_.matrix_basis.identity()
     _devetir(h)
@@ -162,12 +190,5 @@ def revetir_du_genere(h, sorte):
     objet = bpy.data.objects.new(me.name, me)
     for collection in h.rig.users_collection:
         collection.objects.link(objet)
-    objet.parent = h.rig
-    groupes = {}
-    for i, pd in enumerate(poids):
-        for g, w in pd.items():
-            if g not in groupes:
-                groupes[g] = objet.vertex_groups.new(name=g)
-            groupes[g].add([i], w, "REPLACE")
-    objet.modifiers.new("Armature", "ARMATURE").object = h.rig
+    armer(h, objet, poids)
     return h

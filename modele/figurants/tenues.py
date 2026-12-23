@@ -1,5 +1,6 @@
 from .matieres import DRAP_NOIR, LIN, feutre, laine, lin, velours
 from .corps import Gabarit, Humain
+from .couture import vetir_de_kutonet
 from .genere import revetir_du_genere
 from .maillage import Maillage
 from .habillage import (COSTUME, KUTONET, ROBE, TALITH_TISSU, Tissu, _poils, appliquer_visibilite, calotte,
@@ -23,6 +24,17 @@ def levi(nom, gabarit=Gabarit(), gris=False, barbe=True):
     lier(h, coiffure, f"{nom}_kippa", lin(), "head")
     appliquer_visibilite(h, h.visible & ~h.efface)
     return revetir_du_genere(h, "levi_enfant" if gabarit.age < ENFANCE else "levi")
+
+
+# Le pilote du photoréalisme (execution_photorealisme.md, chantier 7) : la kutonet taillée, cousue et tombée sur le corps.
+def levi_cousu(nom, gabarit=Gabarit(), gris=False, tenir=None):
+    h = Humain(nom, gabarit, **_poils(nom, gris))
+    h.detendre()
+    coiffure = Maillage()
+    calotte(coiffure, h, LIN, rayon=0.066)
+    lier(h, coiffure, f"{nom}_kippa", lin(), "head")
+    vetir_de_kutonet(h, f"{nom}_kutonet", lin(), LIN, tenus=[tenir(h)] if tenir else [])
+    return h
 
 
 # Pieds nus : « לֹא יִכָּנֵס לְהַר הַבַּיִת בְּמַקְלוֹ וּבְמִנְעָלוֹ » (Berakhot 9:5).

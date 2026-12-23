@@ -1,8 +1,9 @@
 // Le marcheur : ses pieds sur le dallage, ses collisions, son vol libre, et la tête qu'il tourne.
 import * as THREE from "three";
+import { AMA } from "./partage.js";
 import { PAS, SOUS_PAS } from "./trajet.js";
 
-export const AMA = 0.48;
+export { AMA };
 export const OEIL = 1.55;        // yeux d'un homme de l'époque (1,65 m), sous les 1,75 m des silhouettes
 export const HAUTEUR_LIBRE = OEIL + 0.25;   // m : sous moins, la tête touche
 // Les degrés du 'Heil, de Nikanor et de l'Oulam font tous 1/2 ama — 0,24 m de haut

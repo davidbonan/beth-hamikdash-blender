@@ -4,7 +4,7 @@ import bmesh
 from mathutils import Vector
 
 from ..primitives.matieres import MAT_CALCITE, MAT_FIL_D_ARAIGNEE, MAT_ROC_TAILLE
-from ..primitives.volumes import alea, cone, mesh_from_pydata, revolution
+from ..primitives.volumes import alea, cone, fil, mesh_from_pydata, revolution
 from .trace import CHAMBRE, EFFONDREMENT, IMPASSE, X_G2, Y_G1, Y_G3, Z_CHAMBRE, Z_TETE
 
 COL = "10_EzratNashim"
@@ -20,19 +20,6 @@ def maillage(nom, morceaux, mat, lisse=False):
     if lisse:
         o.data.shade_smooth()
     return o
-
-
-def fil(points, rayon, cotes=3):
-    """Un tube sans fond le long de la polyligne, ses normales parties de l'axe : la visite les suit pour le tenir à un pixel."""
-    anneaux = []
-    for k, p in enumerate(points):
-        t = (points[min(k + 1, len(points) - 1)] - points[max(k - 1, 0)]).normalized()
-        u = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))).normalized()
-        v = t.cross(u)
-        anneaux += [tuple(p + rayon * (math.cos(a) * u + math.sin(a) * v)) for a in (2 * math.pi * c / cotes for c in range(cotes))]
-    faces = [[k * cotes + c, k * cotes + (c + 1) % cotes, (k + 1) * cotes + (c + 1) % cotes, (k + 1) * cotes + c]
-             for k in range(len(points) - 1) for c in range(cotes)]
-    return anneaux, faces
 
 
 # Une vieille toile de cave : des fils tendus d'une paroi à l'autre près de l'angle, alourdis de poussière, d'autres qui pendent.

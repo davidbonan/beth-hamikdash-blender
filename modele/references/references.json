@@ -1,0 +1,471 @@
+{
+ "_lisez_moi": "Photographies de référence des matières, et des façades (famille facade : la cible photographique de roadmap_photorealisme.md, avec ce qu'on y lit sous « lecture »), Wikimedia Commons. Les images ne sont pas versionnées : python3 modele/references/telecharger.py les remet dans render/realisme/references/. Respecter la licence et l'auteur de chacune à toute réutilisation. Les ciels HDR (sous « ciels », Poly Haven, CC0) vont dans render/realisme/ciels/.",
+ "decisions": {
+  "meleke": "Gardé. Le parement de la visite se lit comme la pierre sciée moderne (tribunal de Jérusalem), pas comme les blocs patinés du Kotel : c'est un mur entretenu.",
+  "bronze": "Rugosité 0,45 → 0,35 (MAT_BRONZE, matieres.py). Bols battus puis tournés : reflets en bandes nettes ; 0,45 lisait satiné, 0,30 chromé. Essais render/realisme/c7_bronze_*.",
+  "or_martele": "Gardé. Les masques de Mycènes ont les cupules et le lustre doux des parois d'or du Heikhal."
+ },
+ "references": [
+  {
+   "titre": "File:JerusalemStoneJosephSherman (13).JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:JerusalemStoneJosephSherman_(13).JPG",
+   "fichier": "JerusalemStoneJosephSherman_13_JPG.jpg",
+   "famille": "meleke",
+   "auteur": "AdamReinman",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-08-12 15:13:47",
+   "description": "Jerusalem Stone from the home of Jewish Scholar Joseph Sherman in Ma'alot Dafna, Jerusalem",
+   "taille": [
+    4608,
+    3456
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:JerusalemStoneJosephSherman (23).JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:JerusalemStoneJosephSherman_(23).JPG",
+   "fichier": "JerusalemStoneJosephSherman_23_JPG.jpg",
+   "famille": "meleke",
+   "auteur": "AdamReinman",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-08-12 15:16:19",
+   "description": "Jerusalem Stone from the home of Jewish Scholar Joseph Sherman in Ma'alot Dafna, Jerusalem",
+   "taille": [
+    4608,
+    3456
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Jerusalem Limestone (likely derived from the Zihor Formation, Upper Cretaceous; Israel) 1 (14781975826).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem_Limestone_(likely_derived_from_the_Zihor_Formation,_Upper_Cretaceous;_Israel)_1_(14781975826).jpg",
+   "fichier": "Jerusalem_Limestone_likely_derived_from_the_Zihor_.jpg",
+   "famille": "meleke",
+   "auteur": "James St. John",
+   "licence": "CC BY 2.0",
+   "date": "2014-08-01 18:16",
+   "description": "\"Jerusalem Limestone\" from Israel. (field of view ~5.0 cm across) In the commercial decorative stone trade, “marble” is used to refer to a wide variety of relat",
+   "taille": [
+    1400,
+    1211
+   ],
+   "conditions": "échantillon, champ d'environ 5 cm"
+  },
+  {
+   "titre": "File:Jerusalem Western Wall stones.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem_Western_Wall_stones.jpg",
+   "fichier": "Jerusalem_Western_Wall_stones_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "Gilabrand at en.wikipedia",
+   "licence": "CC BY 3.0",
+   "date": "13 May 2008 (original upload date)",
+   "description": "Western Wall (taken from women's section), Jerusalem",
+   "taille": [
+    1657,
+    1343
+   ],
+   "conditions": "pierres hérodiennes patinées, prises de la section des femmes, lumière du jour"
+  },
+  {
+   "titre": "File:Jerusalem stone in the rough.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem_stone_in_the_rough.jpg",
+   "fichier": "Jerusalem_stone_in_the_rough_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "David Shankbone",
+   "licence": "CC BY 3.0",
+   "date": "2009-03-23",
+   "description": "Jerusalem stone in the rough in the old city of Jerusalem.",
+   "taille": [
+    3340,
+    2504
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Limestone block.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Limestone_block.jpg",
+   "fichier": "Limestone_block_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "Davidbena",
+   "licence": "CC BY-SA 4.0",
+   "date": "2021-02-14 13:51:20",
+   "description": "Meleke, thickly-bedded limestone, used in ancient construction",
+   "taille": [
+    3648,
+    2432
+   ],
+   "conditions": "bloc de meleke, banc épais, lumière du jour"
+  },
+  {
+   "titre": "File:Ah Louis Store - Bronze Bell.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Ah_Louis_Store_-_Bronze_Bell.JPG",
+   "fichier": "Ah_Louis_Store_Bronze_Bell_JPG.jpg",
+   "famille": "bronze",
+   "auteur": "Mountmonty",
+   "licence": "CC BY-SA 3.0",
+   "date": "Taken on 28 September 2012, 18:01:44",
+   "description": "This is a photo of a place or building that is listed on the California Historical Landmark listing in the United States. Its reference number is",
+   "taille": [
+    2736,
+    3648
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Bronze mirror (2024-04-02).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bronze_mirror_(2024-04-02).jpg",
+   "fichier": "Bronze_mirror_2024_04_02_jpg.jpg",
+   "famille": "bronze",
+   "auteur": "Vyacheslav Kirillin",
+   "licence": "CC BY-SA 4.0",
+   "date": "2024-04-02 15:36:42",
+   "description": "Зеркало. Городище Культобе, бронза, XIII в. Собрание Государственного историко-культурного заповедника-музея «Азрет-Султан». Выставка «Наследие Ясави и древний ",
+   "taille": [
+    5152,
+    3864
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Funeral mask from Mycenae NAMA 080841.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Funeral_mask_from_Mycenae_NAMA_080841.jpg",
+   "fichier": "Funeral_mask_from_Mycenae_NAMA_080841_jpg.jpg",
+   "famille": "or_martele",
+   "auteur": "Zde",
+   "licence": "CC BY-SA 3.0",
+   "date": "2014-03-23 17:02:11",
+   "description": "Funeral mask from Mycenae, burial circuit B, Gamma shaft graves. Electrum (elektron) sheet, 17 to 16 century BC. National Archaeological Museum of Athens.",
+   "taille": [
+    1874,
+    2203
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Italy Bell with Saint Sebastian.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Italy_Bell_with_Saint_Sebastian.jpg",
+   "fichier": "Italy_Bell_with_Saint_Sebastian_jpg.jpg",
+   "famille": "bronze",
+   "auteur": "Anonymous (Italy)Unknown author",
+   "licence": "CC0",
+   "date": "first half of 17th centurydate QS:P571,+",
+   "description": "",
+   "taille": [
+    900,
+    1908
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Maschera da micene 06.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Maschera_da_micene_06.JPG",
+   "fichier": "Maschera_da_micene_06_JPG.jpg",
+   "famille": "or_martele",
+   "auteur": "sailko",
+   "licence": "CC BY 2.5",
+   "date": "2008-06-10 05:44:10",
+   "description": "Maschera da micene",
+   "taille": [
+    3648,
+    2736
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Mask.Grave.Circle.B.Mycenae.png",
+   "page": "https://commons.wikimedia.org/wiki/File:Mask.Grave.Circle.B.Mycenae.png",
+   "fichier": "Mask_Grave_Circle_B_Mycenae_png.jpg",
+   "famille": "or_martele",
+   "auteur": "Alexikoua",
+   "licence": "CC BY-SA 3.0",
+   "date": "2013-10-05 01:37:06",
+   "description": "Death mask of electrum, Grave Circle B, Mycenae, shaft grave \"Gamma\" (17th-16th century BC), National Archeaological Museum, Athens.",
+   "taille": [
+    541,
+    617
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Frontage of Northwestern wall in Jerusalem.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Frontage_of_Northwestern_wall_in_Jerusalem.jpg",
+   "fichier": "Frontage_of_Northwestern_wall_in_Jerusalem_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "Davidbena",
+   "licence": "CC BY-SA 4.0",
+   "date": "2020-09-13 11:37:49",
+   "description": "Jerusalem's Old City's northeastern wall built by Suleiman the Magnificent, with Arabic inscription",
+   "taille": [
+    3648,
+    2432
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Jerusalem, Small wall 3883.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem,_Small_wall_3883.JPG",
+   "fichier": "Jerusalem_Small_wall_3883_JPG.jpg",
+   "famille": "meleke",
+   "auteur": "Nemo",
+   "licence": "CC BY-SA 3.0",
+   "date": "2011-08-11 09:30:43",
+   "description": "Small wall.",
+   "taille": [
+    2272,
+    1704
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Jerusalem, Small wall 3886.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem,_Small_wall_3886.JPG",
+   "fichier": "Jerusalem_Small_wall_3886_JPG.jpg",
+   "famille": "meleke",
+   "auteur": "Nemo",
+   "licence": "CC BY-SA 3.0",
+   "date": "2011-08-11 09:31:53",
+   "description": "Small wall.",
+   "taille": [
+    2272,
+    1704
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Jerusalem 098 (198733203).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem_098_(198733203).jpg",
+   "fichier": "Jerusalem_098_198733203_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "Pazit Polak from Basel, Switzerland",
+   "licence": "CC BY 2.0",
+   "date": "2006-04-17 09:38",
+   "description": "pesach 2006 098 Jerusalem",
+   "taille": [
+    640,
+    426
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Jerusalem Municipal Court.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalem_Municipal_Court.JPG",
+   "fichier": "Jerusalem_Municipal_Court_JPG.jpg",
+   "famille": "meleke",
+   "auteur": "Yagasi",
+   "licence": "CC0",
+   "date": "2011-04-17",
+   "description": "Jerusalem Municipal Court : Local Matters Law Court, 7 Shivtei Israel Street, Jerusalem.",
+   "taille": [
+    2127,
+    1821
+   ],
+   "conditions": "pierre de Jérusalem sciée moderne, façade au soleil : le plus proche du parement de la visite"
+  },
+  {
+   "titre": "File:Jerusalemite Stone (7175503318).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jerusalemite_Stone_(7175503318).jpg",
+   "fichier": "Jerusalemite_Stone_7175503318_jpg.jpg",
+   "famille": "meleke",
+   "auteur": "zeevveez from Jerusalem, Israel",
+   "licence": "CC BY 2.0",
+   "date": "2012-05-11 04:48",
+   "description": "Jerusalem, Crowne Plaza Hotel, view from Bayit VaGan, 13 Nezer David Street.",
+   "taille": [
+    1600,
+    1202
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Bowl with wooden striker 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bowl_with_wooden_striker_01.jpg",
+   "fichier": "Bowl_with_wooden_striker_01_jpg.jpg",
+   "famille": "bronze",
+   "auteur": "CNEcija12345",
+   "licence": "CC BY-SA 4.0",
+   "date": "2025-03-05",
+   "description": "Standing bell with striker",
+   "taille": [
+    3370,
+    2412
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Himalayanbowls.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Himalayanbowls.jpg",
+   "fichier": "Himalayanbowls_jpg.jpg",
+   "famille": "bronze",
+   "auteur": "No machine-readable author provided. Josephfeinstein assumed (based on copyright claims).",
+   "licence": "CC BY 2.5",
+   "date": "16 May 2006 (according to Exif data)",
+   "description": "Photo courtesy of Himalayan Bowls - http://www.himalayanbowls.com",
+   "taille": [
+    400,
+    300
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Keisu3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Keisu3.jpg",
+   "fichier": "Keisu3_jpg.jpg",
+   "famille": "bronze",
+   "auteur": "Ekadazamukha",
+   "licence": "CC BY-SA 3.0",
+   "date": "2011-06-17",
+   "description": "一乗院の寺宝「磬子」 2008/4",
+   "taille": [
+    337,
+    451
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Rin gong at Kiyomizu-dera, Kyoto.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Rin_gong_at_Kiyomizu-dera,_Kyoto.JPG",
+   "fichier": "Rin_gong_at_Kiyomizu_dera_Kyoto_JPG.jpg",
+   "famille": "bronze",
+   "auteur": "MichaelMaggs",
+   "licence": "CC BY-SA 2.5",
+   "date": "2005-03-22",
+   "description": "Rin gong at Kiyomizu-dera, Kyoto",
+   "taille": [
+    2272,
+    1704
+   ],
+   "conditions": null
+  },
+  {
+   "titre": "File:Temple of Bacchus, Baalbek (بعلبك), Lebanon–Entrance from the east–PHBZ024 2016 3269–Dumbarton Oaks.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATemple_of_Bacchus%2C_Baalbek_%28%D8%A8%D8%B9%D9%84%D8%A8%D9%83%29%2C_Lebanon%E2%80%93Entrance_from_the_east%E2%80%93PHBZ024_2016_3269%E2%80%93Dumbarton_Oaks.jpg",
+   "fichier": "Temple_of_Bacchus_Baalbek_Lebanon_Entrance_from_the_east_PHBZ024_2016_3269_Dumba_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Frank Kidner",
+   "licence": "CC BY-SA 4.0",
+   "date": "1996",
+   "description": "Temple of Bacchus, Baalbek (بعلبك), Lebanon–Entrance from the east–PHBZ024 2016 3269–Dumbarton Oaks.jpg",
+   "taille": [
+    4771,
+    3159
+   ],
+   "conditions": null,
+   "lecture": "Soleil voilé, ciel gris-bleu pâle : contraste global bas, mais chaque marche reste une bande claire (giron) sur une bande sombre (contremarche). Le fond du porche se lit par un seul palier de gris chaud, pas par du noir."
+  },
+  {
+   "titre": "File:The Temple of Bacchus at Baalbek (III) (5491784729).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AThe_Temple_of_Bacchus_at_Baalbek_%28III%29_%285491784729%29.jpg",
+   "fichier": "The_Temple_of_Bacchus_at_Baalbek_III_5491784729_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Erik Hermans, publié par l'Institute for the Study of the Ancient World",
+   "licence": "CC BY 2.0",
+   "date": "2008-07-11 00:00",
+   "description": "AWIB-ISAW: The Temple of Bacchus at Baalbek (III) The stairway leading to the temple of Bacchus at Baalbek. by Erik Hermans (2008) copyright: 2008 Erik Hermans (used with permission) photographed place: Heliopolis (Baalbek) pleiades.stoa.org/places/668231 Published by the Institute for the Study of ",
+   "taille": [
+    2560,
+    1920
+   ],
+   "conditions": null,
+   "lecture": "Escalier en contre-plongée : le rythme giron clair / contremarche sombre donne l'échelle avant tout détail ; les nez de marche usés arrondissent ce rythme sans l'effacer."
+  },
+  {
+   "titre": "File:BaalbekBacchusTempleEntrance.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABaalbekBacchusTempleEntrance.jpg",
+   "fichier": "BaalbekBacchusTempleEntrance_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Heretiq",
+   "licence": "CC BY-SA 2.5",
+   "date": "2005-07-23",
+   "description": "Baalbek, Lebanon - entrance into the Bacchus Temple",
+   "taille": [
+    2048,
+    1536
+   ],
+   "conditions": null,
+   "lecture": "Plein soleil haut. Assises : joints fins sombres et chaque bloc d'une valeur propre (beige, gris, rosé), à quelques niveaux près. Sous l'entablement, une bande d'ombre nette et dense. Le mur du porche, à l'ombre, reste chaud (rebond des marches au soleil), à peu près la moitié de la valeur au soleil. Les personnages, 1,7 m, donnent l'échelle des marches et de la baie."
+  },
+  {
+   "titre": "File:Jerusalem-Ophel-619.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJerusalem-Ophel-619.jpg",
+   "fichier": "Jerusalem_Ophel_619_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Bukvoed",
+   "licence": "CC BY 4.0",
+   "date": "2025-08-10 10:54:29",
+   "description": "Southern wall of the Temple Mount, Jerusalem, Israel.",
+   "taille": [
+    5472,
+    3456
+   ],
+   "conditions": null,
+   "lecture": "Meleke de Jérusalem au soleil haut, ciel blanchi vers l'horizon. Au soleil, la pierre est presque blanche, crème, sans écrêtage : la texture survit. Les assises se lisent par un liseré d'ombre sous chaque rang et par les marges ciselées."
+  },
+  {
+   "titre": "File:Pantheon (Rome) entrance.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APantheon_%28Rome%29_entrance.jpg",
+   "fichier": "Pantheon_Rome_entrance_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Wknight94",
+   "licence": "CC BY-SA 3.0",
+   "date": "2008-04-21",
+   "description": "Entrance to the Pantheon in Rome.",
+   "taille": [
+    2304,
+    3072
+   ],
+   "conditions": null,
+   "lecture": "Porche profond par temps couvert : la lumière décroît de l'entrée vers la porte, le plafond du porche est la zone la plus sombre, le bronze de la porte plus sombre encore, l'intérieur vu par la baie presque noir, avec de rares points vifs. La pierre à l'ombre garde son grain. La foule donne la hauteur de la baie."
+  },
+  {
+   "titre": "File:Pantheon, entrance, 2013-03-07.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APantheon%2C_entrance%2C_2013-03-07.jpg",
+   "fichier": "Pantheon_entrance_2013_03_07_JPG.jpg",
+   "famille": "facade",
+   "auteur": "Szilas",
+   "licence": "CC0",
+   "date": "2013-03-07",
+   "description": "Pantheon, entrancelabel QS:Len,\"Pantheon, entrance\"label QS:Lhu,\"A római Pantheon, bejárat\"",
+   "taille": [
+    2809,
+    4752
+   ],
+   "conditions": null,
+   "lecture": "Même porche par beau temps : le sol du parvis au soleil renvoie une lumière chaude sur le bas des montants ; le haut du porche reste dans un gris froid. La transition cour / porche est une marche de valeur nette, puis un dégradé."
+  }
+ ],
+ "ciels": [
+  {
+   "id": "kloofendal_43d_clear_puresky",
+   "page": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_43d_clear_puresky_4k.hdr",
+   "fichier": "kloofendal_43d_clear_puresky_4k.hdr",
+   "auteur": "Greg Zaal",
+   "licence": "CC0",
+   "date": "2023-05-17",
+   "lieu": "Kloofendal, Gauteng (Highveld, 1 500 m, saison sèche)",
+   "role": "panorama clair, soleil à 43°"
+  },
+  {
+   "id": "kloofendal_28d_misty_puresky",
+   "page": "https://polyhaven.com/a/kloofendal_28d_misty_puresky",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_28d_misty_puresky_4k.hdr",
+   "fichier": "kloofendal_28d_misty_puresky_4k.hdr",
+   "auteur": "Jenelle van Heerden (photographie), Greg Zaal (traitement)",
+   "licence": "CC0",
+   "date": "2023-06-07",
+   "lieu": "Kloofendal, Gauteng",
+   "role": "ciel légèrement voilé, brume du matin, soleil à 28°"
+  },
+  {
+   "id": "syferfontein_18d_clear_puresky",
+   "page": "https://polyhaven.com/a/syferfontein_18d_clear_puresky",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/syferfontein_18d_clear_puresky_4k.hdr",
+   "fichier": "syferfontein_18d_clear_puresky_4k.hdr",
+   "auteur": "Greg Zaal (original), Jarod Guest (ciel)",
+   "licence": "CC0",
+   "date": "2018-07-02",
+   "lieu": "Syferfontein, Gauteng",
+   "role": "matin clair, soleil à 18°"
+  }
+ ]
+}

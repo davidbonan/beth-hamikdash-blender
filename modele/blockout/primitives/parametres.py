@@ -1,10 +1,10 @@
 import pathlib
 
+from unites import AMA  # noqa: F401  (le blockout le reprend d'ici)
 
 # ----------------------------------------------------------------------------
 # PARAMÈTRES
 # ----------------------------------------------------------------------------
-AMA = 0.48            # mètres par ama  (alternatives : 0.525 Ritmeyer, 0.576 Hazon Ish)
 TEFAH = 1 / 6
 FPS = 24
 MENORA_DROITE = True  # CHOIX : True = branches droites en diagonale (Rambam/Rashi), False = courbes

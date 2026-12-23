@@ -5,28 +5,19 @@ from mathutils import Vector, noise
 
 from .primitives import tissage
 from .primitives.parametres import MODELE, TEFAH, Z_AZ, Z_EZN, Z_MAARAKHA, Z_SOVEV, Z_YESSOD, m
+from .cotes_du_mizbeach import (CORPS, GEDOLA, H_TAPUACH, HAUT, MAARAKHOT_DE_GZIRIN, MAQOM_HAMAARAKHA, MX0, MX1, MY0, MY1,  # noqa: F401
+                                R_TAPUACH, RETRAIT_MIZBEACH, TAPUACH, Z_SIKRA)
 from .primitives.matieres import (MAT_ARGENT, MAT_BOIS_CHARBON, MAT_BOIS_MAARAKHA, MAT_BOIS_ROUSSI,
                                   MAT_BRONZE, MAT_CEDRE, MAT_CENDRE, MAT_CHAUX, MAT_CHENE, MAT_CHAUX_FEU, MAT_EAU,
-                                  MAT_FER, MAT_MARBRE, MAT_SEL, MAT_SIKRA, braise, nuee)
-from .primitives.volumes import (_objet, _poser, alea, box, braises, crochet, cyl, cyl_between, gzir, lampe, link_to,
-                                 mesh_from_pydata, revolution, sphere, tore)
+                                  MAT_FER, MAT_MARBRE, MAT_PIERRE, MAT_SEL, MAT_SIKRA, braise, nuee)
+from .primitives.volumes import (PLI_TOURNE, _lisser, _objet, _poser, alea, box, braises, crochet, cyl, cyl_between, fil, gzir,
+                                 lampe, link_to, mesh_from_pydata, revolution, revolution_axe, sphere, tore)
 from .primitives.ouvrages import table_de_service
 
 
 # ----------------------------------------------------------------------------
 # 30 — MIZBEA'H (Middot 3:1) + rampe + Kiyor + Beit HaMitba'haïm
 # ----------------------------------------------------------------------------
-MX0, MX1 = -54, -22          # 32 amot, à 22 amot de l'Oulam
-MY0, MY1 = -25, 7            # CHOIX : centre 9 amot au sud de l'axe, bord nord à 60.5 du mur nord
-                             # (Middot 5:2 ; Rambam Beit HaBe'hira 5:13-15). R. Yehouda (autel centré,
-                             # Zeva'him 58b) non retenu. Voir README « Tranché ».
-# Le yessod ne fait pas le tour : « הַיְסוֹד הָיָה מְהַלֵּךְ עַל פְּנֵי כָל הַצָּפוֹן וְעַל פְּנֵי כָל
-# הַמַּעֲרָב, וְאוֹכֵל בַּדָּרוֹם אַמָּה אַחַת וּבַמִּזְרָח אַמָּה אַחַת » (Middot 3:1 ; fiche §6). Tout le
-# nord et tout l'ouest, une ama à l'angle sud-ouest sur le sud, une ama à l'angle
-# nord-est sur l'est ; le corps descend donc jusqu'au sol sur les faces est et sud.
-# « עָלָה חֲמִשָּׁה טְפָחִים וְכָנַס חֲמִשָּׁה טְפָחִים זֶהוּ יְסוֹד… עָלָה שְׁלֹשִׁים טְפָחִים וְכָנַס חֲמִשָּׁה טְפָחִים זֶהוּ סוֹבֵב » (Rambam Beit HaBe'hira 2:7) :
-# yessod, sovev et keranot se comptent « בְּאַמָּה בַּת חֲמִשָּׁה » (Mena'hot 97b), en hauteur comme en retrait.
-RETRAIT_MIZBEACH = 5 * TEFAH
 # « מֵבִיא אֲבָנִים שְׁלֵמוֹת גְּדוֹלוֹת וּקְטַנּוֹת וּמֵבִיא סִיד וְזֶפֶת וְקוּנְיָא וּמְמַחֶה וְשׁוֹפֵךְ לְתוֹךְ מַלְבֵּן גָּדוֹל כְּמִדָּתוֹ »
 # (Rambam Beit HaBe'hira 2:16) : l'autel est coulé dans un moule à sa mesure — faces planes, arêtes droites,
 # que la chaux repassée deux fois l'an (Middot 3:4) n'a fait qu'adoucir. Rayon de l'arête : CHOIX.
@@ -186,8 +177,6 @@ def ceinture_de_chaux(name, bloc, z0, z1, col, mat, r=ARETE_CHAUX):
     o["sans_biseau"] = True
     return o
 
-CORPS = (MX0 + RETRAIT_MIZBEACH, MX1 - RETRAIT_MIZBEACH, MY0 + RETRAIT_MIZBEACH, MY1 - RETRAIT_MIZBEACH, Z_AZ, Z_SOVEV)
-HAUT = (CORPS[0] + RETRAIT_MIZBEACH, CORPS[1] - RETRAIT_MIZBEACH, CORPS[2] + RETRAIT_MIZBEACH, CORPS[3] - RETRAIT_MIZBEACH)
 # Le yessod est une seule bande de chaux : ses tronçons se continuent par leurs côtés ouverts, et mordent dans le corps.
 souder_la_chaux("Mizbeach_yessod", [
     bloc_de_chaux("Mizbeach_yessod_N", CORPS[0] + REPRISE_CHAUX, MX1, CORPS[3] - REPRISE_CHAUX, MY1, Z_AZ, Z_YESSOD, "30_Mizbeach", MAT_CHAUX(),
@@ -212,28 +201,7 @@ bloc_de_chaux("Mizbeach_haut", *HAUT, Z_SOVEV, Z_MAARAKHA, "30_Mizbeach", MAT_CH
 for nm, (x, y) in KERANOT.items():
     bloc_de_chaux(f"Keren_{nm}", x, x + 1, y, y + 1, Z_MAARAKHA, Z_MAARAKHA + HAUT_KEREN, "30_Mizbeach", MAT_CHAUX_FEU(),
                   creux=PAROI_KEREN, reprise=0.0)
-# « וְחוּט שֶׁל סִקְרָא חוֹגְרוֹ בָאֶמְצַע » (Middot 3:1) : la ligne rouge à mi-hauteur, qui sépare
-# les sangs d'en haut des sangs d'en bas — le seul trait de couleur sur la chaux. La moitié des 58 tefa'him,
-# « כְּשִׁשָּׁה טְפָחִים מִסּוֹף הַסּוֹבֵב וּלְמַטָּה » (Rambam 2:8-9). Largeur du trait : CHOIX.
-Z_SIKRA = Z_SOVEV - 6 * TEFAH
 ceinture_de_chaux("Mizbeach_sikra", CORPS, Z_SIKRA - 0.05, Z_SIKRA + 0.05, "30_Mizbeach", MAT_SIKRA())
-# « מְקוֹם הַקְּרָנוֹת אַמָּה מִזֶּה וְאַמָּה מִזֶּה… מְקוֹם הִלּוּךְ רַגְלֵי הַכֹּהֲנִים, אַמָּה מִזֶּה וְאַמָּה מִזֶּה… מְקוֹם הַמַּעֲרָכָה » (Middot 3:1).
-MAQOM_HAMAARAKHA = (HAUT[0] + 2, HAUT[1] - 2, HAUT[2] + 2, HAUT[3] - 2)
-# « וְתַפּוּחַ הָיָה בְאֶמְצַע הַמִּזְבֵּחַ » (Tamid 2:2) ; ses « שְׁלֹשׁ מֵאוֹת כּוֹר » sont « בִּלְשׁוֹן הֲבַאי » (Tamid 29a). Taille : CHOIX.
-TAPUACH, R_TAPUACH, H_TAPUACH = ((MX0 + MX1) / 2, (MY0 + MY1) / 2), 2.0, 1.5
-# La grande à l'est du tapoua'h, qu'elle touche (Tamid 2:4) ; 8 × 8 amot : CHOIX.
-GEDOLA = (TAPUACH[0] + R_TAPUACH, TAPUACH[0] + R_TAPUACH + 8, TAPUACH[1] - 4, TAPUACH[1] + 4)
-_X0 = MAQOM_HAMAARAKHA[0]
-# Trois chaque jour, une de plus à Kippour (R. Yossé, Yoma 4:6 ; Rambam Temidin 2:4-5). Leur taille, 3 × 3 amot : CHOIX.
-# La ketoret « מִכְּנֶגֶד קֶרֶן מַעֲרָבִית דְּרוֹמִית, מָשׁוּךְ מִן הַקֶּרֶן כְּלַפֵּי צָפוֹן אַרְבַּע אַמּוֹת » (Tamid 2:5) : « אַמָּה יְסוֹד, וְאַמָּה סוֹבֵב,
-# וְאַמָּה מָקוֹם קְרָנוֹת, וְאַמָּה מְקוֹם רַגְלֵי הַכֹּהֲנִים » (Zeva'him 58b), puis le bûcher aussitôt, au coin de la place de la ma'arakha ;
-# l'autel au sud, le Rambam ne la veut pas face à la porte (Lechem Mishneh sur Temidin 2:8).
-# Le kiyoum haesh « בְּכָל מָקוֹם שֶׁיִּרְצֶה מִן הַמִּזְבֵּחַ » (Rambam Temidin 2:9) : sa place, CHOIX.
-# Kippour, pour les braises de la ketoret du Kodesh HaKodashim (Bartenura Yoma 4:6), « מִלִּפְנֵי ה׳ מִצַּד מַעֲרָב » (Rashi Yoma 45b),
-# face aux portes de l'Oulam et du Heikhal : sa place sur ce bord, CHOIX.
-MAARAKHOT_DE_GZIRIN = (("ketoret", _X0, _X0 + 3, MAQOM_HAMAARAKHA[2], MAQOM_HAMAARAKHA[2] + 3),
-                       ("kiyum", TAPUACH[0] - 6, TAPUACH[0] - 3, TAPUACH[1] + 8, TAPUACH[1] + 11),
-                       ("kippour", _X0, _X0 + 3, TAPUACH[1] + 4, TAPUACH[1] + 7))
 # « וְרֶוַח הָיָה בֵין הַגִּזְרִין » (Tamid 2:4) : les bûches ne sont pas jointives.
 R_GZIR, REWACH, PAS_LIT, LITS = 0.19, 0.16, 0.34, 4
 # Du bois fendu à la longueur d'un bras, pas des troncs : longueur d'une bûche et jour entre deux bouts, CHOIX.
@@ -574,15 +542,19 @@ for nom, place, (r_paroi, r_bec, z, z_bec) in DADIM:
 # Tov Yoma 3:10). Treuil, poulie, quatre chaînes aux anses, margelle et cotes du puits : CHOIX.
 MUKHNI_X = KIYOR_X - 3.5
 Z_ROUE, Z_POTENCE, Z_ANNEAU = Z_AZ + 3.8, Z_AZ + 5.3, KIYOR_Z + 4.0
-R_POULIE, Y_TAMBOUR = 0.22, KIYOR_Y + 0.45
+R_POULIE, Y_TAMBOUR, R_POTENCE = 0.22, KIYOR_Y + 0.45, 0.16
 BOR_R, BOR_DEMI = 2.22, (2.25, 1.6)
 KIYOR_BOR = [(KIYOR_X - u, KIYOR_X + u, KIYOR_Y - v, KIYOR_Y + v, Z_EZN, Z_AZ) for u, v in (BOR_DEMI, BOR_DEMI[::-1])]
 revolution("Mukhni_bor_margelle", KIYOR_X, KIYOR_Y, Z_AZ,
            [(2.85, 0.0), (2.85, 0.25), (2.75, 0.35), (BOR_R + 0.1, 0.35), (BOR_R, 0.25), (BOR_R, -1.0)],
            "30_Mizbeach", verts=36, capots=False)
 cyl("Mukhni_bor_eau", KIYOR_X, KIYOR_Y, Z_EZN, Z_AZ - 1.5, BOR_R - 0.02, "30_Mizbeach", MAT_EAU(), verts=36)
-cyl("Mukhni_poteau", MUKHNI_X, KIYOR_Y, Z_AZ, Z_AZ + 5.6, 0.22, "30_Mizbeach", MAT_CEDRE(), verts=12)
-cyl_between("Mukhni_potence", (MUKHNI_X, KIYOR_Y, Z_POTENCE), (KIYOR_X, KIYOR_Y, Z_POTENCE), 0.16, "30_Mizbeach", MAT_CEDRE(), verts=10)
+# Le poteau s'emboîte dans un dé de pierre : posé à cru sur le dallage, son biseau l'arrondissait en piquet. Dé : CHOIX.
+DE_MUKHNI = 0.4
+box("Mukhni_de", MUKHNI_X - DE_MUKHNI, MUKHNI_X + DE_MUKHNI, KIYOR_Y - DE_MUKHNI, KIYOR_Y + DE_MUKHNI, Z_AZ, Z_AZ + 0.3,
+    "30_Mizbeach", MAT_PIERRE())
+cyl("Mukhni_poteau", MUKHNI_X, KIYOR_Y, Z_AZ + 0.15, Z_AZ + 5.6, 0.22, "30_Mizbeach", MAT_CEDRE(), verts=12)
+cyl_between("Mukhni_potence", (MUKHNI_X, KIYOR_Y, Z_POTENCE), (KIYOR_X, KIYOR_Y, Z_POTENCE), R_POTENCE, "30_Mizbeach", MAT_CEDRE(), verts=10)
 cyl_between("Mukhni_jambe_de_force", (MUKHNI_X, KIYOR_Y, Z_AZ + 3.6), (MUKHNI_X + 1.8, KIYOR_Y, Z_AZ + 5.2), 0.1, "30_Mizbeach", MAT_CEDRE(), verts=8)
 tore("Mukhni_roue", MUKHNI_X, KIYOR_Y - 0.45, Z_ROUE, 0.8, 0.08, "30_Mizbeach", MAT_CEDRE(), rotation=(math.pi / 2, 0, 0))
 for k in range(6):
@@ -599,15 +571,84 @@ for k, dy in enumerate((-0.15, 0.15)):
                 0.3, "30_Mizbeach", MAT_CEDRE(), verts=16)
 cyl_between("Mukhni_tambour", (MUKHNI_X, Y_TAMBOUR - 0.13, Z_ROUE), (MUKHNI_X, Y_TAMBOUR + 0.13, Z_ROUE), 0.22,
             "30_Mizbeach", MAT_CHENE(), verts=16)
-X_POULIE, Z_POULIE = KIYOR_X - R_POULIE, Z_POTENCE - 0.35
-tore("Mukhni_poulie", X_POULIE, KIYOR_Y, Z_POULIE, R_POULIE, 0.05, "30_Mizbeach", MAT_CEDRE(), rotation=(math.pi / 2, 0, 0))
+# Sous la frette, avec 0,05 de jour : à 0,35 sous la potence, la jante entrait dans la poutre.
+Z_POULIE = Z_POTENCE - 0.5
+R_CORDE = 0.035
+# Le Kiyor remonté, le tambour garde en réserve la corde de sa descente au puits : 1,8 tour, 2,9 amot (CHOIX).
+# L'hélice avance d'un peu plus que l'épaisseur de la corde par tour, et tient entre les joues.
+TOURS, PAS_D_HELICE = 1.8, 2.4 * R_CORDE
+Y_ENTREE = Y_TAMBOUR - TOURS * PAS_D_HELICE / 2
+
+
+def plan_de_la_corde():
+    """Le sens horizontal, de la descente vers le tambour, du plan où la corde court sur la poulie.
+
+    Le tambour est à 0,45 ama de côté, derrière le poteau : une poulie dans l'axe de la potence
+    lâchait la corde en biais et la joue de sa gorge la coupait. La poulie se tourne d'autant que
+    la corde, du point de tangence au tambour, s'écarte de la potence (environ 7°)."""
+    r_tambour, sens = 0.22 + R_CORDE, Vector((-1.0, 0.0))
+    for _ in range(6):
+        centre = Vector((KIYOR_X, KIYOR_Y)) + R_POULIE * sens
+        s_tambour = (Vector((MUKHNI_X, Y_ENTREE)) - centre).dot(sens)
+        alpha = tangente_haute(Vector((0.0, Z_POULIE)), Vector((s_tambour, Z_ROUE)), R_POULIE, r_tambour)
+        depart = centre - sens * R_POULIE * math.cos(alpha)
+        sens = (Vector((MUKHNI_X + r_tambour * math.cos(alpha), Y_ENTREE)) - depart).normalized()
+    return sens, centre, alpha
+
+
+def tangente_haute(s, t, r_s, r_t):
+    """Angle, compté depuis le côté opposé à t, de la tangente commune qui passe au-dessus des deux cercles."""
+    d = t - s
+    ecart = math.acos((r_s - r_t) / d.length)
+    phi = math.atan2(d.y, -d.x)
+    return max(phi + ecart, phi - ecart, key=math.sin) % (2 * math.pi)
+
+
+SENS_CORDE, CENTRE_POULIE, ALPHA_CORDE = plan_de_la_corde()
+X_POULIE, Y_POULIE = CENTRE_POULIE
+AXE_POULIE = Vector((-SENS_CORDE.y, SENS_CORDE.x, 0.0))
+POULIE = Vector((X_POULIE, Y_POULIE, Z_POULIE))
+# Réa tourné d'une pièce : moyeu percé à l'axe avec un jeu, voile, jante creusée d'une gorge ronde où la corde (R_POULIE à son axe) se couche. Profil : CHOIX.
+R_AXE, JEU_D_AXE = 0.03, 0.002
+R_ALESAGE = R_AXE + JEU_D_AXE
+R_GORGE = 0.038
+GORGE = [(R_POULIE - R_GORGE * math.cos(a), 0.05 + R_GORGE * math.sin(a)) for a in (math.pi * (k / 8 - 0.5) for k in range(9))]
+REA = [(R_ALESAGE, 0.0), (0.06, 0.0), (0.06, 0.035), (0.15, 0.035), (0.15, 0.0), (0.27, 0.0), (0.27, 0.012), *GORGE,
+       (0.27, 0.088), (0.27, 0.1), (0.15, 0.1), (0.15, 0.065), (0.06, 0.065), (0.06, 0.1), (R_ALESAGE, 0.1), (R_ALESAGE, 0.0)]
+rea = revolution_axe("Mukhni_poulie", tuple(POULIE - 0.05 * AXE_POULIE), tuple(AXE_POULIE), REA, "30_Mizbeach", MAT_CEDRE(),
+                     capots=False)
+rea.data.set_sharp_from_angle(angle=PLI_TOURNE)
+# Les chapes pendent d'une frette, collier serré autour de la potence, et finissent en œil autour de l'axe ; leur tige s'y pose d'un millimètre.
+# La frette a assez de pans pour que la tête des chapes, posée sur son cercle, ne flotte pas sous un pan.
+R_FRETTE, R_OEIL, POSE = 0.18, 0.055, 0.002
+OEIL = [(R_ALESAGE, 0.0), (R_OEIL, 0.0), (R_OEIL, 0.03), (R_ALESAGE, 0.03), (R_ALESAGE, 0.0)]
 for k, dy in enumerate((-0.08, 0.08)):
-    cyl_between(f"Mukhni_chape_{k}", (X_POULIE, KIYOR_Y + dy, Z_POTENCE), (X_POULIE, KIYOR_Y + dy, Z_POULIE), 0.025,
-                "30_Mizbeach", MAT_FER(), verts=6)
-cyl_between("Mukhni_hevel_kiyor", (KIYOR_X, KIYOR_Y, Z_POULIE), (KIYOR_X, KIYOR_Y, Z_ANNEAU + 0.1), 0.035,
-            "30_Mizbeach", MAT_CHENE(), verts=6)
-cyl_between("Mukhni_hevel_tambour", (X_POULIE - R_POULIE, KIYOR_Y, Z_POULIE), (MUKHNI_X + 0.15, Y_TAMBOUR, Z_ROUE + 0.16),
-            0.035, "30_Mizbeach", MAT_CHENE(), verts=6)
+    bas = POULIE + dy * AXE_POULIE
+    haut = Z_POTENCE - math.sqrt(R_FRETTE ** 2 - (bas.y - KIYOR_Y) ** 2)
+    cyl_between(f"Mukhni_chape_{k}", (bas.x, bas.y, haut), (bas.x, bas.y, bas.z + R_OEIL - POSE), 0.025, "30_Mizbeach", MAT_FER(), verts=6)
+    revolution_axe(f"Mukhni_oeil_{k}", tuple(bas - 0.015 * AXE_POULIE), tuple(AXE_POULIE), OEIL, "30_Mizbeach", MAT_FER(),
+                   verts=24, capots=False)
+FRETTE = [(R_POTENCE + JEU_D_AXE, 0.0), (R_FRETTE, 0.0), (R_FRETTE, 0.14), (R_POTENCE + JEU_D_AXE, 0.14), (R_POTENCE + JEU_D_AXE, 0.0)]
+revolution_axe("Mukhni_frette", (X_POULIE - 0.07, KIYOR_Y, Z_POTENCE), (1, 0, 0), FRETTE, "30_Mizbeach", MAT_FER(), verts=32, capots=False)
+cyl_between("Mukhni_axe_poulie", tuple(POULIE - 0.11 * AXE_POULIE), tuple(POULIE + 0.11 * AXE_POULIE), R_AXE,
+            "30_Mizbeach", MAT_FER(), verts=12)
+
+
+def hevel_du_mukhni():
+    """La corde d'une pièce : de l'anneau du Kiyor, droite jusqu'à la gorge, couchée dessus, tangente au tambour, enroulée."""
+    r_tambour = 0.22 + R_CORDE
+    vers_l_anneau = Vector((-SENS_CORDE.x, -SENS_CORDE.y, 0.0))
+    sur_la_poulie = [POULIE + R_POULIE * (math.cos(a) * vers_l_anneau + Vector((0, 0, math.sin(a))))
+                     for a in (ALPHA_CORDE * i / 16 for i in range(17))]
+    sur_le_tambour = [Vector((MUKHNI_X + r_tambour * math.cos(ALPHA_CORDE + 2 * math.pi * f), Y_ENTREE + PAS_D_HELICE * f,
+                              Z_ROUE + r_tambour * math.sin(ALPHA_CORDE + 2 * math.pi * f)))
+                      for f in (i / 40 for i in range(round(TOURS * 40) + 1))]
+    points = [Vector((KIYOR_X, KIYOR_Y, Z_ANNEAU + 0.1)), *sur_la_poulie, *sur_le_tambour]
+    o = mesh_from_pydata("Mukhni_hevel", *fil(points, R_CORDE, 8), "30_Mizbeach", MAT_CHENE())
+    return _lisser(o, 8)
+
+
+hevel_du_mukhni()
 tore("Mukhni_tabaat", KIYOR_X, KIYOR_Y, Z_ANNEAU, 0.1, 0.03, "30_Mizbeach", MAT_FER(), rotation=(math.pi / 2, 0, 0))
 for k in range(4):
     a = 2 * math.pi * (k + 0.5) / 4

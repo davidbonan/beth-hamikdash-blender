@@ -2,8 +2,8 @@ import bpy
 import json
 import math
 
-from .parametres import RACINE, Z_BAT, m
-from .noeuds import _bsdf, _calc, _creuser, _grain, _neuf, _noeud, _position
+from .parametres import RACINE, m
+from .noeuds import _bsdf, _calc, _creuser, _grain, _neuf, _noeud
 
 
 # Les quatre matières de la parokhet (Shekalim 8:5 ; Rashi Ex. 26:31) — tekhelet,
@@ -38,26 +38,29 @@ LONGUEUR_DOSAGE = 12   # en nimin : sur quelle longueur le dosage d'un cordon d�
 # aux coins d'un carré (clarté, rougeur) que la carte parcourt. Moyenner les quatre à
 # parts égales rendait un mauve uni, où la figure ne se lisait qu'au ton.
 # La carte — créatures ailées et lions — : R porte la hauteur du bombé, G la clarté de
-# la face, B sa rougeur, l'alpha le masque de la figure. Lue par (y, z) de monde sur les
-# 20 × 40 amot du rideau ; mêmes lectures et même palette dans visite/matieres.js.
+# la face, B sa rougeur, l'alpha le masque de la figure. Lue dans `UVMap`, la nappe au repos
+# des 20 × 40 amot du rideau, qui suit l'étoffe dans ses plis ; mêmes lectures et même palette
+# dans visite/matieres.js.
 BOMBE_PAROKHET = 0.12      # amot : ce dont une figure TISSÉE bombe l'étoffe, 6 cm — pas un relief
 GRAIN_PAROKHET = (0.84, 0.82, 0.86)   # le jour d'une étoffe : un champ d'un ton parfaitement égal se lit peint
+
+def _nappe_au_repos(mat):
+    """La couche `UVMap` de l'étoffe : u vers le nord, v vers le haut, de 0 à 1 sur le rideau."""
+    nappe = _noeud(mat, "ShaderNodeUVMap", -1900, 600)
+    nappe.uv_map = "UVMap"
+    return nappe.outputs["UV"]
+
 
 def _carte_parokhet(mat):
     """(hauteur du bombé, clarté, rougeur, masque de la figure) au point ombré, lus dans
     CARTE_PAROKHET."""
     liens = mat.node_tree.links
-    axe = _noeud(mat, "ShaderNodeSeparateXYZ", -1700, 900)
-    liens.new(_position(mat), axe.inputs["Vector"])
-    uv = _noeud(mat, "ShaderNodeCombineXYZ", -1400, 900)
-    liens.new(_calc(mat, "DIVIDE", _calc(mat, "ADD", axe.outputs["Y"], m(10)), m(20)), uv.inputs["X"])
-    liens.new(_calc(mat, "DIVIDE", _calc(mat, "SUBTRACT", axe.outputs["Z"], m(Z_BAT)), m(40)), uv.inputs["Y"])
     carte = _noeud(mat, "ShaderNodeTexImage", -1200, 900)
     carte.image = bpy.data.images.load(str(CARTE_PAROKHET), check_existing=True)
     carte.image.colorspace_settings.name = "Non-Color"
     carte.image.alpha_mode = "CHANNEL_PACKED"
     carte.extension = "EXTEND"
-    liens.new(uv.outputs["Vector"], carte.inputs["Vector"])
+    liens.new(_nappe_au_repos(mat), carte.inputs["Vector"])
     canaux = _noeud(mat, "ShaderNodeSeparateColor", -1000, 900)
     liens.new(carte.outputs["Color"], canaux.inputs["Color"])
     return canaux.outputs["Red"], canaux.outputs["Green"], canaux.outputs["Blue"], carte.outputs["Alpha"]
@@ -122,8 +125,8 @@ def parokhet(name):
     bsdf.inputs["Specular IOR Level"].default_value = 0.2
     bombe, clarte, rougeur, figure = _carte_parokhet(mat)
     axe = _noeud(mat, "ShaderNodeSeparateXYZ", -1700, 0)
-    liens.new(_position(mat), axe.inputs["Vector"])
-    chaine, trame = axe.outputs["Y"], axe.outputs["Z"]
+    liens.new(_nappe_au_repos(mat), axe.inputs["Vector"])
+    chaine, trame = _calc(mat, "MULTIPLY", axe.outputs["X"], m(20)), _calc(mat, "MULTIPLY", axe.outputs["Y"], m(40))
     cellule = _noeud(mat, "ShaderNodeCombineXYZ", -1400, 0)
     liens.new(_calc(mat, "FLOOR", _calc(mat, "DIVIDE", chaine, m(NIMA))), cellule.inputs["X"])
     liens.new(_calc(mat, "FLOOR", _calc(mat, "DIVIDE", trame, m(NIMA * LONGUEUR_DOSAGE))),

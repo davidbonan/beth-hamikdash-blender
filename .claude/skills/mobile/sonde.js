@@ -3,6 +3,14 @@
   const client = Math.random().toString(36).slice(2, 8);
   const ua = /iPhone|iPad/.test(navigator.userAgent) ? "ios" : /Mobile/.test(navigator.userAgent) ? "mobile" : "bureau";
   const depart = performance.now();
+  // Safari ne garde que 250 entrées : la visite en charge davantage, et le banc de réalisme les compte.
+  performance.setResourceTimingBufferSize(5000);
+  // L'heure où le visiteur voit la scène : un ordre du terminal arrive trop tard pour la relever lui-même.
+  new MutationObserver((_, guet) => {
+    if (!document.querySelector("#chargement.parti")) return;
+    window.__voileLeve = performance.now();
+    guet.disconnect();
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   const file = [];
   const noter = (type, donnees) => file.push({ client, ua, t: +((performance.now() - depart) / 1000).toFixed(2), type, ...donnees });
   const vider = () => {
@@ -46,6 +54,7 @@
     octets[famille] -= tailles.get(objet).taille;
     tailles.delete(objet);
   };
+  window.__allocation = (objet) => tailles.get(objet);
   // Les plus grosses allocations vivantes, pour savoir qui paie la mémoire.
   window.__allocations = (n = 30) => [...tailles.values()].sort((a, b) => b.taille - a.taille).slice(0, n)
     .map(({ famille, taille, forme }) => `${famille} ${(taille / 1048576).toFixed(1)} Mo ${forme}`);

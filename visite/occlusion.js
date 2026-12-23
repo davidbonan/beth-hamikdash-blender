@@ -38,6 +38,13 @@ export async function cartesOcclusion(cartes) {
 
 // L'irradiance, divisée par son échelle et encodée en sRGB pour tenir les ombres sur huit bits.
 export async function cartesLumiere(cartes) {
-  return new Map(await Promise.all(Object.entries(cartes).map(async ([concept, carte]) =>
-    [concept, { texture: await texture(carte, THREE.RGBAFormat, THREE.SRGBColorSpace), echelle: carte.echelle }])));
+  return new Map(await Promise.all(Object.entries(cartes).map(async ([concept, carte]) => {
+    const [energie, direction] = await Promise.all([
+      texture(carte, THREE.RGBAFormat, THREE.SRGBColorSpace),
+      carte.direction && PROFIL.textures.fines
+        ? texture({ carte: carte.direction, canal: carte.canal }, THREE.RGBAFormat, THREE.NoColorSpace)
+        : null,
+    ]);
+    return [concept, { texture: energie, echelle: carte.echelle, direction }];
+  })));
 }

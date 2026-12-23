@@ -236,7 +236,13 @@ class Recuisson:
         """Tout concept, cuit ou non, dont l'empreinte a changé ou qui a disparu ; un concept cuit dont la carte manque."""
         anciennes = self.precedent.get("empreintes", {})
         return {ident for ident in empreintes.keys() | anciennes.keys() if anciennes.get(ident) != empreintes.get(ident)} | {
-            ident for ident in self.cuits if not (VISITE / carte_de(self.precedent, ident).get("carte", "?")).exists()}
+            ident for ident in self.cuits if self.carte_manquante(ident)}
+
+    def carte_manquante(self, ident):
+        carte = carte_de(self.precedent, ident)
+        if not (VISITE / carte.get("carte", "?")).is_file():
+            return True
+        return "direction" in carte and not (VISITE / carte["direction"]).is_file()
 
     def cibles(self, fusionnes, empreintes):
         """Les concepts cuits à recuire en lumière, voisins à PORTEE_IMPACT compris, avant comme après la retouche."""

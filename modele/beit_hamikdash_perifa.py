@@ -1,10 +1,12 @@
-"""Blender -b -P modele/beit_hamikdash_perifa.py — écrit modele/perifa.blend : le coin replié d'une parokhet.
+"""Blender -b -P modele/beit_hamikdash_perifa.py — écrit modele/perifa.blend : chaque parokhet entière, son coin replié.
 
 « פְּרוּפָה — רֹאשָׁהּ כְּפוּלָה לְצַד הַחוּץ וְנֶאֱחֶזֶת בְּקֶרֶס שֶׁל זָהָב לִהְיוֹת פְּתוּחָה וְעוֹמֶדֶת »
 (Rashi Yoma 52b) : le coin est relevé par-dessus l'étoffe, vers l'extérieur, et accroché. Le
-repli est simulé en tissu : le coin est tiré jusqu'au keres, la pesanteur et la raideur d'une
-étoffe d'un tefa'h font le pli, le creux du rabat et les plis de tension. Seul le coin est
-simulé ; ses bords côté rideau restent épinglés dans le plan, où le blockout raccorde l'étoffe plate.
+rideau entier est simulé en tissu : il pend à ses attaches, une par ama le long du haut, et
+s'affaisse un peu entre elles ; le coin est tiré jusqu'au keres ; la pesanteur et la raideur
+d'une étoffe d'un tefa'h font le pli, le creux du rabat et les plis de tension. La couche UV
+`UVMap` est la nappe au repos (u le long du rideau depuis le mur du repli, v vers le haut) :
+le motif tissé la suit dans les plis.
 
 Repère du coin, en mètres : x depuis le mur le long du rideau, y vers le côté où le coin se
 rabat (l'est), z depuis le sol. Le maillage est déjà épaissi d'un tefa'h, centré sur y = 0.
@@ -13,16 +15,20 @@ rabat (l'est), z depuis le sol. Le maillage est déjà épaissi d'un tefa'h, cen
 """
 import math
 import pathlib
+import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
-SORTIE = pathlib.Path(__file__).resolve().parent / "perifa.blend"
-AMA = 0.48
+MODELE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(MODELE))
+from unites import AMA  # noqa: E402
+
+SORTIE = MODELE / "perifa.blend"
 EPAISSEUR = AMA / 6                     # עָבְיָהּ טֶפַח (Shekalim 8:5)
-LARGEUR, HAUTEUR = 20 * AMA, 24 * AMA   # toute la largeur du rideau, sur 24 de ses 40 amot ;
-                                        # au-dessus il pend à plat, et la couture s'y voit de moins loin
-PAS = 0.10
+LARGEUR, HAUTEUR = 20 * AMA, 40 * AMA   # אָרְכָּהּ אַרְבָּעִים אַמָּה וְרָחְבָּהּ עֶשְׂרִים אַמָּה (Shekalim 8:5)
+PAS = 0.12
+ATTACHE = AMA                           # une attache par ama le long du haut : CHOIX
 PLI_SOL, PLI_MUR = 3.5, 14.0            # amot : le pli va du sol, à 3,5 amot du mur, au mur à 14 de haut — CHOIX
 _PIED = Vector((1 / PLI_SOL, 1 / PLI_MUR)) / (1 / PLI_SOL ** 2 + 1 / PLI_MUR ** 2)
 KERES = tuple(2 * AMA * c for c in _PIED)   # le coin retourné par-dessus le pli : un repli sans mou
@@ -38,13 +44,17 @@ def nappe():
              for k in range(nz) for i in range(nx)]
     me = bpy.data.meshes.new("Perifa_nappe")
     me.from_pydata(sommets, [], faces)
+    couche = me.uv_layers.new(name="UVMap")
+    couche.data.foreach_set("uv", [c for boucle in me.loops
+                                   for c in (sommets[boucle.vertex_index][0] / LARGEUR, sommets[boucle.vertex_index][2] / HAUTEUR)])
     o = bpy.data.objects.new("Perifa_nappe", me)
     bpy.context.scene.collection.objects.link(o)
     epingle = o.vertex_groups.new(name="epingle")
-    # tiennent : le haut, le mur d'en face, et l'ourlet posé au sol — sauf sous le repli,
-    # où le rideau doit pouvoir se relever. Le reste ne bouge pas : l'étoffe est lourde et plate.
+    # tiennent : les attaches du haut, le mur d'en face, et l'ourlet posé au sol — sauf sous le
+    # repli, où le rideau doit pouvoir se relever. Entre deux attaches, l'étoffe pend.
+    attache = lambda x: min(x % ATTACHE, ATTACHE - x % ATTACHE) < PAS / 2
     bord = [v.index for v in me.vertices
-            if v.co.x > LARGEUR - 1.5 * PAS or v.co.z > HAUTEUR - 1.5 * PAS
+            if v.co.x > LARGEUR - 1.5 * PAS or (v.co.z > HAUTEUR - PAS / 2 and attache(v.co.x))
             or (v.co.z < 1.5 * PAS and v.co.x > PLI_SOL * AMA)]
     epingle.add(bord, 1.0, 'REPLACE')
     coin = o.vertex_groups.new(name="coin")
@@ -70,15 +80,21 @@ def crochet(o):
 
 
 ECART = 0.32     # m : de la nappe au rideau voisin, l'ama de Traksin moins les deux demi-tefa'him
+ENTRAXE = AMA - EPAISSEUR   # m : d'une nappe à l'autre, l'ama de Traksin entre les deux étoffes d'un tefa'h
+JEU = 0.01       # m : entre deux étoffes qui se touchent, ce que la collision garde en plus de leurs demi-épaisseurs
 
 
-def obstacles(voisin):
+def obstacles(voisin, rideau_voisin):
     """Le sol, le mur où le rideau finit, et le rideau voisin — à l'ouest pour l'extérieure,
-    à l'est pour l'intérieure : l'étoffe qui ballonne vers l'ama de Traksin s'y appuie."""
+    à l'est pour l'intérieure : l'étoffe qui ballonne vers l'ama de Traksin s'y appuie.
+    `rideau_voisin` : ses maillages déjà simulés et épaissis, ou None pour un plan à ECART."""
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -0.01))
     bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.51, 0, HAUTEUR / 2), scale=(1, 20, HAUTEUR + 2))
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(LARGEUR / 2, voisin * (ECART + 0.5), HAUTEUR / 2),
-                                    scale=(4 * LARGEUR, 1.0, 2 * HAUTEUR))
+    if rideau_voisin is None:
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(LARGEUR / 2, voisin * (ECART + 0.5), HAUTEUR / 2),
+                                        scale=(4 * LARGEUR, 1.0, 2 * HAUTEUR))
+    for me in rideau_voisin or ():
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(f"Voisin_{me.name}", me))
     for o in bpy.context.scene.objects:
         if o.type == 'MESH' and o.name != "Perifa_nappe":
             o.modifiers.new("Collision", 'COLLISION')
@@ -90,7 +106,8 @@ def etoffe(o):
     c.quality = 12
     c.mass = 2.5
     c.air_damping = 1.0
-    c.tension_stiffness = c.compression_stiffness = 60
+    # Raide en tension : sur quarante amot, une étoffe qui s'allonge sous son poids ferait glisser le motif tissé.
+    c.tension_stiffness = c.compression_stiffness = 300
     c.shear_stiffness = 40
     c.bending_stiffness = 60.0
     c.tension_damping = c.compression_damping = 10
@@ -98,7 +115,7 @@ def etoffe(o):
     c.vertex_group_mass = "epingle"
     co = o.modifiers["Tissu"].collision_settings
     co.use_collision = True
-    co.distance_min = EPAISSEUR / 2
+    co.distance_min = EPAISSEUR / 2 + JEU
     co.use_self_collision = True
     co.self_distance_min = EPAISSEUR / 2
     co.self_friction = 5
@@ -143,12 +160,37 @@ def epaissir(o):
     return me
 
 
-def parokhet(nom, voisin):
-    """Cuit un coin : `voisin` dit de quel côté l'autre parokhet barre l'ama de Traksin."""
+def allongement(me):
+    """Écart de longueur des arêtes de la nappe simulée à leur longueur au repos, lue dans `UVMap` : p95 et maximum."""
+    uv = me.uv_layers["UVMap"].data
+    par_sommet = {me.loops[i].vertex_index: (uv[i].uv[0] * LARGEUR, uv[i].uv[1] * HAUTEUR) for i in range(len(me.loops))}
+    ecarts = []
+    for a in me.edges:
+        i, j = a.vertices
+        (ui, vi), (uj, vj) = par_sommet[i], par_sommet[j]
+        repos = math.hypot(ui - uj, vi - vj)
+        if repos > PAS / 2:
+            ecarts.append(abs((me.vertices[i].co - me.vertices[j].co).length - repos) / repos)
+    ecarts.sort()
+    return ecarts[int(0.95 * len(ecarts))], ecarts[-1]
+
+
+def dans_le_repere_voisin(me, voisin):
+    """Copie de `me` dans le repère de l'autre parokhet : leurs coins se replient de murs opposés,
+    x se retourne, et l'autre nappe est à ENTRAXE du côté `voisin`."""
+    copie = me.copy()
+    copie.transform(Matrix.Translation((LARGEUR, voisin * ENTRAXE, 0)) @ Matrix.Scale(-1, 4, (1, 0, 0)))
+    copie.flip_normals()
+    return copie
+
+
+def parokhet(nom, voisin, rideau_voisin=None):
+    """Cuit une parokhet : `voisin` dit de quel côté l'autre barre l'ama de Traksin, `rideau_voisin`
+    la donne déjà cuite, dans ce repère-ci."""
     o = nappe()
     crochet(o)
     etoffe(o)
-    obstacles(voisin)
+    obstacles(voisin, rideau_voisin)
     pose = _cuire(o)
     coin, normale = pose.vertices[0].co.copy(), pose.vertices[0].normal.copy()
     anneau = keres(coin, normale)
@@ -158,18 +200,22 @@ def parokhet(nom, voisin):
     me.name = f"Perifa_{nom}"
     for reste in list(bpy.context.scene.objects):
         bpy.data.objects.remove(reste)
+    for copie in rideau_voisin or ():
+        bpy.data.meshes.remove(copie)
     bpy.context.scene.frame_set(1)
     ys = [v.co.y for v in me.vertices]
     print(f"Perifa {nom} : {len(me.polygons)} faces, débord de {min(ys):.2f} à {max(ys):.2f} m ; "
-          f"keres à x = {coin.x / AMA:.2f}, z = {coin.z / AMA:.2f} amot")
+          f"keres à x = {coin.x / AMA:.2f}, z = {coin.z / AMA:.2f} amot ; allongement p95 %.1f %%, max %.1f %%" % tuple(100 * e for e in allongement(me)))
     return me, anneau
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    sorties = set()
-    for nom, voisin in (("ext", -1), ("int", +1)):
-        sorties.update(parokhet(nom, voisin))
+    # L'intérieure d'abord, contre un plan ; l'extérieure ensuite, contre l'intérieure telle qu'elle pend :
+    # simulées chacune contre un plan, les deux ballonnaient dans l'ama de Traksin et s'y croisaient.
+    interieure = parokhet("int", +1)
+    exterieure = parokhet("ext", -1, [dans_le_repere_voisin(me, -1) for me in interieure])
+    sorties = {*interieure, *exterieure}
     bpy.data.libraries.write(str(SORTIE), sorties, fake_user=True, compress=True)
     print(f"écrit {SORTIE}")
 
