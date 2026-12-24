@@ -1,0 +1,29 @@
+{
+ "face": {
+  "prompt": "Change the pose of the man in this photograph, completely. THE NEW POSE, to follow exactly, both arms and both hands: He shows what he holds in his two open hands: his RIGHT hand is raised high in front of his right shoulder, at the height of the top of his head, elbow bent; his LEFT hand is raised in front of his left shoulder, at the height of his chin, elbow bent. Both hands are EMPTY and OPEN, palms turned up and a little toward his face, fingers together and slightly curved. The right hand is clearly higher than the left. Neither hand hides his face. He looks up at his right hand, solemn, mouth closed. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. HE STAYS the exact same man: same face, same eyes, same nose, same skin, same long pointed brown beard with silver at the chin, same moustache, same curled sidelocks, same height. He wears exactly the same plain white linen garments as in the photograph, unchanged: the ankle-length tunic with long sleeves, the plain white linen sash wound around his body at elbow height with its two hanging ends, the white linen turban, his forehead bare. Same studio, same framing, same light, same plain light grey background. Whole body from the top of the head covering to the toes visible with margin. No other object, no animal, no other person. No text, no letters, no engraving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7ba37/0bkSTFMcDvqauLfPhbCl4.jpg",
+  "retouche": "geste refait dans ChatGPT"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the white linen turban, brown hair at the nape, the back of the plain white linen tunic with natural folds, the plain white linen sash wound around his body at elbow height, both elbows bent and raised, his right hand higher than his left, both hands seen from behind on each side of his head, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7ba3a/EtmAFeIUotqlW6CpMqYEO_7ed0f17e4ebc4328bc44ee34ab4731b7.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7ba37/0bkSTFMcDvqauLfPhbCl4.jpg",
+    "https://v3b.fal.media/files/b/0ab7ba3a/EtmAFeIUotqlW6CpMqYEO_7ed0f17e4ebc4328bc44ee34ab4731b7.png"
+   ],
+   "prompt": "A bearded High Priest in an ankle-length plain white linen tunic with long sleeves, a plain white linen sash wound around the body at elbow height and a white linen turban, barefoot, both open hands raised in front of his shoulders, palms up, the right hand as high as the top of his head, the left at chin height"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7ba4e/TbjhrG0SB1iPTUWMXrNsL_base_basic_pbr.glb"
+ }
+}

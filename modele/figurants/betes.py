@@ -29,8 +29,8 @@ def lashon_zehorit(mm, repere):
         mm.nappe([[repere @ p for p in a] for a in tube_simple(chemin, 0.005, 6)], SHANI, "objet")
 
 
-# La tête vers l'homme, la croupe qui s'en écarte : parallèle à lui, son flanc passait dans la kutonet.
-BIAIS_DU_SEIR = math.radians(20.0)
+# La tête sous ses paumes, le corps en travers devant lui : parallèle à lui, son flanc passait dans la kutonet.
+BIAIS_DU_SEIR = math.radians(95.0)
 
 
 # Un bouc (`beit_hamikdash_seir.py`) posé à `repere` dans le repère de l'armature ; ses objets s'appellent `nom`.
@@ -79,12 +79,6 @@ def amener_le_par(h, front, cap):
     objet.matrix_basis = (Matrix.Translation((front.x, front.y, h.sol)) @ Matrix.Rotation(math.radians(cap), 4, "Z")
                           @ Matrix.Translation((-ENTRE_LES_CORNES_DU_PAR.x, -ENTRE_LES_CORNES_DU_PAR.y, 0.0)))
     return objet
-
-
-# « פָּרוֹ הָיָה עוֹמֵד בֵּין הָאוּלָם וְלַמִּזְבֵּחַ, רֹאשׁוֹ לַדָּרוֹם … וְכֹהֵן עוֹמֵד בַּמִּזְרָח וּפָנָיו לַמַּעֲרָב, וְסוֹמֵךְ שְׁתֵּי
-# יָדָיו עָלָיו » (Yoma 3:8) : face à l'ouest, le sud est à sa gauche ; la tête tournée vers l'ouest n'est pas faite.
-def front_du_par(h):
-    return Vector((0.30, -0.57, h.sol + ENTRE_LES_CORNES_DU_PAR.z))
 
 
 SEH_BLEND = MODELE / "seh.blend"

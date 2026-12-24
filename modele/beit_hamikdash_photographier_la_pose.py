@@ -30,6 +30,11 @@ STUDIO = ("Same studio, same framing, same light, same plain light grey backgrou
 DOS = ("The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 "
        "degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see {dos}, heels of bare "
        "feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.")
+MEME_HOMME = ("Change the pose of the man in this photograph, completely. THE NEW POSE, to follow exactly, both arms and both hands: {geste} {pieds}, seen slightly from his "
+              "right. HE STAYS the exact same man: same face, same eyes, same nose, same skin, same long pointed brown beard with silver at the chin, same moustache, same curled "
+              "sidelocks, same height. {tenue} Same studio, same framing, same light, same plain light grey background. Whole body from the top of the head covering to the "
+              "toes visible with margin. No other object, no animal, no other person. No text, no letters, no engraving anywhere. Real skin with visible pores, individual "
+              "hairs. Photorealistic, extremely sharp.")
 REPRISE = ("The exact same person as in the photograph, same face, same beard and sidelocks, same garments, same studio, same framing, same light, same "
            "plain light grey background. Only the pose changes, completely: {geste} {pieds}. Whole body from the top of the head covering to the toes visible "
            "with margin. Photorealistic, extremely sharp.")
@@ -79,6 +84,29 @@ HABITS_D_OR = ("His garments are DIFFERENT from the reference: he is the High Pr
                "two fingers high, reaching from ear to ear, held by a sky-blue cord, a little hair showing between the plate and the turban. No letters, no writing.")
 
 
+MEMES_HABITS_D_OR = ("He wears exactly the same golden vestments as in the photograph, unchanged: the white turban with the plain gold band on his forehead, the sleeveless "
+                     "sky-blue robe with bells and pomegranates along its hem, the white linen sleeves and tunic, the breastplate with its twelve stones in four rows of three, "
+                     "the two onyx stones on the shoulders, the gold chains, the striped ephod apron on his back and its narrow belt tied in front.")
+DOS_EN_OR = ("the back of the white linen turban, the blue cord of the gold plate tied at the nape, dark hair at the nape, the two shoulder straps of the ephod, the "
+             "ephod as a wide apron of gold, blue, purple, crimson and white striped cloth covering his whole back down to the ankles, the sleeveless sky-blue robe at its "
+             "sides and below it, with golden bells and pomegranates along the hem above the white tunic, the white linen sleeves")
+VOLUME_EN_OR = ("The bearded High Priest of the Jerusalem Temple in a white linen turban, a thin gold band across his forehead, a sleeveless blue robe with golden bells along the "
+                "hem over a white tunic, a long striped gold-woven apron covering only his back, tied in front with a narrow belt, and a square breastplate with twelve "
+                "gemstones, barefoot")
+
+# Les quatre habits de lin de Kippour (Vayikra 16:4) : rien d'or, ni tsits, ni 'hoshen ; l'avnet de lin lui aussi.
+HABITS_DE_LIN = ("His garments are DIFFERENT from the photograph: he has taken off ALL the golden vestments. No blue robe, no apron, no breastplate, no stones, no chains, no gold "
+                 "band, no bells. He wears ONLY plain white linen: an ankle-length close-fitting tunic of fine natural white woven linen with long sleeves to the wrists; around "
+                 "his body at elbow height a plain white linen sash, six centimetres wide, wound layer over layer, tied in front, its two ends hanging to the knees; and "
+                 "the same white linen turban, set directly on his hair, his forehead bare. The linen is a warm natural white, clearly lighter and warmer than the grey background.")
+MEMES_HABITS_DE_LIN = ("He wears exactly the same plain white linen garments as in the photograph, unchanged: the ankle-length tunic with long sleeves, the plain white linen sash wound "
+                       "around his body at elbow height with its two hanging ends, the white linen turban, his forehead bare.")
+DOS_EN_LIN = ("the back of the white linen turban, brown hair at the nape, the back of the plain white linen tunic with natural folds, the plain white linen sash wound around his "
+              "body at elbow height")
+VOLUME_EN_LIN = ("A bearded High Priest in an ankle-length plain white linen tunic with long sleeves, a plain white linen sash wound around the body at elbow height and a white linen "
+                 "turban, barefoot")
+
+
 class Prise(NamedTuple):
     qui: str
     geste: str
@@ -93,6 +121,15 @@ class Prise(NamedTuple):
 def _cohen(age, traits, geste, dos, volume, pieds=DEBOUT):
     qui = f"A Jewish priest (kohen) serving in the Second Temple in Jerusalem, about {age}, {traits}, {VISAGE_JUIF}."
     return Prise(qui, geste, f"{DOS_DU_COHEN}, {dos}", f"{COHEN_DEBOUT}, barefoot, {volume}", HABITS_DU_COHEN, pieds, "cohen_zerika")
+
+
+# Un seul homme sous tous ses habits : `modele` donne son visage, et `qui` reste vide.
+def _cohen_gadol_en_or(geste, dos, volume, pieds=DEBOUT):
+    return Prise("", geste, f"{DOS_EN_OR}, {dos}", f"{VOLUME_EN_OR}, {volume}", MEMES_HABITS_D_OR, pieds, "cohen_gadol_zahav")
+
+
+def _cohen_gadol_en_lin(geste, dos, volume, pieds=DEBOUT):
+    return Prise("", geste, f"{DOS_EN_LIN}, {dos}", f"{VOLUME_EN_LIN}, {volume}", MEMES_HABITS_DE_LIN, pieds, "cohen_gadol_hazaa")
 
 
 PRISES = {
@@ -262,6 +299,77 @@ PRISES = {
             "twelve stones visible in four rows of three, nothing in front of it. "
             "5) THE RIGHT HAND: lower the right forearm to just below the belt, at navel height, horizontal, reaching forward, so that it no longer hides the breastplate; "
             "hand empty, palm up, fingers curved upward.")),
+    # « וְקוֹרִין לְפָנָיו בְּסֵדֶר הַיּוֹם » (Yoma 1:3) : assis, il écoute.
+    "cohen_gadol_assis": _cohen_gadol_en_or(
+        "He is SEATED, upright, on a plain low backless oak stool, 46 centimetres high, thighs horizontal, knees 30 centimetres apart, shins vertical. The blue robe and the "
+        "white tunic drape over his knees and fall to his ankles. Both forearms rest on his thighs, each hand lying flat, palm down, on the knee of its side, fingers "
+        "relaxed. The breastplate is fully visible. His head is a little lowered, he listens, eyes open, mouth closed.",
+        "he is seated on a low backless oak stool, the ephod falling behind him over the seat, his elbows close to his sides, his hands hidden in front",
+        "seated upright on a low backless wooden stool, both hands resting flat on his knees",
+        "Both bare feet flat on the floor side by side, 25 centimetres apart"),
+    # « הוּא פוֹרֵשׁ וּבוֹכֶה » (Yoma 1:5).
+    "cohen_gadol_bokhe": _cohen_gadol_en_or(
+        "He weeps in silence: his head is bowed forward, his right hand covers his eyes, thumb on one temple, fingers together lying across both closed eyelids, the nose, the "
+        "moustache and the beard still visible below the hand; the right elbow is bent and close to his chest, the forearm vertical, to the right of the breastplate, "
+        "which stays visible. His left arm hangs down naturally, slightly away from his body, hand empty and relaxed. His shoulders are a little rounded.",
+        "his head bowed forward, his right elbow bent with the hand hidden in front of his face, his left arm hanging",
+        "head bowed, his right hand covering his eyes, his left arm hanging"),
+    # « וְנִכְנַס לְהַקְטִיר קְטֹרֶת שֶׁל בֵּין הָעַרְבַּיִם וּלְהֵטִיב אֶת הַנֵּרוֹת » (Yoma 7:4) : la main à la hauteur des lampes, 1,05 m.
+    "cohen_gadol_nerot": _cohen_gadol_en_or(
+        "He tends an oil lamp that is not shown, straight in front of him at waist height: his right arm reaches FORWARD, elbow a little bent, the BACK of his right hand "
+        "facing up and the palm facing the floor, just below the level of the breastplate, thumb and forefinger pointing down and pinched together as if pulling a tiny "
+        "wick out of a lamp below them, the other fingers relaxed; nothing in his hand. His left arm hangs down naturally, slightly away from his body, hand empty and "
+        "relaxed. His head is lowered a little, he looks at his fingertips, eyes open, careful, mouth closed.",
+        "his right arm reaching forward and mostly hidden, his left arm hanging",
+        "his right hand reaching forward at waist height with thumb and forefinger pinched, his left arm hanging"),
+    # « וְהִזָּה מִמֶּנּוּ אַחַת לְמַעְלָה וְשֶׁבַע לְמַטָּה … כְּמַצְלִיף » (Yoma 5:3) ; le même doigt sur les cornes de l'autel d'or (5:5), à 0,88 m.
+    "cohen_gadol_hazaa": Prise(
+        "", "His LEFT forearm is held forward at waist height, elbow bent against his ribs, his left hand empty, palm up, fingers spread a little and curved upward as if a round "
+        "bowl rested in it. His RIGHT arm reaches forward and a little downward, elbow almost straight, in front of his right hip, the right hand at hip height, the "
+        "forefinger alone extended, pointing forward and slightly down, the thumb and the other three fingers folded into the palm. The two hands are 30 centimetres apart. "
+        "He looks at the tip of his right forefinger, head slightly lowered, eyes open, mouth closed, intent.",
+        f"{DOS_EN_LIN}, both elbows a little bent, his hands hidden in front of him",
+        f"{VOLUME_EN_LIN}, his empty left hand held forward at waist height, palm up, his right arm reaching forward and down with the forefinger extended",
+        HABITS_DE_LIN, modele="cohen_gadol_zahav"),
+    # « וְסוֹמֵךְ שְׁתֵּי יָדָיו עָלָיו וּמִתְוַדֶּה » (Yoma 3:8) : le front du taureau à 1,17 m, à sa gauche.
+    "cohen_gadol_viduy_par": _cohen_gadol_en_lin(
+        "He leans with both hands on something that is not shown, in front of him and a little to his left, at the height of the bottom of his chest: both arms reach forward, "
+        "elbows slightly bent, both hands side by side, almost touching, palms facing DOWN and flat, fingers together pointing forward, all at the same height, pressing "
+        "down. His shoulders lean forward over his hands, his back a little inclined, his head bowed, his lips slightly parted in confession, eyes lowered.",
+        "his back a little inclined forward, both arms reaching forward and hidden in front of him",
+        "leaning slightly forward, both arms reaching forward at lower chest height, both hands side by side, palms down and flat"),
+    # « בָּא לוֹ אֵצֶל שָׂעִיר הַמִּשְׁתַּלֵּחַ וְסוֹמֵךְ שְׁתֵּי יָדָיו עָלָיו » (Yoma 6:2) : le front du bouc à 0,97 m, à sa droite.
+    "cohen_gadol_viduy_seir": _cohen_gadol_en_lin(
+        "He leans with both hands on something low that is not shown, in front of him and to his RIGHT, at the height of his hips: he bends forward from the hips, his back "
+        "inclined about 30 degrees, his chest turned a little to his right, both arms reaching forward and down, almost straight, both hands side by side, almost touching, "
+        "palms facing DOWN and flat, fingers together pointing forward, at hip height, pressing down. His head is bowed, his lips slightly parted in confession, eyes "
+        "lowered, his face still visible.",
+        "his back inclined forward and turned a little to his right, both arms reaching forward and down, hidden in front of him",
+        "bending forward from the hips, turned a little to his right, both arms reaching down in front of him, both hands side by side at hip height, palms down and flat"),
+    # « הֶעֱלָה שְׁנֵי הַגּוֹרָלוֹת בִּשְׁתֵּי יָדָיו … הַגְבֵּהַּ יְמִינְךָ » (Rambam Avodat Yom HaKippourim 3:3).
+    "cohen_gadol_goral": _cohen_gadol_en_lin(
+        "He shows what he holds in his two open hands: his RIGHT hand is raised high in front of his right shoulder, at the height of the top of his head, elbow bent; his LEFT "
+        "hand is raised in front of his left shoulder, at the height of his chin, elbow bent. Both hands are EMPTY and OPEN, palms turned up and a little toward his face, "
+        "fingers together and slightly curved. The right hand is clearly higher than the left. Neither hand hides his face. He looks up at his right hand, solemn, "
+        "mouth closed.",
+        "both elbows bent and raised, his right hand higher than his left, both hands seen from behind on each side of his head",
+        "both open hands raised in front of his shoulders, palms up, the right hand as high as the top of his head, the left at chin height"),
+    # « וְחוֹתֶה מִן הַמְאֻכָּלוֹת הַפְּנִימִיּוֹת » (Yoma 4:3), la ma'hta dans la droite (5:1).
+    "cohen_gadol_machta": _cohen_gadol_en_lin(
+        "He scoops with a long-handled shovel held in ONE hand, his right: he leans forward from the hips, his back inclined about 25 degrees, knees a little bent, right arm "
+        "reaching forward and down, right fist at hip height closed around the END of a plain straight golden rod, two centimetres thick, that extends FORWARD and DOWN "
+        "from his fist, away from him, 30 centimetres past the fist, continuing the line of his forearm. The rod never crosses in front of his body. His left arm "
+        "hangs down along his left side, a little back, the left hand empty and relaxed, far from the rod. He looks at the end of the rod, mouth closed.",
+        "his back inclined forward, the right arm and the rod hidden in front of him, his left arm hanging",
+        "leaning forward, his right fist at hip height gripping a thin straight golden rod that points forward and down, his left arm hanging",
+        "Barefoot, both feet flat on the floor, his left foot half a step forward"),
+    # « וְהַכֹּהֵן גָּדוֹל עוֹמֵד וּמְקַבֵּל וְקוֹרֵא » (Yoma 7:1).
+    "cohen_gadol_kore": _cohen_gadol_en_lin(
+        "He reads from a scroll that is not shown: both forearms are held forward at belly height, elbows bent against his ribs; each fist is closed around a plain thin round "
+        "wooden rod, two and a half centimetres thick and 25 centimetres long, standing up out of the fist, the two rods parallel, 35 centimetres apart, tilted a little away "
+        "from him. Between the two rods there is NOTHING, empty air. His head is lowered, he looks between his hands, eyes open, lips slightly parted, reading aloud.",
+        "both elbows bent, his hands hidden in front of him",
+        "both forearms held forward at belly height, each fist gripping a thin upright wooden rod, the two rods parallel"),
 }
 
 
@@ -283,7 +391,8 @@ def retoucher(pose, vue, prompt, depuis, cle):
 
 def photographier_de_face(pose, cle):
     prise = PRISES[pose]
-    prompt = STUDIO.format(qui=prise.qui, tenue=prise.tenue, geste=prise.geste, pieds=prise.pieds)
+    gabarit = STUDIO if prise.qui else MEME_HOMME
+    prompt = gabarit.format(qui=prise.qui, tenue=prise.tenue, geste=prise.geste, pieds=prise.pieds)
     retoucher(pose, "face", prompt, F.televerse(str(POSES / f"{prise.modele}.face.jpg"), cle), cle)
 
 

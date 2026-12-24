@@ -26,6 +26,7 @@ class PrisEnPose(NamedTuple):
     fermeture: dict = {}
     # Où se pose ce que la main ouverte porte.
     paume: Vector = None
+    paume_gauche: Vector = None
     # Le poing fermé sur un manche, et vers où ce manche en sort.
     manche: tuple = None
     # Le bas du me'il, pan de devant puis pan de derrière.
@@ -196,6 +197,8 @@ def prendre_en_pose(nom, pose, pente=(0.0, 0.0)):
         tenir(h, "hatzotzra", hatzotzra, "buste", repere_vers(levres, vers - levres, G.HAUT))
     if "paume" in reperes:
         h = h._replace(paume=debout @ Vector(reperes["paume"]))
+    if "paume_gauche" in reperes:
+        h = h._replace(paume_gauche=debout @ Vector(reperes["paume_gauche"]))
     if "manche" in reperes:
         prise, vers = (debout @ Vector(reperes["manche"][r]) for r in ("prise", "vers"))
         h = h._replace(manche=(prise, vers - prise))
@@ -231,6 +234,21 @@ def preparer_la_meche(h, horloge, t):
     va, monte = 0.05 * horloge.onde(t, 2.5), 0.035 * horloge.onde(t, 5.0, 0.3)
     return h.squelette.resoudre(_tenir_en_vie(horloge, t) | {
         "bras_r": lambda m, poses: G.tourner(G.tourner(m, G.HAUT, va), G.GAUCHE, monte)})
+
+
+# « אַחַת לְמַעְלָה וְשֶׁבַע לְמַטָּה … כְּמַצְלִיף » (Yoma 5:3) : huit coups par boucle, le premier vers le haut.
+def asperger_en_pose(h, horloge, t):
+    periode = horloge.duree / 8
+    coup, u = int(t // periode) % 8, (t % periode) / periode
+    fouet = G.lisse((u - 0.40) / 0.15) * (1.0 - G.lisse((u - 0.70) / 0.25))
+    return h.squelette.resoudre(_tenir_en_vie(horloge, t) | {
+        "bras_r": lambda m, poses: G.tourner(m, G.GAUCHE, (-0.14 if coup == 0 else 0.10) * fouet)})
+
+
+# « מִלְּמַטָּן לְמַעְלָן » (Rambam Avodat Yom HaKippourim 4:2) : le doigt monte le long de la corne.
+def donner_sur_la_corne(h, horloge, t):
+    return h.squelette.resoudre(_tenir_en_vie(horloge, t) | {
+        "bras_r": lambda m, poses: G.tourner(m, G.GAUCHE, 0.06 + 0.06 * horloge.onde(t, 6.0))})
 
 
 # La main pince une fois par battement : elle ouvre vite et revient lentement. La tête suit la mesure, à peine.

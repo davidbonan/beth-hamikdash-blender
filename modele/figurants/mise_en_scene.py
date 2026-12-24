@@ -10,8 +10,8 @@ from beit_hamikdash_visite import AMA
 from blockout.primitives.parametres import Z_AZ, Z_MAARAKHA
 
 from .maillage import Maillage
-from .habillage import HAUT_Z, lier, materiau_de, porter
-from .ustensiles import ECART_DES_ROULEAUX, PRISE_DU_SEFER, RAYON_DU_BOIS, RAYON_DU_MANCHE, sefer, tabouret
+from .habillage import lier, materiau_de, porter
+from .ustensiles import ECART_DES_ROULEAUX, PRISE_DU_SEFER, RAYON_DU_BOIS, sefer, tabouret
 
 
 # `repere` : place au repos de l'objet, en repère d'armature.
@@ -258,31 +258,7 @@ def ecouter(h, a, horloge, t):
                       mains_jointes(h, a))
 
 
-# Le bassin du côté du pouce, ouvert vers le ciel quand la main a pris sa pose `poses`.
-def repere_machta(a, poses):
-    _, centre, axe = G.prise(a, "r", RAYON_DU_MANCHE)
-    haut = a.sq.repos["hand_r"].to_3x3() @ (poses["hand_r"].to_3x3().inverted() @ HAUT_Z)
-    return repere_vers(centre, axe, haut)
-
-
 PENTE_KEVESH = (Z_MAARAKHA - Z_AZ) / 30.0
-
-
-# Tenue par le jarret, l'épaule en bas.
-RAYON_DU_JARRET, JARRET = 0.023, 0.38
-
-
-# « אֶבֶן הָיְתָה לִפְנֵי הַמְּנוֹרָה וּבָהּ שָׁלֹשׁ מַעֲלוֹת שֶׁעָלֶיהָ הַכֹּהֵן עוֹמֵד וּמֵטִיב אֶת הַנֵּרוֹת » (Tamid 3:9) :
-# debout sur la pierre, il se penche sur les lampes ; le kouz attend sur la deuxième marche.
-def hatava(petila):
-    def geste(h, a, horloge, t):
-        va = 0.5 + 0.5 * horloge.onde(t, 2.5)
-        au_dessus = petila(a.sol) + G.HAUT * (0.015 + 0.05 * va)
-        return G.composer(G.debout(a, horloge, t, 0.6, regard=0.02), G.buste(flexion=0.20, torsion=0.08), G.tete(flexion=0.22),
-                          G.bras_ballant(a, "l"), G.doigts(a, "l", 0.3),
-                          poser_la_paume(a, "r", du_bout_des_doigts(au_dessus, -G.HAUT + G.GAUCHE * 0.4, G.DEVANT - G.HAUT * 0.5)),
-                          G.doigts(a, "r", 0.35, 0.45))
-    return geste
 
 
 # Tenu sans peau : `matrice(h, a, horloge, t, poses)` le place dans le repère de l'armature, image par image.

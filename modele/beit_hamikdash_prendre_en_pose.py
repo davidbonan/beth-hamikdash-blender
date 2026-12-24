@@ -87,12 +87,15 @@ CREUX_DE_LA_BARBE = 0.55
 GARDE_DU_VISAGE = 0.45
 # Dans l'unité du volume, de l'axe à la tempe.
 DEMI_VISAGE = 0.062
+DEMI_REGARD, DEMI_JOUE, CLARTE_D_UN_CHEVEU, CLARTE_D_UNE_JOUE, PART_DU_POIL = 0.058, 0.078, 0.36, 0.2, 0.45
 # En mètres : la lisière de la barbe, et la demi-largeur du nez, qu'elle épargne.
 PAS_DU_DUVET, PORTEE_DU_DUVET, DEMI_NEZ = 0.004, 0.007, 0.02
 GRAIN_DE_LA_JOUE = 0.4
+DEMI_RACINE_DU_NEZ, CREUX_DE_L_OEIL = 0.026, 0.62
 COEUR_D_UNE_PEA, POURTOUR_D_UNE_PEA = 0.75, 1.8
 PASSES_SUR_LA_JOUE = 80
 PRES_DE_LA_LAME, CHEVEUX_CHATAINS = 0.12, (0.045, 0.028, 0.02)
+BLEU_DU_MEIL, DEMI_ONYX, LARGEUR_DU_CHATON = 0.04, (0.022, 0.02), 1.3
 SECTEURS_DE_L_OURLET, FIL_DES_PENDANTS = 48, 0.008
 RELIEF_D_UNE_PIERRE, LARGEUR_DE_LA_SERTISSURE = 0.004, 1.28
 FONDU_DU_MIROIR = 0.012
@@ -680,9 +683,12 @@ def dans(points, lieux):
     return np.any([np.linalg.norm(points - lieu[:3], axis=1) < lieu[3] for lieu in lieux], axis=0)
 
 
-def les_mains(points, chair):
-    """La couture des doigts et du disque a gardé la blancheur du disque ; au-delà de la manchette, tout est de la peau."""
-    return dans(points, chair["lieux"]) & (points[:, 1] < chair["avant"])
+def les_mains(points, brute_srgb, chair):
+    """La couture des doigts et du disque a gardé la blancheur du disque ; au-delà de la manchette, tout est de la peau, sauf le me'il où elles reposent."""
+    mains = dans(points, chair["lieux"]) & (points[:, 1] < chair["avant"]) & (brute_srgb[:, 2] - brute_srgb[:, 0] < BLEU_DU_MEIL)
+    if "plus_claire_que" in chair:
+        mains[mains] = moyenne_autour(points[mains], brute_srgb[mains] @ LUMA) > chair["plus_claire_que"]
+    return mains
 
 
 def sous_la_coiffe(points, reperes):
@@ -722,6 +728,18 @@ def peot_pleines(points, reperes, lin):
     return (coeur | (zone | pourtour & lin) & ~tunique) & (sous_la_coiffe(points, reperes) if "coiffe" in reperes else True)
 
 
+def poil_releve(brute_srgb, points, reperes):
+    """Cheveux, péot et barbe là où le volume les a peints foncés, éclats blancs compris : chaque texel suit son voisinage, hors du regard."""
+    poil, tete = reperes["poil"], np.array(reperes["tete"])
+    a_cote, derriere = np.abs(points[:, 0] - tete[0]), points[:, 1] - tete[1]
+    regard = (a_cote < DEMI_REGARD) & (points[:, 2] > poil["moustache"]) & (derriere < 0.03)
+    zone = (a_cote < 0.16) & (np.abs(derriere) < 0.2) & (points[:, 2] > poil["bas"]) & ~regard & sous_la_coiffe(points, reperes)
+    au_menton = points[:, 2] < poil["moustache"] - 0.03
+    fonce = (brute_srgb @ LUMA < np.where(au_menton, poil["clarte"], CLARTE_D_UN_CHEVEU)) & (brute_srgb[:, 2] < brute_srgb[:, 0])
+    zone[zone] = moyenne_autour(points[zone], fonce[zone].astype(float)) > PART_DU_POIL
+    return zone | dans(points, poil["coeur"])
+
+
 def purete(brute_srgb):
     return (brute_srgb[:, 0] - brute_srgb[:, 2]) / np.maximum(brute_srgb[:, 0], 1e-3)
 
@@ -755,7 +773,8 @@ def oter_les_pendants(fin, ourlet, axe):
     part_du_tour = ((np.arctan2(ecart[:, 1], ecart[:, 0]) / math.tau + 0.5) * SECTEURS_DE_L_OURLET).astype(int) % SECTEURS_DE_L_OURLET
     z_bas, z_haut = ourlet
     dessous = (co[:, 2] < z_bas) & (co[:, 2] > z_bas - 0.02)
-    tunique = np.array([np.percentile(rayon[dessous & (part_du_tour == k)], 90) for k in range(SECTEURS_DE_L_OURLET)])[part_du_tour]
+    tunique = np.array([np.percentile(rayon[dessous & (part_du_tour == k)], 90) if (dessous & (part_du_tour == k)).any() else np.inf
+                        for k in range(SECTEURS_DE_L_OURLET)])[part_du_tour]
     dehors = (co[:, 2] > z_bas) & (co[:, 2] < z_haut) & (rayon > tunique)
     co[dehors, :2] = axe[:2] + ecart[dehors] * (tunique / np.maximum(rayon, 1e-6))[dehors, None]
     fin.data.vertices.foreach_set("co", co.ravel())
@@ -774,13 +793,17 @@ def sur_le_hoshen(points, hoshen):
 
 def sertir_le_hoshen(fin, hoshen):
     """Le volume y moulait cinq rangées pâteuses : une face lisse, et ses quatre rangées de trois pierres (Shemot 28:17) en relief."""
+    dedans, ecart = sur_le_hoshen(sommets(fin.data), hoshen)
+    bomber(fin, dedans, np.where(ecart < 1.0, 1.0 + 0.5 * np.sqrt(np.clip(1.0 - ecart ** 2, 0.0, 1.0)), np.clip((LARGEUR_DE_LA_SERTISSURE - ecart) / 0.12, 0.0, 1.0)))
+
+
+def bomber(fin, dedans, bombe):
+    """La surface se lisse, puis se soulève de sa part de RELIEF_D_UNE_PIERRE."""
     me = fin.data
     co = sommets(me)
-    dedans, ecart = sur_le_hoshen(co, hoshen)
     x, y, z = co[dedans].T
     base = np.c_[np.ones(len(x)), x, z, x * x, x * z, z * z]
     face = base @ np.linalg.lstsq(base, y, rcond=None)[0]
-    bombe = np.where(ecart < 1.0, 1.0 + 0.5 * np.sqrt(np.clip(1.0 - ecart ** 2, 0.0, 1.0)), np.clip((LARGEUR_DE_LA_SERTISSURE - ecart) / 0.12, 0.0, 1.0))
     co[dedans, 1] = face - RELIEF_D_UNE_PIERRE * bombe[dedans]
     me.vertices.foreach_set("co", co.ravel())
     me.update()
@@ -789,13 +812,29 @@ def sertir_le_hoshen(fin, hoshen):
     refaire_les_normales(me, rang, np.bincount(rang, dedans) / np.bincount(rang))
 
 
+def sur_un_onyx(points, lieux):
+    """L'écart au centre de l'onyx le plus proche, en demi-pierres."""
+    ecarts = [np.where(np.abs(points[:, 1] - y) < 0.05, (np.abs((points[:, 0] - x) / DEMI_ONYX[0]) ** 4 + np.abs((points[:, 2] - z) / DEMI_ONYX[1]) ** 4) ** 0.25, np.inf)
+              for x, y, z in lieux]
+    return np.min(ecarts, axis=0) if ecarts else np.full(len(points), np.inf)
+
+
+def sertir_les_onyx(fin, lieux):
+    """Là où le volume n'a moulé qu'un fermoir : une pierre bombée dans son chaton."""
+    for lieu in lieux:
+        co = sommets(fin.data)
+        ecart = sur_un_onyx(co, [lieu])
+        bombe = np.where(ecart < 1.0, 1.0 + 0.5 * np.sqrt(np.clip(1.0 - ecart ** 2, 0.0, 1.0)), 1.0)
+        bomber(fin, ecart < LARGEUR_DU_CHATON, bombe)
+
+
 def habits_d_or(brute_srgb, points, reperes):
     """Le me'il bleu, l'or du tsits, des chaînes et des clochettes, les pierres, et l'étoffe rayée de l'éphod et du 'hoshen."""
     habits = reperes["habits_d_or"]
     rouge, vert, bleu = brute_srgb.T
-    azur, dore = bleu - rouge > 0.04, (vert - bleu > rouge - vert) & (rouge - bleu > 0.10)
+    azur, dore = bleu - rouge > BLEU_DU_MEIL, (vert - bleu > rouge - vert) & (rouge - bleu > 0.10)
     bas, haut = np.array(habits["bas"]), np.array(habits["haut"])
-    dedans = np.all((points > bas) & (points < haut), axis=1) & ~dans(points, habits["hors"] + reperes["peot"])
+    dedans = np.all((points > bas) & (points < haut), axis=1) & ~dans(points, habits["hors"] + reperes.get("peot", []))
     avant, z_avant, pente, demi = habits["tsits"]
     au_dessus = points[:, 2] - z_avant - pente * (points[:, 1] - avant)
     tsits = (np.abs(au_dessus) < demi) & dore
@@ -808,9 +847,13 @@ def habits_d_or(brute_srgb, points, reperes):
     z_bas, z_haut = habits["ourlet"]
     tunique = dedans & (points[:, 2] > z_bas) & (points[:, 2] < z_haut + FIL_DES_PENDANTS) & ~azur
     onyx = dans(points, habits["onyx"]) & (vert - rouge > 0.02) & (vert > bleu)
+    # Là où le volume n'a moulé qu'un fermoir, la pierre se pose dessus.
+    a_poser = sur_un_onyx(points, habits.get("onyx_a_poser", []))
+    onyx |= a_poser < 1.0
     en_place, ecart = sur_le_hoshen(points, habits["hoshen"])
-    en_or = tsits | chaines | en_place & (ecart >= 1.0) & (ecart < LARGEUR_DE_LA_SERTISSURE)
+    en_or = tsits | chaines | (a_poser >= 1.0) & (a_poser < LARGEUR_DU_CHATON) | en_place & (ecart >= 1.0) & (ecart < LARGEUR_DE_LA_SERTISSURE)
     cordon = dans(points, habits["cordon"]) & (points[:, 1] > habits["nuque"]) & (au_dessus < demi)
+    cordon |= azur & dans(points, habits.get("pres_du_cordon", []))
     entoure = np.zeros(len(points))
     entoure[dedans] = moyenne_autour(points[dedans], azur[dedans].astype(float))
     # Un fil bleu de l'éphod n'est pas le me'il ; un éclat perdu au milieu du me'il en est.
@@ -818,7 +861,11 @@ def habits_d_or(brute_srgb, points, reperes):
     lin = est_du_lin(brute_srgb) & (rouge - bleu < 0.12) & ~en_place & ~azur
     entre = np.zeros(len(points), dtype=bool)
     entre[dedans] = moyenne_autour(points[dedans], ~(lin | meil)[dedans]) > 0.55
-    parure = dedans & (~lin | entre) & ~meil & ~tunique & (azur | ~dans(points, reperes["barbe"] + habits["cou"]))
+    # Au dos, les fils de lin de l'éphod sont de l'éphod, pas la tunique.
+    if "dos_de_l_ephod" in habits:
+        for bas_du_pan, haut_du_pan in np.array(habits["dos_de_l_ephod"]):
+            entre |= np.all((points > bas_du_pan) & (points < haut_du_pan), axis=1)
+    parure = dedans & (~lin | entre) & ~meil & ~tunique & (azur | ~dans(points, reperes.get("barbe", []) + habits["cou"]))
     teintes = [(en_or, OR_POLI), (onyx, ONYX), (cheveux, CHEVEUX_CHATAINS)]
     return HabitsDOr({"or": en_or, "pierre": onyx | en_place & (ecart < 1.0), "meil": meil, "parure": parure}, teintes, cheveux, tunique)
 
@@ -830,21 +877,24 @@ def matieres_de(brute_srgb, points, reperes):
     tete = np.linalg.norm(points - reperes["tete"], axis=1) < reperes["rayon_de_la_tete"] + 0.03
     en_main = points[:, 2] > reperes["hanche"][2] - 0.25
     aucun = np.zeros(len(points), dtype=bool)
-    mains = les_mains(points, reperes["chair"]) if "chair" in reperes else aucun
+    mains = les_mains(points, brute_srgb, reperes["chair"]) if "chair" in reperes else aucun
     # Le blanc de l'œil, ou un éclat que le volume a laissé près de l'oreille.
     epaules = reperes.get("epaules", reperes["tete"][2] - 0.13)
     egare = lin & tete & (points[:, 2] > epaules) & sous_la_coiffe(points - [0.0, 0.0, -0.012], reperes) if "coiffe" in reperes else aucun
     egare &= ~mains
     lin &= ~egare
+    if "jupe" in reperes:
+        lin |= (points[:, 2] > reperes["jupe"][0]) & (points[:, 2] < reperes["jupe"][1])
     a_cote = np.abs(points[:, 0] - reperes["tete"][0]) > DEMI_VISAGE
     habits = habits_d_or(brute_srgb, points, reperes) if "habits_d_or" in reperes else HabitsDOr(dict.fromkeys(DES_HABITS_D_OR, aucun), [], aucun, aucun)
     candidats = {nom: masque & ~mains for nom, masque in habits.matieres.items()} | {
         # La bûche ou le membre que les mains portent : ni peau ni lin, quelle que soit sa couleur.
         "tenu": dans(points, reperes["tenu"]) & ~mains if "tenu" in reperes else aucun,
         "etoffe": etoffe_teinte(brute_srgb, points, reperes["avnet"]) if "avnet" in reperes else aucun,
-        "poil": (poil_gris(brute_srgb, points, reperes) & ~mains if "barbe_grise" in reperes else ~lin & poil_sombre(clarte, points, reperes))
+        "poil": (poil_gris(brute_srgb, points, reperes) & ~mains if "barbe_grise" in reperes else ~lin & ~(mains & ("poil" in reperes)) & poil_sombre(clarte, points, reperes))
         | (peot_pleines(points, reperes, lin) if "peot" in reperes else aucun)
-        | (barbe_pleine(points, reperes["barbe"], lin) if "barbe" in reperes else aucun) | egare & a_cote | habits.cheveux,
+        | (barbe_pleine(points, reperes["barbe"], lin) if "barbe" in reperes else aucun)
+        | (poil_releve(brute_srgb, points, reperes) & ~mains if "poil" in reperes else aucun) | egare & a_cote | habits.cheveux,
         "cuir": dans(points, reperes["cuir"]) & (clarte > 0.6) & (chaleur > 0.12) & (chaleur < 0.33) & ~mains if "cuir" in reperes else aucun,
         "lin": (lin | habits.tunique) & ~mains,
         "bois": ~tete & ((chaleur > 0.33) | en_main & (purete(brute_srgb) > PURETE_DU_BOIS)) & ("bois" in reperes),
@@ -936,24 +986,25 @@ class Vue:
         self.photo = lire(bpy.data.images.load(str(POSES / f"{pose}.{PHOTO_DE.get(nom, nom)}.jpg")))[::-1, :, :3]
         self.camera = Camera(reperes["cameras"][nom], self.photo.shape[1])
         accroches = reperes["accroches"].get(nom)
-        self.accrocher = Plaque(accroches, self.photo.shape[1]) if nom in PHOTO_DE or len(accroches or ()) >= Plaque.AU_MOINS else lambda pixels: pixels
+        self.accrocher = Plaque(accroches, self.photo.shape[1]) if accroches and (nom in PHOTO_DE or len(accroches) >= Plaque.AU_MOINS) else lambda pixels: pixels
         etoffe = est_du_lin(self.photo) & (self.photo[..., 0] - self.photo[..., 2] > 0.02)
         self.lin = lin_sans_ombre(lineaire(self.photo), etoffe)
         self.corps = corps
         self.lieu = corps.vu_par(nom, reperes["cameras"])
         self.de_trois_quarts = abs(self.camera.reglages[0]) > DE_TROIS_QUARTS
 
-    def prendre(self, points, normales):
+    def prendre(self, points, normales, marge=0.012):
         corps = self.corps
         pixels, profondeur = self.camera(points)
-        visible = self._vus(pixels, profondeur)
+        visible = self._vus(pixels, profondeur, marge)
         sur_la_photo = self.accrocher(pixels)
         prise = echantillonner(self.photo, sur_la_photo)
         accord = corps.accord(prise)
         lin = corps.matieres["lin"]
         poids = np.clip((normales @ self.camera.vers_l_oeil() - 0.12) / 0.5, 0.0, 1.0) ** 2 * visible * accord * self.lieu
         poids[lin] *= loin_du_bord(visible[lin], accord[lin], pixels[lin], self.photo.shape)
-        poids[lin] = fondre_les_bords(poids, corps.plein)[lin]
+        a_fondre = lin | corps.releve & corps.regard
+        poids[a_fondre] = fondre_les_bords(poids, corps.plein)[a_fondre]
         prise = lineaire(prise)
         prise[lin] = echantillonner(self.lin, sur_la_photo[lin])
         for masque in (corps.matieres["bois"], corps.matieres["peau"] & ~corps.visage):
@@ -969,9 +1020,9 @@ class Vue:
                 oter_le_studio(prise, normales, corps.creux, peau)
         return Prise(prise, poids)
 
-    def _vus(self, pixels, profondeur):
+    def _vus(self, pixels, profondeur, marge):
         pixels_du_corps, profondeur_du_corps = self.camera(np.vstack([self.corps.points, self.corps.ecrans]))
-        return vus(np.r_[pixels_du_corps, pixels], np.r_[profondeur_du_corps, profondeur], self.photo.shape)[len(pixels_du_corps):]
+        return vus(np.r_[pixels_du_corps, pixels], np.r_[profondeur_du_corps, profondeur], self.photo.shape, marge=marge)[len(pixels_du_corps):]
 
 
 class Corps:
@@ -986,12 +1037,17 @@ class Corps:
         self.pommettes = reperes["tete"][2] - 0.025
         self.matieres = matieres_de(srgb(brute), points, reperes)
         # La lanière de la photo traverse la main, et le volume n'en a pas : la main garde la couleur du volume.
-        self.mains = les_mains(points, reperes["chair"]) if "chair" in reperes else np.zeros(len(points), dtype=bool)
+        self.mains = les_mains(points, srgb(brute), reperes["chair"]) if "chair" in reperes else np.zeros(len(points), dtype=bool)
         # Ce que la photo montre et que la maille n'a plus à cette place.
         self.ecrans = releves["ecrans"]
         self.visage = np.linalg.norm(points - reperes["tete"], axis=1) < reperes["rayon_de_la_tete"]
         self.peot = dans(points, reperes["peot"]) if "peot" in reperes else np.zeros(len(points), dtype=bool)
         self.barbe = dans(points, reperes["barbe"]) if "barbe" in reperes else np.zeros(len(points), dtype=bool)
+        self.releve = "poil" in reperes
+        if self.releve:
+            au_menton = np.abs(points[:, 0] - self.axe) < DEMI_REGARD
+            self.barbe = self.matieres["poil"] & au_menton & (points[:, 2] < reperes["poil"]["moustache"] - 0.055)
+            self.peot = self.matieres["poil"] & (np.abs(points[:, 0] - self.axe) > DEMI_JOUE) & (points[:, 1] < reperes["tete"][1])
         devant = (points[:, 1] < reperes["tete"][1] - 0.03) & (points[:, 2] > self.pommettes) & (np.abs(points[:, 0] - self.axe) < DEMI_VISAGE)
         self.regard = self.visage & self.matieres["peau"] & devant
         self.teintes = habits_d_or(srgb(brute), points, reperes).teintes if "habits_d_or" in reperes else []
@@ -1025,9 +1081,11 @@ class Corps:
 def completer_par_symetrie(vue, corps, directe):
     """Le visage est pris de trois quarts : au-delà de l'arête du nez, son côté caché se fond dans le miroir de l'autre."""
     points, normales = corps.points * [-1, 1, 1] + [2 * corps.axe, 0, 0], corps.normales * [-1, 1, 1]
-    reflet = vue.prendre(points, normales)
-    au_dela = np.clip((corps.points[:, 0] - corps.axe + 0.001) / FONDU_DU_MIROIR, 0.0, 1.0) * vue.de_trois_quarts
-    manque = np.clip(1.0 - directe.poids / 0.3, 0.0, 1.0) * (corps.points[:, 0] > corps.axe - 0.001)
+    # Un visage n'est pas tout à fait symétrique : son reflet passe un peu sous la joue, et s'y croyait caché.
+    reflet = vue.prendre(points, normales, marge=0.035 if corps.releve else 0.012)
+    vers_le_cache = (corps.points[:, 0] - corps.axe) * (1.0 if vue.camera.reglages[0] < 0 else -1.0)
+    au_dela = np.clip((vers_le_cache + 0.001) / FONDU_DU_MIROIR, 0.0, 1.0) * vue.de_trois_quarts
+    manque = np.clip(1.0 - directe.poids / 0.3, 0.0, 1.0) * (vers_le_cache > -0.001)
     part = np.maximum(au_dela, manque) * (corps.visage & ~corps.matieres["lin"]) * (reflet.poids > 0.05)
     poids = directe.poids * (1 - part) + reflet.poids * part
     couleur = (directe.couleur * (directe.poids * (1 - part))[:, None] + reflet.couleur * (reflet.poids * part)[:, None])
@@ -1140,8 +1198,8 @@ def sans_ecart(teinte, masque, ecart):
 
 def accorder_au_lieu(couleur, corps):
     matieres = corps.matieres
-    clair = matieres["poil"] & (couleur @ LUMA > CLARTE_DU_POIL) & (not corps.gris)
-    pointe_du_pea = clair & (corps.points[:, 2] < corps.pommettes - 0.045) & (np.abs(corps.points[:, 0] - corps.axe) > 0.045)
+    clair = matieres["poil"] & (couleur @ LUMA > (CLARTE_D_UNE_JOUE if corps.releve else CLARTE_DU_POIL)) & (not corps.gris)
+    pointe_du_pea = clair & (corps.points[:, 2] < corps.pommettes - 0.045) & (np.abs(corps.points[:, 0] - corps.axe) > (DEMI_JOUE if corps.releve else 0.045))
     neutre = np.ptp(couleur, axis=1) < 0.12 * couleur.max(axis=1)
     pointe_du_pea |= clair & (corps.peot | neutre)
     couleur[pointe_du_pea] = np.median(couleur[matieres["poil"] & ~clair], axis=0)
@@ -1171,6 +1229,10 @@ def accorder_au_lieu(couleur, corps):
     par_texel = clarte[:, 0]
     if not corps.imberbe:
         fondre_la_barbe(par_texel, corps)
+    if corps.releve:
+        # De trois quarts, l'ombre au coin de l'œil et son miroir cernaient les deux yeux comme des lunettes.
+        racine_du_nez = corps.regard & (np.abs(corps.points[:, 0] - corps.axe) < DEMI_RACINE_DU_NEZ)
+        par_texel[racine_du_nez] = np.maximum(par_texel[racine_du_nez], CREUX_DE_L_OEIL * CLARTE_DE_LA_PEAU)
     bord, force = egaliser_les_plaques(par_texel, corps)
     reflet = np.full(len(clarte), REFLET_DE_LA_PEAU)
     reflet[bord] += (1.03 - REFLET_DE_LA_PEAU) * force
@@ -1293,7 +1355,8 @@ def main():
         doubler_le_devant(fin, reperes["devant"])
     if "habits_d_or" in reperes:
         sertir_le_hoshen(fin, reperes["habits_d_or"]["hoshen"])
-        oter_les_pendants(fin, reperes["habits_d_or"]["ourlet"], np.array(reperes["hanche"]))
+        sertir_les_onyx(fin, reperes["habits_d_or"].get("onyx_a_poser", []))
+        oter_les_pendants(fin, reperes["habits_d_or"]["ourlet"], np.array(reperes["habits_d_or"].get("axe", reperes["hanche"])))
     if "joues" in reperes:
         lisser_les_joues(fin, reperes["joues"])
     if "tubes" in reperes:

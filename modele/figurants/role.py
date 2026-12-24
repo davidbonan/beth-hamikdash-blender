@@ -7,8 +7,8 @@ from .ustensiles import kinor, tziltzal
 from .mise_en_scene import BATTEMENT, MESURES, TEKIA, Stade, frapper, jouer_kinor, repere_cymbale, repere_kinor, tenir
 from .bigdei_kehouna import cohen
 from .genere import passer_son_tour
-from .pris_en_pose import (chanter_en_pose, frapper_en_pose, jeter_le_sang, pincer, porter_en_pose, prendre_en_pose,
-                           preparer_la_meche, sonner_en_pose, veiller)
+from .pris_en_pose import (asperger_en_pose, chanter_en_pose, donner_sur_la_corne, frapper_en_pose, jeter_le_sang, pincer,
+                           porter_en_pose, prendre_en_pose, preparer_la_meche, sonner_en_pose, veiller)
 from .tenues import fidele, levi
 
 
@@ -85,7 +85,20 @@ EN_POSE = {
     "tzoarei_haleviim_2": EnPose("levi_enfant", chanter_en_pose, 0.95, miroir=True, avance=4 * BATTEMENT),
     "shomer_levi": EnPose("levi_garde", veiller),
     "zerika": EnPose("cohen_zerika", jeter_le_sang),
-    "bigdei_zahav_5": EnPose("cohen_gadol_zahav", jeter_le_sang),
+    "bigdei_zahav_1": EnPose("cohen_gadol_assis", porter_en_pose),
+    "bigdei_zahav_4": EnPose("cohen_gadol_bokhe", porter_en_pose),
+    "bigdei_zahav_6": EnPose("cohen_gadol_nerot", preparer_la_meche),
+    "bigdei_lavan_1": EnPose("cohen_gadol_hazaa", porter_en_pose),
+    "bigdei_lavan_2": EnPose("cohen_gadol_viduy_par", porter_en_pose),
+    "bigdei_lavan_3": EnPose("cohen_gadol_goral", porter_en_pose),
+    "bigdei_lavan_4": EnPose("cohen_gadol_machta", porter_en_pose),
+    "bigdei_lavan_5": EnPose("cohen_gadol_hazaa", asperger_en_pose, ustensile="mizrak"),
+    "bigdei_lavan_6": EnPose("cohen_gadol_hazaa", donner_sur_la_corne, ustensile="mizrak"),
+    "bigdei_lavan_7": EnPose("cohen_gadol_kore", porter_en_pose),
+    "sair_hamishtaleach": EnPose("cohen_gadol_viduy_seir", porter_en_pose),
+    "bigdei_zahav_2": EnPose("cohen_gadol_zahav", porter_en_pose),
+    "bigdei_zahav_3": EnPose("cohen_gadol_zahav", porter_en_pose),
+    "bigdei_zahav_5": EnPose("cohen_gadol_zahav", jeter_le_sang, ustensile="mizrak"),
     "kiddoush_yadayim": EnPose("cohen_kiddoush", porter_en_pose),
     "melihat_haevarim": EnPose("cohen_melach", porter_en_pose, pente=(-PENTE_DU_KEVESH, 0.0)),
     "siddour_hamaarakha": EnPose("cohen_gizra", porter_en_pose),

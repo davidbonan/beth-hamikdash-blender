@@ -1,0 +1,29 @@
+{
+ "face": {
+  "prompt": "The exact same man as in the photograph: same face, same eyes, same nose, same skin, same long pointed brown beard with silver at the chin, same moustache, same curled sidelocks, same height. Same studio, same framing, same light, same plain light grey background. He wears exactly the same golden vestments as in the photograph, unchanged: the white turban with the plain gold band on his forehead, the sleeveless sky-blue robe with bells and pomegranates along its hem, the white linen sleeves and tunic, the breastplate with its twelve stones in four rows of three, the two onyx stones on the shoulders, the gold chains, the striped ephod apron on his back and its narrow belt tied in front. Only his pose changes, completely: He tends an oil lamp that is not shown, straight in front of him at waist height: his right arm reaches FORWARD, elbow a little bent, the BACK of his right hand facing up and the palm facing the floor, just below the level of the breastplate, thumb and forefinger pointing down and pinched together as if pulling a tiny wick out of a lamp below them, the other fingers relaxed; nothing in his hand. His left arm hangs down naturally, slightly away from his body, hand empty and relaxed. His head is lowered a little, he looks at his fingertips, eyes open, careful, mouth closed. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No other object, no animal, no other person. No text, no letters, no engraving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7ba36/MgyesI5L85iw7AyHOZb5n.jpg",
+  "retouche": "geste refait dans ChatGPT"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the white linen turban, the blue cord of the gold plate tied at the nape, dark hair at the nape, the two shoulder straps of the ephod, the ephod as a wide apron of gold, blue, purple, crimson and white striped cloth covering his whole back down to the ankles, the sleeveless sky-blue robe at its sides and below it, with golden bells and pomegranates along the hem above the white tunic, the white linen sleeves, his right arm reaching forward and mostly hidden, his left arm hanging, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7ba3a/KpccF_XMdfDI1hQPBgidN_e8deb21bccf34b569aab1960d4cbfda4.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7ba36/MgyesI5L85iw7AyHOZb5n.jpg",
+    "https://v3b.fal.media/files/b/0ab7ba3a/KpccF_XMdfDI1hQPBgidN_e8deb21bccf34b569aab1960d4cbfda4.png"
+   ],
+   "prompt": "The bearded High Priest of the Jerusalem Temple in a white linen turban, a thin gold band across his forehead, a sleeveless blue robe with golden bells along the hem over a white tunic, a long striped gold-woven apron covering only his back, tied in front with a narrow belt, and a square breastplate with twelve gemstones, barefoot, his right hand reaching forward at waist height with thumb and forefinger pinched, his left arm hanging"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7ba4b/4ZG74nEwkx1cZjyi6595P_base_basic_pbr.glb"
+ }
+}

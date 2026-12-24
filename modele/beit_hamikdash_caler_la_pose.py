@@ -24,6 +24,10 @@ LIBERTE_DU_LACET = 0.17
 REDUCTION_DU_CALAGE, REDUCTION_DES_ACCROCHES = 8, 2
 POINTS_PAR_TRIANGLE = 6
 PART_DE_LA_TETE = 0.155
+# Lacet, tangage, roulis, perspective, échelle, x, y : ce que la tête peut s'écarter du corps, et le premier pas de sa recherche.
+REDUCTION_DU_VISAGE = 4
+LIBERTE_DU_VISAGE = np.array([0.35, 0.30, 0.10, 0.0, 0.05, 0.05, 0.05])
+PAS_DU_VISAGE = np.array([0.05, 0.04, 0.02, 0.0, 0.008, 0.006, 0.006])
 
 
 def chaleur(image):
@@ -132,6 +136,34 @@ class Calage:
                                  np.array([0.1, 0.03, 0.01, 0.05, 0.02, 0.02, 0.02]), 150) for ecart in (-0.15, -0.05, 0.05, 0.15)]
         reglages = min(departs, key=lambda d: d[1])[0]
         return self.chercher(reglages, np.array([0.04, 0.02, 0.006, 0.04, 0.008, 0.006, 0.006]), 700)
+
+
+class CalageDuVisage(Calage):
+    """La tête seule, repartie de la caméra du corps : le volume ne la penche ni ne la tourne tout à fait comme la photo."""
+
+    def __init__(self, volume, photo, reglages):
+        super().__init__(volume, photo, np.degrees(reglages[0]))
+        self.photo = reduire(photo, REDUCTION_DU_VISAGE)
+        haut = volume.points[:, 2].max()
+        tete = volume.points[:, 2] > haut - 1.3 * PART_DE_LA_TETE * volume.hauteur
+        self.points = volume.points[tete]
+        self.valeurs = plages(volume.couleurs[tete], np.ones(tete.sum()))
+        pixels, _ = Camera(reglages, self.photo.shape[1])(self.points)
+        self.bas = int(np.percentile(pixels[self.points[:, 2] > haut - PART_DE_LA_TETE * volume.hauteur][:, 1], 98))
+        (gauche, cime), droite = pixels.min(0).astype(int) - 12, int(pixels[:, 0].max()) + 12
+        self.cadre = np.s_[max(cime, 0):self.bas, max(gauche, 0):droite]
+        self.sous_la_barbe = 2 * self.bas - cime
+        self.cible = plages(self.photo, silhouette(self.photo).astype(float))
+        self.depart = reglages
+
+    def ecart(self, reglages):
+        vue = peindre_les_points(Camera(reglages, self.cible.shape[1]), self.points, self.valeurs, np.zeros_like(self.cible))
+        abus = np.maximum(np.abs(reglages - self.depart) - LIBERTE_DU_VISAGE, 0).sum()
+        return (np.abs(vue - self.cible)[self.cadre] * [0.7, 1.0, 1.0]).mean() + abus
+
+    def camera(self):
+        departs = [self.chercher(self.depart + [lacet, tangage, 0, 0, 0, 0, 0], PAS_DU_VISAGE, 120) for lacet in (-0.12, 0.0, 0.12) for tangage in (-0.08, 0.08)]
+        return self.chercher(min(departs, key=lambda d: d[1])[0], PAS_DU_VISAGE / 2, 500)
 
 
 class Correlation:
@@ -260,6 +292,15 @@ def main():
         ecrire_la_planche(PLANCHES / f"{pose}.{nom}.png", vue, petite, trouvees)
         cameras[nom] = reglages.tolist()
         accroches[nom] = (trouvees * REDUCTION_DES_ACCROCHES + REDUCTION_DES_ACCROCHES / 2).round(1).tolist()
+        if nom == "face" and not {"bois", "barbe_grise"} & set(reperes):
+            calage = CalageDuVisage(volume, photo, reglages)
+            du_visage, ecart_du_visage = calage.camera()
+            trouvees_au_visage, vue, petite = accrocher(volume, photo, du_visage)
+            trouvees_au_visage = trouvees_au_visage[trouvees_au_visage[:, 1] < calage.sous_la_barbe * REDUCTION_DU_VISAGE / REDUCTION_DES_ACCROCHES]
+            ecrire_la_planche(PLANCHES / f"{pose}.visage.png", vue, petite, trouvees_au_visage)
+            cameras["visage"] = du_visage.tolist()
+            accroches["visage"] = (trouvees_au_visage * REDUCTION_DES_ACCROCHES + REDUCTION_DES_ACCROCHES / 2).round(1).tolist()
+            print(f"  visage : lacet {np.degrees(du_visage[0]):.1f}°, tangage {np.degrees(du_visage[1]):.1f}°, écart {ecart_du_visage:.4f}, {len(trouvees_au_visage)} accroches")
         print(f"  {nom} : lacet {np.degrees(reglages[0]):.1f}°, écart {ecart:.4f}, {len(trouvees)} accroches", flush=True)
     chemin.write_text(json.dumps(reperes | {"cameras": cameras, "accroches": accroches}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{pose} : calée en {time.time() - debut:.0f} s")
