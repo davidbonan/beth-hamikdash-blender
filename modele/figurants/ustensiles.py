@@ -6,7 +6,7 @@ from mathutils import Matrix, Vector
 
 import beit_hamikdash_gestes as G
 
-from .matieres import ARGENT, BOYAU, BRONZE, CHAIR, CHENE, ETOUPE, OR
+from .matieres import ARGENT, BOYAU, BRONZE, CHENE, ETOUPE, OR
 from .maillage import TOUR, pave, tube
 from .habillage import HAUT_Z
 
@@ -90,7 +90,7 @@ MACHTA_DE_CHAQUE_JOUR = Machta(ARGENT, 0.12, 1.1)
 # La prise à l'origine, le manche le long du z, le bassin au bout, ouvert vers le x du repère.
 def machta(mm, braises, repere, modele):
     k = modele.echelle_du_bassin
-    manche = [Vector((0.0, 0.0, z)) for z in np.linspace(-modele.manche_derriere_la_prise, 0.18, 5)]
+    manche = [Vector((0.0, 0.0, z)) for z in np.linspace(-modele.manche_derriere_la_prise, 0.18 + 0.03 * k, 5)]
     mm.nappe([[repere @ p for p in a] for a in tube_simple(manche, RAYON_DU_MANCHE, 8)], modele.metal, "objet")
     fond = repere @ Matrix.Translation((0.0, 0.0, 0.18 + 0.135 * k)) @ Matrix.Rotation(math.pi / 2.0, 4, "Y")
     bassin = ((0.0, 0.004), (0.006, 0.118), (0.077, 0.135), (0.080, 0.137))
@@ -117,27 +117,6 @@ def avouka(mm, repere):
     mm.nappe(anneaux, ETOUPE, "objet", pole_fin=repere @ Vector((0.0, 0.0, 0.47)))
 
 
-def bout_a_bout(mm, repere, chemin, rayons, couleur, n=10):
-    chemin = [Vector((0.0, 0.0, -0.01)) + chemin[0]] + chemin
-    rayons = [0.004] + list(rayons)
-    mm.nappe([[repere @ p for p in a] for a in tube(chemin, rayons, n)], couleur, "objet", pole_fin=repere @ chemin[-1])
-
-
-# Une bûche de la ma'arakha (Tamid 2:3), le long du z du repère.
-RAYON_GIZRA = 0.045
-
-
-def gizra(mm, repere, longueur=0.72, rayon=RAYON_GIZRA):
-    chemin = [Vector((0.0, 0.0, z)) for z in np.linspace(-longueur / 2, longueur / 2, 6)]
-    bout_a_bout(mm, repere, chemin, [rayon * (1.0 + 0.08 * math.sin(3.1 * k)) for k in range(6)], CHENE)
-
-
-# Une patte avant du tamid (Tamid 4:3), l'épaule en haut du repère, le sabot en bas.
-def ever(mm, repere):
-    chemin = [Vector((0.0, y, z)) for z, y in ((0.0, 0.0), (0.12, 0.0), (0.24, -0.03), (0.34, -0.03), (0.46, -0.02))]
-    bout_a_bout(mm, repere, chemin, (0.055, 0.050, 0.030, 0.024, 0.022), CHAIR, 12)
-
-
 def tabouret(mm, centre, hauteur, cote=0.38):
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
@@ -147,13 +126,17 @@ def tabouret(mm, centre, hauteur, cote=0.38):
 
 
 KLAF = (0.86, 0.80, 0.64)
+ECART_DES_ROULEAUX, HAUTEUR_DU_KLAF = 0.28, 0.44
+# Le bois dépasse assez du rouleau pour que le poing s'y ferme.
+RAYON_DU_BOIS, BOIS_EN_PLUS = 0.014, 0.13
+PRISE_DU_SEFER = -(HAUTEUR_DU_KLAF / 2 + 0.065)
 
 
 # La colonne ouverte entre ses deux rouleaux ; repère : z le long des rouleaux, x de l'un à l'autre, y vers le lecteur.
-def sefer(mm, repere, ecart=0.28, hauteur=0.44):
+def sefer(mm, repere, ecart=ECART_DES_ROULEAUX, hauteur=HAUTEUR_DU_KLAF):
     for s in (-1.0, 1.0):
-        axe = [Vector((s * ecart / 2, 0.0, z)) for z in np.linspace(-hauteur / 2 - 0.07, hauteur / 2 + 0.07, 4)]
-        mm.nappe([[repere @ p for p in a] for a in tube_simple(axe, 0.014, 8)], CHENE, "objet")
+        axe = [Vector((s * ecart / 2, 0.0, z)) for z in np.linspace(-hauteur / 2 - BOIS_EN_PLUS, hauteur / 2 + BOIS_EN_PLUS, 4)]
+        mm.nappe([[repere @ p for p in a] for a in tube_simple(axe, RAYON_DU_BOIS, 8)], CHENE, "objet")
         roule = [Vector((s * ecart / 2, 0.0, z)) for z in np.linspace(-hauteur / 2, hauteur / 2, 4)]
         mm.nappe([[repere @ p for p in a] for a in tube_simple(roule, 0.04, 12)], KLAF, "objet")
     xs = np.linspace(-ecart / 2 + 0.04, ecart / 2 - 0.04, 9)

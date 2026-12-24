@@ -4,12 +4,11 @@ from beit_hamikdash_visite import Z_EZI, Z_EZN
 
 from ..corps import Gabarit, _alea
 from ..maillage import TOUR
-from ..ustensiles import avouka, hatzotzra
-from ..mise_en_scene import TEKIA, Accessoire, bouche, dans_la_poigne, tekia, trompette_tenue
-from ..bigdei_kehouna import cohen
+from ..ustensiles import avouka
+from ..mise_en_scene import Accessoire, dans_la_poigne
 from ..tenues import fidele
 from ..danse import JET, RAYON_MANCHE, Hora, jongler, torche_jonglee
-from ..role import Role, _musicien
+from ..role import Role, _musicien, _tokea
 
 
 CENTRE_DES_MAALOT = 15.0    # amot : X_ULAM_NIKANOR du blockout, devant l'אוּלָם, d'où les quinze demi-cercles sont tracés
@@ -30,14 +29,7 @@ def _levi_des_maalot(i):
 
 # Chacun ouvert de 35° vers son côté de la porte : de face, la trompette se cachait derrière les poings.
 def _toke(k, y):
-    nom = f"tokei_hatzotzrot_{k + 1}"
-
-    def batir():
-        h = cohen(nom, Gabarit(1.72 + 0.06 * _alea(nom, 1), age=0.45 + 0.3 * _alea(nom, 0)))
-        h.bouche = bouche(h)
-        return h
-    return Role(nom, "tokei_hatzotzrot", batir, tekia, (3.0, y, Z_EZI), math.copysign(35.0, y), duree=TEKIA,
-                accessoires=(Accessoire("hatzotzra", hatzotzra, trompette_tenue),))
+    return _tokea(f"tokei_hatzotzrot_{k + 1}", "tokei_hatzotzrot", (3.0, y, Z_EZI), math.copysign(35.0, y))
 
 
 RONDE = (78.0, 14.0)        # amot : CHOIX, hors des allées du parcours, entre les mâts de l'est et l'axe

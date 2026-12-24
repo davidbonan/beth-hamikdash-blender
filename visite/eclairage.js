@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { astreDu, environnement, rayonsDu, lumieresDu, peindreDome, teinterAir } from "./ciel.js";
 import { TEMPS_FLAMME, flamme } from "./flamme.js";
-import { CUITE_DU_MOMENT, VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
+import { CUITE_DU_MOMENT, ETENDUE_DE_LA_MENORA, VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
 import { LAMPES, LUEURS_DE, SOUFFLE_DES_BRAISES } from "./partage.js";
 import { FINESSE_LOINTAINE, cadrerLesOmbres, calerSurLesTexels, tracerOmbreLointaine } from "./ombres.js";
 import { PROFIL } from "./qualite.js";
@@ -25,6 +25,8 @@ const BRAISE = { ...LAMPES.braise, portee: 8, carte: 512 };
 const FEU = { couleur: 0xff8a3a, intensite: 600, portee: 60, carte: 1024, hauteur: 3.0 };
 // L'or est métallique, il ne diffuse rien : à 150 cd l'or poli du mur brûlait autour d'elle, à 600 il brûlait déjà mat.
 const MENORA = { ...LAMPES.menora, portee: 18, carte: 512 };
+// À sa seule largeur, elle blanchissait encore le visage et effaçait les plis de qui l'allume.
+const RETENUE_DE_PRES = 8;
 // Les mâts d'or de l'Ezrat Nashim, qui ne brûlent que la nuit de Sim'hat Beit HaSho'éva (Soucca 5:2).
 const SHOEVA = { couleur: 0xffc58a, intensite: 600, portee: 200, carte: 1024 };
 const HAUTEUR_FLAMME_SHOEVA = 1.2;
@@ -135,7 +137,10 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
       centre.add(meche.position);
     });
     // Au-dessus des mèches et non entre elles : à un doigt de la lampe du milieu, son or brûlait.
-    const point = centre.divideScalar(flammes.length).add(new THREE.Vector3(0, MENORA.hauteur, 0));
+    centre.divideScalar(flammes.length);
+    const largeur = 2 * Math.max(...flammes.map((p) => centre.distanceTo(new THREE.Vector3(...p))));
+    const point = centre.add(new THREE.Vector3(0, MENORA.hauteur, 0));
+    ETENDUE_DE_LA_MENORA.value.set(...point, RETENUE_DE_PRES * largeur ** 2);
     lumiereMenora = poserLampe(MENORA, point, PROFIL.sanctuaire);
   }
 

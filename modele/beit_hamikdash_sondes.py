@@ -125,6 +125,14 @@ def peau_de(materiau):
     return dose.inputs[1]
 
 
+def sans_metal(materiau):
+    """L'or ne diffuse rien : la passe Diffuse l'aurait cuit en noir."""
+    metal = next(n for n in materiau.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled").inputs["Metallic"]
+    for lien in list(metal.links):
+        materiau.node_tree.links.remove(lien)
+    metal.default_value = 0.0
+
+
 def texels_de_peau(materiau):
     bsdf = next(n for n in materiau.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
     carte = bsdf.inputs["Roughness"].links[0].from_node.inputs[0].links[0].from_node.image
@@ -157,6 +165,7 @@ def cuire_la_pose(role, sources):
     plein = normales.sum(axis=-1) > 0.05
     # Hors des îlots, la carte de rugosité déborde : ces texels-là ne reçoivent rien.
     peau = texels_de_peau(corps.data.materials[0]) & plein
+    sans_metal(corps.data.materials[0])
     transparence = peau_de(corps.data.materials[0])
     transparence.default_value = 0.0
     opaque = irradiance_sur(corps, image, sources)

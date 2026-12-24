@@ -7,12 +7,13 @@ from blockout.primitives.parametres import Z_MAARAKHA
 
 from ..matieres import ARGENT, CHENE, OR
 from ..corps import _alea
+from ..genere import plier_la_robe
 from ..maillage import Maillage, pave
 from ..habillage import porter
 from ..ustensiles import tourner_profil, tube_simple
-from ..mise_en_scene import (Accessoire, assis, dans_la_poigne, ecouter, incliner_la_coupe, mains_aux_genoux,
-                             repere_mizrak, repere_vers, tenir, tenir_la_coupe, vers_la_figure, zerika)
-from ..role import LEVIIM_INSTRUMENTS, Role, _israelite, _levi, _tokea, _un_cohen
+from ..mise_en_scene import (Accessoire, Contact, assis, dans_la_poigne, ecouter, incliner_a_deux_mains, mains_aux_genoux,
+                             mains_autour, repere_devant, repere_mizrak, repere_vers, poser_la_paume, saisir, tenir, vers_la_figure, zerika)
+from ..role import LEVIIM_INSTRUMENTS, Role, cohen_en_pose, _israelite, _levi, _tokea, _un_cohen
 from ..betes import DEMI_EPAISSEUR_DU_SEH, VENTRE_DU_PENDU, poser_seh, seh_couche, seh_debout, seh_pendu
 
 
@@ -50,12 +51,11 @@ def makel(mm, repere, longueur=1.90):
 
 
 # « שָׁחַט יִשְׂרָאֵל וְקִבֵּל הַכֹּהֵן » (Pesa'him 5:6) : penché sur l'agneau, le bazikh tenu sous la gorge — « שֶׁמָּא יַנִּיחוּם ».
-def recevoir_le_sang(coupe):
+def recevoir_le_sang(pied_de_la_coupe):
     def geste(h, a, horloge, t):
         return G.composer(G.pied(a, "l", G.GAUCHE * 0.08), G.pied(a, "r", -G.GAUCHE * 0.08), G.respiration(horloge, t),
-                          G.bassin(Vector((0.0, 0.16, -0.32)), tangage=0.42), G.buste(flexion=0.62), G.tete(flexion=0.30),
-                          G.bras(a, "l", coupe + G.GAUCHE * 0.09), G.bras(a, "r", coupe - G.GAUCHE * 0.09),
-                          G.paume(a, "l", -G.GAUCHE), G.paume(a, "r", G.GAUCHE), G.doigts(a, "l", 0.3), G.doigts(a, "r", 0.3))
+                          G.bassin(Vector((0.0, 0.18, -0.44)), tangage=0.50), G.buste(flexion=0.75), G.tete(flexion=0.30),
+                          mains_autour(a, lambda poses: Matrix.Translation(pied_de_la_coupe), 0.09, 0.06))
     return geste
 
 
@@ -63,12 +63,12 @@ def recevoir_le_sang(coupe):
 def shechita(gorge):
     def geste(h, a, horloge, t):
         va = horloge.onde(t, 1.4)
-        return G.composer(G.pied(a, "l", G.GAUCHE * 0.10), G.pied(a, "r", -G.GAUCHE * 0.10), G.respiration(horloge, t),
-                          G.bassin(Vector((0.0, 0.16, -0.30)), tangage=0.40), G.buste(flexion=0.58), G.tete(flexion=0.35),
-                          G.bras(a, "l", gorge + Vector((0.16, 0.05, 0.10))),
-                          G.bras(a, "r", gorge + Vector((-0.10, 0.04 * va, 0.08))),
-                          G.paume(a, "l", -G.HAUT), G.paume(a, "r", -G.GAUCHE), G.doigts(a, "l", 0.35),
-                          G.poigne(a, "r", RAYON_DU_MANCHE_DE_SAKIN))
+        corps = G.composer(G.pied(a, "l", G.GAUCHE * 0.10), G.pied(a, "r", -G.GAUCHE * 0.10), G.respiration(horloge, t),
+                           G.bassin(Vector((0.0, 0.18, -0.46)), tangage=0.50), G.buste(flexion=0.80), G.tete(flexion=0.25))
+        sur_la_tete = Contact(gorge + Vector((0.16, 0.0, -0.01)), -G.HAUT, G.DEVANT - G.HAUT * 0.4)
+        corps = G.composer(corps, poser_la_paume(a, "l", sur_la_tete), G.doigts(a, "l", 0.35))
+        # La lame sort du côté du petit doigt, couchée en travers de la gorge.
+        return saisir(a, corps, RAYON_DU_MANCHE_DE_SAKIN, {"r": gorge + Vector((-0.17, 0.05 * va, 0.06))}, {"r": Vector((-1.0, 0.0, 0.25))})
     return geste
 
 
@@ -140,8 +140,19 @@ RANGEES = ((ARGENT, -33.0, 0.0), (OR, -29.0, 180.0))
 RANG_Y = (23.0, 19.0, 15.0, 11.0)
 
 
+# Au creux de la main droite ouverte, son fond pointu entre les doigts.
+def _cohen_en_pose_au_bazikh(nom, ou, cap, metal):
+    role = cohen_en_pose(nom, 0.35 + 0.45 * _alea(nom, 0), ou, cap, "bazikhin")
+
+    def batir():
+        h = role.batir()
+        tenir(h, "bazikh", bazikh(metal), "buste", repere_vers(h.paume, G.HAUT, G.GAUCHE))
+        return h
+    return role._replace(batir=batir)
+
+
 def _rangees():
-    return [_cohen_au_bazikh(f"bazikhin_{r * len(RANG_Y) + k + 1}", "bazikhin", (x, y, Z_AZ), cap, couleur, tenir_la_coupe(0.09))
+    return [_cohen_en_pose_au_bazikh(f"bazikhin_{r * len(RANG_Y) + k + 1}", (x, y, Z_AZ), cap, couleur)
             for r, (couleur, x, cap) in enumerate(RANGEES) for k, y in enumerate(RANG_Y)]
 
 
@@ -160,19 +171,19 @@ def _shechitat_hapessah():
 
     def avec_le_seh(h):
         poser_seh(h, f"{shochet}_seh", seh_couche(gorge_de(SHOCHET_OU, SHOCHET_CAP, h.sol), 20.0))
-        return h
+        return plier_la_robe(h)
 
     mekabel = "shechitat_hapessah_2"
 
     def mekabel_batir():
-        h = _un_cohen(mekabel)
+        h = plier_la_robe(_un_cohen(mekabel))
         mm = Maillage()
         bazikh(OR)(mm, Matrix.Translation(gorge_de(MEKABEL_OU, MEKABEL_CAP, h.sol) + Vector((0.0, 0.08, 0.03))))
         porter(h, mm, f"{mekabel}_bazikh")
         return h
 
     def mekabel_geste(h, a, horloge, t):
-        return recevoir_le_sang(gorge_de(MEKABEL_OU, MEKABEL_CAP, a.sol) + Vector((0.0, 0.08, 0.06)))(h, a, horloge, t)
+        return recevoir_le_sang(gorge_de(MEKABEL_OU, MEKABEL_CAP, a.sol) + Vector((0.0, 0.08, 0.03)))(h, a, horloge, t)
 
     return [_israelite(shochet, lambda h, a, horloge, t: shechita(gorge_de(SHOCHET_OU, SHOCHET_CAP, a.sol))(h, a, horloge, t),
                        SHOCHET_OU, SHOCHET_CAP, "shechitat_hapessah", tete="kippa", apres=avec_le_seh)._replace(
@@ -237,9 +248,9 @@ def _magis():
 
     def batir():
         h = _un_cohen(nom, (0.45, 0.30))
-        tenir(h, "magis", magis, "spine_03", repere_mizrak(h))
+        tenir(h, "magis", magis, "spine_03", repere_devant(h))
         return h
-    return Role(nom, nom, batir, incliner_la_coupe(RAYON_DU_MAGIS - 0.01), (-32.0, -15.2, Z_MAARAKHA), 90.0, famille="cohanim")
+    return Role(nom, nom, batir, incliner_a_deux_mains(RAYON_DU_MAGIS - 0.02, 0.025), (-32.0, -15.2, Z_MAARAKHA), 90.0, famille="cohanim")
 
 
 # Le deuxième groupe sur la dernière marche du 'Heil, chacun son pessa'h près de lui, dans sa peau (Pesa'him 65b).
@@ -251,7 +262,7 @@ def _yoshev(k):
 
     def avec_son_pessah(h):
         poser_seh(h, f"{nom}_seh", seh_couche(Vector((0.55, 0.10, h.sol + DEMI_EPAISSEUR_DU_SEH)), 180.0), etire=True)
-        return h
+        return plier_la_robe(h)
     return _israelite(nom, assis_sur_la_marche, (151.8, YOSHVIM_Y[k], Z_EZN - 6.0), 8.0 * (_alea(nom, 6) - 0.5),
                       "yoshvim_bacheil", apres=avec_son_pessah)
 

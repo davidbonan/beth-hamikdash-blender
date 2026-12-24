@@ -34,17 +34,28 @@ ECART_DU_RELEVE = 0.006
 # Ce que la visite charge de chaque carte, cuite à COTE : la rugosité ne dit que quatre matières.
 COTE_DE = {"couleur": 1280, "normale": 1024, "orm": 512}
 LUMA = np.array([0.2126, 0.7152, 0.0722])
-RUGOSITE = {"lin": 0.90, "peau": 0.62, "poil": 0.82, "bois": 0.50, "etoffe": 0.90, "cuir": 0.55}
+OR_POLI, ONYX = (0.83, 0.58, 0.22), (0.012, 0.012, 0.014)
+# En part de la largeur et de la hauteur du 'hoshen, sur la photo : ses quatre rangées de trois (Shemot 28:17).
+COLONNES_DU_HOSHEN, RANGEES_DU_HOSHEN = (0.23, 0.52, 0.80), (0.17, 0.38, 0.60, 0.81)
+DEMI_PIERRE = (0.085, 0.06)
+RUGOSITE = {"lin": 0.90, "peau": 0.62, "poil": 0.82, "bois": 0.50, "etoffe": 0.90, "cuir": 0.55, "tenu": 0.70,
+            "or": 0.30, "pierre": 0.18, "meil": 0.88, "parure": 0.76}
+# Le reste ne conduit pas.
+METAL = {"or": 1.0}
 # Ni le fil ni le reflet d'une photo n'y tombent juste : le volume garde leur couleur.
-DU_VOLUME = ("etoffe", "cuir")
+PAS_DE_LA_PIECE, ENVERS_DE_LA_ROBE = 0.005, 0.05
+# L'homme tourne la tête vers l'objectif quand le volume la garde dans l'axe du corps : la même photo sert deux fois, sa tête par sa propre caméra.
+PHOTO_DE = {"visage": "face"}
+DU_VOLUME = ("etoffe", "cuir", "tenu")
+DES_HABITS_D_OR = ("or", "pierre", "meil", "parure")
 # Les boucles de la barbe, sculptées une à une, se lisaient en vers luisants ; les rides, en balafres.
-RELIEF = {"lin": 1.0, "peau": 0.6, "poil": 0.45, "bois": 1.0, "etoffe": 1.0, "cuir": 0.8}
-# Le lin des Léviim et des cohanim (figurants/matieres.py), et ce que la photo garde de ses ombres larges : les plis fins et la trame restent entiers.
+RELIEF = {"lin": 1.0, "peau": 0.6, "poil": 0.45, "bois": 1.0, "etoffe": 1.0, "cuir": 0.8, "tenu": 1.0,
+          "or": 0.6, "pierre": 1.0, "meil": 0.8, "parure": 0.5}
+# Le lin des Léviim et des cohanim (figurants/matieres.py). La lumière cuite creuse déjà ses plis : ceux de la photo s'y ajoutaient, en plaques grises coupées net où elle ne voyait plus.
 LIN = np.array([0.80, 0.78, 0.72])
-OMBRE_LARGE = 0.2
 CONTRASTE_DU_LIN = 0.75
 # Au-delà, ce n'est plus un fil ni un pli : une tache que la photo a posée là.
-FIL_DU_LIN = (0.84, 1.10)
+FIL_DU_LIN = (0.90, 1.06)
 # Sous les ombres du Temple, plus creusées que celles du studio, la chair et le bois de la photo viraient à l'orange.
 SATURATION = {"peau": 0.78, "bois": 0.80, "poil": 0.9}
 CORRECTION_MAX = 1.7
@@ -57,15 +68,20 @@ FINESSE_D_UNE_MECHE = (0.0006, 0.0005, 0.0003, 0.0001)
 EPAISSEUR_DU_DISQUE = 0.019
 # Dans l'unité du volume, du bord de la manchette à la paume.
 LONGUEUR_DU_POIGNET = 0.035
+LONGUEUR_D_UNE_BARBE = 0.17
 # Au-dessus de cette clarté linéaire, le poil sculpté ne porte que du duvet : c'est de la joue.
 CLARTE_DU_POIL = 0.09
 # En sRGB, dans la couleur du volume : le lin est plus clair que toute barbe grise, la peau plus chaude et plus pure, le bois plus pur encore.
 CLARTE_DU_LIN, CHALEUR_DU_POIL_GRIS, PURETE_DU_POIL_GRIS, PURETE_DU_BOIS = 0.80, 0.14, 0.33, 0.47
+# En sRGB, sur la photo : au-delà, la barbe lit la main ou la joue.
+CLARTE_DE_LA_BARBE, CHALEUR_DE_LA_BARBE_GRISE = 0.52, 0.12
 # La joue sous le duvet, et l'écart de teinte qu'une même peau se permet.
 PART_DU_DUVET, PART_DU_DUVET_GRIS = 0.38, 0.8
 ECART_DE_TEINTE = 1.08
 # À la tempe, le poil gris lisait la peau de la photo : une mèche orange.
-ECART_DU_POIL_GRIS = 1.2
+ECART_DU_POIL_GRIS, SATURATION_DU_POIL_GRIS = 1.2, 0.45
+# La joue ombrée et le menton au jour ne sont qu'une barbe : en part, ce que leur écart de clarté perd.
+ACCORD_DE_LA_BARBE_GRISE = 0.7
 # En part de sa clarté médiane : plus sombre, une ombre de la photo y perçait un trou.
 CREUX_DE_LA_BARBE = 0.55
 GARDE_DU_VISAGE = 0.45
@@ -74,6 +90,11 @@ DEMI_VISAGE = 0.062
 # En mètres : la lisière de la barbe, et la demi-largeur du nez, qu'elle épargne.
 PAS_DU_DUVET, PORTEE_DU_DUVET, DEMI_NEZ = 0.004, 0.007, 0.02
 GRAIN_DE_LA_JOUE = 0.4
+COEUR_D_UNE_PEA, POURTOUR_D_UNE_PEA = 0.75, 1.8
+PASSES_SUR_LA_JOUE = 80
+PRES_DE_LA_LAME, CHEVEUX_CHATAINS = 0.12, (0.045, 0.028, 0.02)
+SECTEURS_DE_L_OURLET, FIL_DES_PENDANTS = 48, 0.008
+RELIEF_D_UNE_PIERRE, LARGEUR_DE_LA_SERTISSURE = 0.004, 1.28
 FONDU_DU_MIROIR = 0.012
 # En radians : en deçà, la photo de face montre les deux joues, et le miroir n'en dédoublerait que le nez.
 DE_TROIS_QUARTS = 0.35
@@ -89,7 +110,7 @@ CARRE_DE_LIN = (690, 1500, 260)
 PIXELS_PAR_UNITE = 1180
 ANGLES_DE_REPRISE = (45.0, 15.0)
 PART_D_UNE_ECRASEE = 0.15
-RAYON_DE_L_OMBRE, RAYON_DU_BORD = 45, 20
+RAYON_DE_L_OMBRE, RAYON_DU_BORD = 14, 20
 
 
 def lineaire(c):
@@ -120,6 +141,11 @@ def importer(chemin):
     objet.parent = None
     objet.matrix_world = Matrix.Identity(4)
     return objet
+
+
+def mettre_a_l_echelle(objet, reperes):
+    """Le générateur donne à tous la même hauteur ; un homme penché y est donc trop gros, et ses repères avec lui."""
+    objet.data.transform(Matrix.Scale(reperes.get("echelle", 1.0), 4))
 
 
 def tube(bm, uv, chemin, rayons, texel, n=10):
@@ -193,6 +219,101 @@ def oter_la_coupe(fin, coupe):
     return cachait
 
 
+def oter_les_tubes(fin, tubes):
+    """La trompette moulée, hors des mains qui la cachent : la vraie prendra sa place. Rend ce qu'elle cachait à la photo."""
+    bm = bmesh.new()
+    bm.from_mesh(fin.data)
+    centres = np.array([f.calc_center_median()[:] for f in bm.faces])
+    dedans = np.zeros(len(centres), dtype=bool)
+    for tube_ in tubes:
+        depart, bout = np.array(tube_["de"]), np.array(tube_["a"])
+        axe = bout - depart
+        le_long = (centres - depart) @ axe / (axe @ axe)
+        ecart = np.linalg.norm(centres - depart - np.outer(le_long, axe), axis=1)
+        dedans |= (le_long > 0.0) & (le_long < 1.0) & (ecart < tube_["rayon"])
+    bmesh.ops.delete(bm, geom=[f for f, d in zip(bm.faces, dedans) if d], context="FACES")
+    fermer_les_trous(bm, [tube_["trou"] for tube_ in tubes if "trou" in tube_])
+    bm.to_mesh(fin.data)
+    bm.free()
+    return centres[dedans]
+
+
+def tendre_entre_les_bords(arbre, xs, zs):
+    """Le dos de la robe, d'un bord sain du trou à l'autre : la surface de Coons que ses quatre lisières portent."""
+    dos = lambda x, z: arbre.ray_cast(Vector((x, 1.0, z)), Vector((0.0, -1.0, 0.0)))[0].y
+    gauche, droite = (np.array([dos(x, z) for z in zs]) for x in (xs[0], xs[-1]))
+    bas, haut = (np.array([dos(x, z) for x in xs]) for z in (zs[0], zs[-1]))
+    u, v = np.linspace(0, 1, len(xs))[None], np.linspace(0, 1, len(zs))[:, None]
+    coins = (1 - v) * ((1 - u) * bas[0] + u * bas[-1]) + v * ((1 - u) * haut[0] + u * haut[-1])
+    return (1 - u) * gauche[:, None] + u * droite[:, None] + (1 - v) * bas[None] + v * haut[None] - coins
+
+
+def refermer_la_robe(fin, trou):
+    """Le générateur a emmêlé l'endroit et l'envers du drap : ce qui affleure s'en va, une pièce le remplace."""
+    bm = bmesh.new()
+    bm.from_mesh(fin.data)
+    uv = bm.loops.layers.uv.active
+    arbre = BVHTree.FromBMesh(bm)
+    xs, zs = (np.arange(*trou[axe], PAS_DE_LA_PIECE) for axe in "xz")
+    fond = tendre_entre_les_bords(arbre, xs, zs)
+    bm.faces.ensure_lookup_table()
+    texel = bm.faces[arbre.find_nearest(Vector((xs[0], fond[0, 0], zs[0])))[2]].loops[0][uv].uv.copy()
+    a_oter = []
+    for f in bm.faces:
+        x, y, z = f.calc_center_median()
+        if xs[1] < x < xs[-2] and zs[1] < z < zs[-2] and y > fond[int((z - zs[0]) / PAS_DE_LA_PIECE), int((x - xs[0]) / PAS_DE_LA_PIECE)] - ENVERS_DE_LA_ROBE:
+            a_oter.append(f)
+    bmesh.ops.delete(bm, geom=a_oter, context="FACES")
+    coudre(bm, [[(x, fond[j, i], z) for i, x in enumerate(xs)] for j, z in enumerate(zs)], texel)
+    bm.to_mesh(fin.data)
+    bm.free()
+
+
+def coudre(bm, points, texel):
+    """Une pièce de lin, son endroit vers l'arrière quand les rangées vont vers +x."""
+    uv = bm.loops.layers.uv.active
+    grille = [[bm.verts.new(p) for p in rangee] for rangee in points]
+    for bas, haut in zip(grille, grille[1:]):
+        for i in range(len(bas) - 1):
+            for coins in ((bas[i], haut[i], haut[i + 1]), (bas[i], haut[i + 1], bas[i + 1])):
+                face = bm.faces.new(coins)
+                face.smooth = True
+                for boucle in face.loops:
+                    boucle[uv].uv = texel
+
+
+def doubler_le_devant(fin, piece):
+    """Le même emmêlement derrière les pans de l'avnet, qui cachent la lisière du haut : une pièce bombée, d'un flanc à l'autre."""
+    bm = bmesh.new()
+    bm.from_mesh(fin.data)
+    arbre = BVHTree.FromBMesh(bm)
+    xs, zs = (np.arange(*piece[axe], PAS_DE_LA_PIECE) for axe in "xz")
+    devant = lambda x, z: arbre.ray_cast(Vector((x, -1.0, z)), Vector((0.0, 1.0, 0.0)))[0].y
+    u = np.linspace(0.0, 1.0, len(xs))
+    rangees = [(1 - u) * devant(xs[0], z) + u * devant(xs[-1], z) - 4 * u * (1 - u) * piece["bombe"] for z in zs]
+    bm.faces.ensure_lookup_table()
+    texel = bm.faces[arbre.find_nearest(Vector((xs[-1], rangees[0][-1], zs[0])))[2]].loops[0][bm.loops.layers.uv.active].uv.copy()
+    coudre(bm, [list(zip(xs, ys, [z] * len(xs)))[::-1] for ys, z in zip(rangees, zs)], texel)
+    bm.to_mesh(fin.data)
+    bm.free()
+
+
+def fermer_les_trous(bm, lieux):
+    """Où le tube entrait dans la barbe : le bord se referme sur lui-même, à la couleur de ce qui l'entoure."""
+    uv = bm.loops.layers.uv.active
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    for lieu in lieux:
+        centre = Vector(lieu[:3])
+        bords = [e for e in bm.edges if e.is_boundary and all((v.co - centre).length < lieu[3] for v in e.verts)]
+        voisine = {v: v.link_loops[0][uv].uv.copy() for e in bords for v in e.verts}
+        faces = bmesh.ops.holes_fill(bm, edges=bords, sides=0)["faces"]
+        for face in bmesh.ops.triangulate(bm, faces=faces)["faces"]:
+            face.smooth = True
+            for boucle in face.loops:
+                boucle[uv].uv = voisine[boucle.vert]
+        print(f"  {len(bords)} arêtes de bord, {len(faces)} trous fermés", flush=True)
+
+
 def tourner_la_main(fin, main):
     """La paume penchait, rien n'y tenait : elle se relève et se tourne vers le haut, au poignet, sous la manchette."""
     poignet = Vector(main["poignet"])
@@ -263,6 +384,45 @@ class Inscription:
         return points + ((replie - long_) * self.longueur * dedans)[:, None] * self.axe
 
 
+def refaire_les_normales(me, rang, force):
+    """Le volume arrive avec ses normales : là où la peau a bougé, celles de ses nouvelles faces."""
+    coins, normales = np.empty(len(me.loops), dtype=int), np.empty(3 * len(me.loops))
+    me.loops.foreach_get("vertex_index", coins)
+    me.corner_normals.foreach_get("vector", normales)
+    faces, aires, tailles = np.empty(3 * len(me.polygons)), np.empty(len(me.polygons)), np.empty(len(me.polygons), dtype=int)
+    me.polygons.foreach_get("normal", faces)
+    me.polygons.foreach_get("area", aires)
+    me.polygons.foreach_get("loop_total", tailles)
+    par_coin = np.repeat(faces.reshape(-1, 3) * aires[:, None], tailles, axis=0)
+    lisses = np.stack([np.bincount(rang[coins], par_coin[:, axe], len(force)) for axe in range(3)], axis=1)
+    part = np.minimum(1.0, 4.0 * force)[rang[coins], None]
+    voulues = (1 - part) * normales.reshape(-1, 3) + part * (lisses / np.maximum(np.linalg.norm(lisses, axis=1, keepdims=True), 1e-12))[rang[coins]]
+    me.normals_split_custom_set((voulues / np.maximum(np.linalg.norm(voulues, axis=1, keepdims=True), 1e-6)).tolist())
+
+
+def lisser_les_joues(fin, joues):
+    """Sous l'œil et le long du nez, le volume généré plisse la peau en arêtes vives, qui se lisaient en balafres."""
+    me = fin.data
+    co = sommets(me)
+    _, premier, rang = np.unique(np.round(co, 6), axis=0, return_index=True, return_inverse=True)
+    rang = rang.ravel()
+    lieux = co[premier]
+    force = np.max([np.clip((1.0 - np.linalg.norm(lieux - j[:3], axis=1) / j[3]) / 0.4, 0.0, 1.0) for j in joues], axis=0)
+    aretes = np.empty(2 * len(me.edges), dtype=int)
+    me.edges.foreach_get("vertices", aretes)
+    aretes = rang[aretes.reshape(-1, 2)]
+    aretes = aretes[(force[aretes] > 0).any(axis=1)]
+    bouts, voisins = np.r_[aretes[:, 0], aretes[:, 1]], np.r_[aretes[:, 1], aretes[:, 0]]
+    compte = np.maximum(np.bincount(bouts, minlength=len(lieux)), 1)[:, None]
+    for _ in range(PASSES_SUR_LA_JOUE):
+        moyenne = np.stack([np.bincount(bouts, lieux[voisins, axe], len(lieux)) for axe in range(3)], axis=1) / compte
+        lieux = lieux + 0.5 * force[:, None] * (moyenne - lieux)
+    me.vertices.foreach_set("co", lieux[rang].ravel())
+    me.update()
+    refaire_les_normales(me, rang, force)
+    print(f"  joues : {(force > 0).sum()} sommets lissés", flush=True)
+
+
 def reduire(objet, triangles, groupe=""):
     reduction = objet.modifiers.new("reduction", "DECIMATE")
     reduction.ratio = min(1.0, triangles / len(objet.data.polygons))
@@ -282,6 +442,7 @@ def alleger(fin, grossis):
     bm = bmesh.new()
     bm.from_mesh(leger.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(leger.data)
     bm.free()
     reduire(leger, PREMIERE_PASSE)
@@ -446,6 +607,8 @@ class Camera:
 # Une plaque mince posée sur les accroches : elles se rejoignent, et tout ce qui est entre elles suit sans rupture.
 class Plaque:
     LISSAGE = 1e-3
+    # Moins que cela, elle extrapole : le sonneur y prenait sa peau dans sa barbe.
+    AU_MOINS = 20
 
     def __init__(self, accroches, largeur):
         a = np.array(accroches) / largeur
@@ -501,13 +664,11 @@ def flou(carte, rayon, passes=3):
 
 
 def lin_sans_ombre(photo, lin):
-    """Le lin de la photo, ramené à LIN : ses ombres larges et sa dominante s'effacent, le pli et le fil restent."""
+    """Le lin de la photo, ramené à LIN : ses ombres et sa dominante s'effacent, le fil et l'arête du pli restent."""
     plein = lin.astype(float)
     part = np.maximum(flou(plein, RAYON_DE_L_OMBRE), 1e-3)
     large = flou(photo * plein[..., None], RAYON_DE_L_OMBRE) / part[..., None]
-    clarte = large @ LUMA
-    garde = (clarte / np.median(clarte[lin])) ** OMBRE_LARGE
-    fil = np.clip((photo @ LUMA / np.maximum(clarte, 1e-3)) ** CONTRASTE_DU_LIN * garde, *FIL_DU_LIN)
+    fil = np.clip((photo @ LUMA / np.maximum(large @ LUMA, 1e-3)) ** CONTRASTE_DU_LIN, *FIL_DU_LIN)
     return fil[..., None] * LIN
 
 
@@ -544,6 +705,23 @@ def poil_gris(brute_srgb, points, reperes):
     return zone & (clarte < CLARTE_DU_LIN) & ((chaleur < CHALEUR_DU_POIL_GRIS) | (clarte < 0.33) | sous_le_menton)
 
 
+def barbe_pleine(points, lieux, lin):
+    """Tout y est du poil, jusqu'aux éclats blancs que le volume y a peints ; un vrai pan de tunique, lui, reste du lin."""
+    zone = dans(points, lieux)
+    pan = moyenne_autour(points[zone], lin[zone].astype(float)) > 0.5
+    zone[zone] = ~(lin[zone] & pan)
+    return zone
+
+
+def peot_pleines(points, reperes, lin):
+    """La péa sort de dessous la coiffe. Son cœur est du poil, même peint en blanc par le volume ; à son pourtour, un vrai pan de tunique reste du lin."""
+    autour = lambda part: dans(points, [[*lieu[:3], part * lieu[3]] for lieu in reperes["peot"]])
+    coeur, zone, pourtour = autour(COEUR_D_UNE_PEA), autour(1.0), autour(POURTOUR_D_UNE_PEA)
+    tunique = np.zeros(len(points), dtype=bool)
+    tunique[pourtour] = lin[pourtour] & (moyenne_autour(points[pourtour], lin[pourtour].astype(float)) > 0.5)
+    return (coeur | (zone | pourtour & lin) & ~tunique) & (sous_la_coiffe(points, reperes) if "coiffe" in reperes else True)
+
+
 def purete(brute_srgb):
     return (brute_srgb[:, 0] - brute_srgb[:, 2]) / np.maximum(brute_srgb[:, 0], 1e-3)
 
@@ -551,11 +729,98 @@ def purete(brute_srgb):
 def etoffe_teinte(brute_srgb, points, avnet):
     """L'avnet : ses fils de couleur, et les blancs qu'ils encadrent."""
     bas, haut = np.array(avnet)
-    dedans = np.all((points[:, [0, 2]] > bas) & (points[:, [0, 2]] < haut), axis=1)
-    teinte = dedans & (np.ptp(brute_srgb, axis=1) > 0.13)
+    axes = [0, 2] if len(bas) == 2 else [0, 1, 2]
+    dedans = np.all((points[:, axes] > bas) & (points[:, axes] < haut), axis=1)
+    bleu = brute_srgb[:, 2] - brute_srgb[:, 0] > 0.03
+    teinte = dedans & ((np.ptp(brute_srgb, axis=1) > 0.13) | bleu)
     entre = np.zeros(len(points), dtype=bool)
     entre[dedans] = moyenne_autour(points[dedans], teinte[dedans].astype(float)) > 0.4
     return teinte | entre
+
+
+class HabitsDOr(NamedTuple):
+    matieres: dict
+    # (texels, couleur linéaire) : ce que ni la photo ni le volume ne disent juste.
+    teintes: list
+    cheveux: np.ndarray
+    # Ce qui en paraît sous le me'il, là où pendaient clochettes et grenades.
+    tunique: np.ndarray
+
+
+def oter_les_pendants(fin, ourlet, axe):
+    """Le volume moulait clochettes et grenades en perles toutes pareilles : rabattues sur la tunique, les vraies prendront leur place."""
+    co = sommets(fin.data)
+    ecart = co[:, :2] - axe[:2]
+    rayon = np.linalg.norm(ecart, axis=1)
+    part_du_tour = ((np.arctan2(ecart[:, 1], ecart[:, 0]) / math.tau + 0.5) * SECTEURS_DE_L_OURLET).astype(int) % SECTEURS_DE_L_OURLET
+    z_bas, z_haut = ourlet
+    dessous = (co[:, 2] < z_bas) & (co[:, 2] > z_bas - 0.02)
+    tunique = np.array([np.percentile(rayon[dessous & (part_du_tour == k)], 90) for k in range(SECTEURS_DE_L_OURLET)])[part_du_tour]
+    dehors = (co[:, 2] > z_bas) & (co[:, 2] < z_haut) & (rayon > tunique)
+    co[dehors, :2] = axe[:2] + ecart[dehors] * (tunique / np.maximum(rayon, 1e-6))[dehors, None]
+    fin.data.vertices.foreach_set("co", co.ravel())
+    fin.data.update()
+
+
+def sur_le_hoshen(points, hoshen):
+    """En part de sa largeur et de sa hauteur, et l'écart à la pierre la plus proche, en demi-pierres."""
+    (gauche, bas), (droite, haut) = hoshen["bas"], hoshen["haut"]
+    u, v = (points[:, 0] - gauche) / (droite - gauche), (haut - points[:, 2]) / (haut - bas)
+    en_travers = np.min([np.abs(u - c) for c in COLONNES_DU_HOSHEN], axis=0) / DEMI_PIERRE[0]
+    de_haut = np.min([np.abs(v - c) for c in RANGEES_DU_HOSHEN], axis=0) / DEMI_PIERRE[1]
+    dedans = (u > 0) & (u < 1) & (v > 0) & (v < 1) & (points[:, 1] < hoshen["arriere"])
+    return dedans, (en_travers ** 4 + de_haut ** 4) ** 0.25
+
+
+def sertir_le_hoshen(fin, hoshen):
+    """Le volume y moulait cinq rangées pâteuses : une face lisse, et ses quatre rangées de trois pierres (Shemot 28:17) en relief."""
+    me = fin.data
+    co = sommets(me)
+    dedans, ecart = sur_le_hoshen(co, hoshen)
+    x, y, z = co[dedans].T
+    base = np.c_[np.ones(len(x)), x, z, x * x, x * z, z * z]
+    face = base @ np.linalg.lstsq(base, y, rcond=None)[0]
+    bombe = np.where(ecart < 1.0, 1.0 + 0.5 * np.sqrt(np.clip(1.0 - ecart ** 2, 0.0, 1.0)), np.clip((LARGEUR_DE_LA_SERTISSURE - ecart) / 0.12, 0.0, 1.0))
+    co[dedans, 1] = face - RELIEF_D_UNE_PIERRE * bombe[dedans]
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+    _, rang = np.unique(np.round(co, 6), axis=0, return_inverse=True)
+    rang = rang.ravel()
+    refaire_les_normales(me, rang, np.bincount(rang, dedans) / np.bincount(rang))
+
+
+def habits_d_or(brute_srgb, points, reperes):
+    """Le me'il bleu, l'or du tsits, des chaînes et des clochettes, les pierres, et l'étoffe rayée de l'éphod et du 'hoshen."""
+    habits = reperes["habits_d_or"]
+    rouge, vert, bleu = brute_srgb.T
+    azur, dore = bleu - rouge > 0.04, (vert - bleu > rouge - vert) & (rouge - bleu > 0.10)
+    bas, haut = np.array(habits["bas"]), np.array(habits["haut"])
+    dedans = np.all((points > bas) & (points < haut), axis=1) & ~dans(points, habits["hors"] + reperes["peot"])
+    avant, z_avant, pente, demi = habits["tsits"]
+    au_dessus = points[:, 2] - z_avant - pente * (points[:, 1] - avant)
+    tsits = (np.abs(au_dessus) < demi) & dore
+    # « שְׂעָרוֹ הָיָה נִרְאֶה בֵּין צִיץ לְמִצְנֶפֶת » (Zeva'him 19a).
+    front = (np.abs(au_dessus) < 3 * demi) & (points[:, 1] < habits["cheveux_jusqu_a"])
+    cheveux = np.zeros(len(points), dtype=bool)
+    cheveux[front] = moyenne_autour(points[front], tsits[front].astype(float)) > PRES_DE_LA_LAME
+    cheveux &= ~tsits & (au_dessus > 0)
+    chaines = dans(points, habits["chaines"]) & ~azur
+    z_bas, z_haut = habits["ourlet"]
+    tunique = dedans & (points[:, 2] > z_bas) & (points[:, 2] < z_haut + FIL_DES_PENDANTS) & ~azur
+    onyx = dans(points, habits["onyx"]) & (vert - rouge > 0.02) & (vert > bleu)
+    en_place, ecart = sur_le_hoshen(points, habits["hoshen"])
+    en_or = tsits | chaines | en_place & (ecart >= 1.0) & (ecart < LARGEUR_DE_LA_SERTISSURE)
+    cordon = dans(points, habits["cordon"]) & (points[:, 1] > habits["nuque"]) & (au_dessus < demi)
+    entoure = np.zeros(len(points))
+    entoure[dedans] = moyenne_autour(points[dedans], azur[dedans].astype(float))
+    # Un fil bleu de l'éphod n'est pas le me'il ; un éclat perdu au milieu du me'il en est.
+    meil = ((entoure > 0.7) | azur & (entoure > 0.45) | cordon | dans(points, habits["sous_le_hoshen"])) & ~en_place & ~en_or
+    lin = est_du_lin(brute_srgb) & (rouge - bleu < 0.12) & ~en_place & ~azur
+    entre = np.zeros(len(points), dtype=bool)
+    entre[dedans] = moyenne_autour(points[dedans], ~(lin | meil)[dedans]) > 0.55
+    parure = dedans & (~lin | entre) & ~meil & ~tunique & (azur | ~dans(points, reperes["barbe"] + habits["cou"]))
+    teintes = [(en_or, OR_POLI), (onyx, ONYX), (cheveux, CHEVEUX_CHATAINS)]
+    return HabitsDOr({"or": en_or, "pierre": onyx | en_place & (ecart < 1.0), "meil": meil, "parure": parure}, teintes, cheveux, tunique)
 
 
 def matieres_de(brute_srgb, points, reperes):
@@ -567,23 +832,36 @@ def matieres_de(brute_srgb, points, reperes):
     aucun = np.zeros(len(points), dtype=bool)
     mains = les_mains(points, reperes["chair"]) if "chair" in reperes else aucun
     # Le blanc de l'œil, ou un éclat que le volume a laissé près de l'oreille.
-    egare = lin & tete & (points[:, 2] > reperes["tete"][2] - 0.13) & sous_la_coiffe(points - [0.0, 0.0, -0.012], reperes) if "coiffe" in reperes else aucun
+    epaules = reperes.get("epaules", reperes["tete"][2] - 0.13)
+    egare = lin & tete & (points[:, 2] > epaules) & sous_la_coiffe(points - [0.0, 0.0, -0.012], reperes) if "coiffe" in reperes else aucun
     egare &= ~mains
     lin &= ~egare
     a_cote = np.abs(points[:, 0] - reperes["tete"][0]) > DEMI_VISAGE
-    candidats = {
+    habits = habits_d_or(brute_srgb, points, reperes) if "habits_d_or" in reperes else HabitsDOr(dict.fromkeys(DES_HABITS_D_OR, aucun), [], aucun, aucun)
+    candidats = {nom: masque & ~mains for nom, masque in habits.matieres.items()} | {
+        # La bûche ou le membre que les mains portent : ni peau ni lin, quelle que soit sa couleur.
+        "tenu": dans(points, reperes["tenu"]) & ~mains if "tenu" in reperes else aucun,
         "etoffe": etoffe_teinte(brute_srgb, points, reperes["avnet"]) if "avnet" in reperes else aucun,
         "poil": (poil_gris(brute_srgb, points, reperes) & ~mains if "barbe_grise" in reperes else ~lin & poil_sombre(clarte, points, reperes))
-        | (dans(points, reperes["peot"]) if "peot" in reperes else aucun) | egare & a_cote,
+        | (peot_pleines(points, reperes, lin) if "peot" in reperes else aucun)
+        | (barbe_pleine(points, reperes["barbe"], lin) if "barbe" in reperes else aucun) | egare & a_cote | habits.cheveux,
         "cuir": dans(points, reperes["cuir"]) & (clarte > 0.6) & (chaleur > 0.12) & (chaleur < 0.33) & ~mains if "cuir" in reperes else aucun,
-        "lin": lin & ~mains,
+        "lin": (lin | habits.tunique) & ~mains,
         "bois": ~tete & ((chaleur > 0.33) | en_main & (purete(brute_srgb) > PURETE_DU_BOIS)) & ("bois" in reperes),
         "peau": ~aucun}
     libre, matieres = ~aucun, {}
     for nom, masque in candidats.items():
         matieres[nom] = masque & libre
         libre &= ~masque
+    demeler_l_oreille(points, matieres, tete & (a_cote | (points[:, 1] > reperes["tete"][1])))
     return matieres
+
+
+def demeler_l_oreille(points, matieres, lieu):
+    """Entre l'oreille et la nuque, le volume sème un grain de poil sur la peau : chaque texel suit son voisinage."""
+    lieu = lieu & (matieres["poil"] | matieres["peau"])
+    poil = moyenne_autour(points[lieu], matieres["poil"][lieu].astype(float)) > 0.5
+    matieres["poil"][lieu], matieres["peau"][lieu] = poil, ~poil
 
 
 # Le studio éclairait d'en haut : ce que la clarté doit à l'orientation de la surface s'ôte, ce qu'elle doit à la matière et aux creux reste.
@@ -655,13 +933,14 @@ class Vue:
     """Une photo, sa caméra et ses accroches : ce qu'elle montre du volume, et avec quel crédit."""
 
     def __init__(self, pose, nom, reperes, corps):
-        self.photo = lire(bpy.data.images.load(str(POSES / f"{pose}.{nom}.jpg")))[::-1, :, :3]
+        self.photo = lire(bpy.data.images.load(str(POSES / f"{pose}.{PHOTO_DE.get(nom, nom)}.jpg")))[::-1, :, :3]
         self.camera = Camera(reperes["cameras"][nom], self.photo.shape[1])
         accroches = reperes["accroches"].get(nom)
-        self.accrocher = Plaque(accroches, self.photo.shape[1]) if accroches else lambda pixels: pixels
+        self.accrocher = Plaque(accroches, self.photo.shape[1]) if nom in PHOTO_DE or len(accroches or ()) >= Plaque.AU_MOINS else lambda pixels: pixels
         etoffe = est_du_lin(self.photo) & (self.photo[..., 0] - self.photo[..., 2] > 0.02)
         self.lin = lin_sans_ombre(lineaire(self.photo), etoffe)
         self.corps = corps
+        self.lieu = corps.vu_par(nom, reperes["cameras"])
         self.de_trois_quarts = abs(self.camera.reglages[0]) > DE_TROIS_QUARTS
 
     def prendre(self, points, normales):
@@ -672,7 +951,7 @@ class Vue:
         prise = echantillonner(self.photo, sur_la_photo)
         accord = corps.accord(prise)
         lin = corps.matieres["lin"]
-        poids = np.clip((normales @ self.camera.vers_l_oeil() - 0.12) / 0.5, 0.0, 1.0) ** 2 * visible * accord
+        poids = np.clip((normales @ self.camera.vers_l_oeil() - 0.12) / 0.5, 0.0, 1.0) ** 2 * visible * accord * self.lieu
         poids[lin] *= loin_du_bord(visible[lin], accord[lin], pixels[lin], self.photo.shape)
         poids[lin] = fondre_les_bords(poids, corps.plein)[lin]
         prise = lineaire(prise)
@@ -703,6 +982,7 @@ class Corps:
         self.normales, self.brute, self.creux = releves["normales"], releves["brute"], releves["creux"]
         points, brute = self.points, self.brute
         self.axe, self.menton = reperes["tete"][0], reperes["tete"][2] - 0.13
+        self.epaules = reperes.get("epaules", self.menton)
         self.pommettes = reperes["tete"][2] - 0.025
         self.matieres = matieres_de(srgb(brute), points, reperes)
         # La lanière de la photo traverse la main, et le volume n'en a pas : la main garde la couleur du volume.
@@ -711,16 +991,34 @@ class Corps:
         self.ecrans = releves["ecrans"]
         self.visage = np.linalg.norm(points - reperes["tete"], axis=1) < reperes["rayon_de_la_tete"]
         self.peot = dans(points, reperes["peot"]) if "peot" in reperes else np.zeros(len(points), dtype=bool)
+        self.barbe = dans(points, reperes["barbe"]) if "barbe" in reperes else np.zeros(len(points), dtype=bool)
+        devant = (points[:, 1] < reperes["tete"][1] - 0.03) & (points[:, 2] > self.pommettes) & (np.abs(points[:, 0] - self.axe) < DEMI_VISAGE)
+        self.regard = self.visage & self.matieres["peau"] & devant
+        self.teintes = habits_d_or(srgb(brute), points, reperes).teintes if "habits_d_or" in reperes else []
+        # À la tempe, la peau lisait la mèche que la photo y couche.
+        self.tempes = self.visage & self.matieres["peau"] & (np.abs(points[:, 0] - self.axe) > 0.066) if "visage" in reperes["cameras"] else None
         self.gris, self.imberbe = "barbe_grise" in reperes, "imberbe" in reperes
+
+    def vu_par(self, nom, cameras):
+        if "visage" not in cameras or nom == "dos":
+            return np.ones(len(self.points), dtype=bool)
+        tete = (self.points[:, 2] > self.epaules) | (self.matieres["poil"] | self.matieres["peau"]) & (self.points[:, 2] > self.menton - LONGUEUR_D_UNE_BARBE)
+        return tete if nom == "visage" else ~tete
 
     def accord(self, prise):
         """Une étoffe qui lirait la peau, le bois ou le fond, un cou qui lirait la barbe : c'est l'accroche qui a glissé."""
         lin, clarte = self.matieres["lin"], prise @ LUMA
-        accord = (lin == est_du_lin(prise)) & (~lin | (prise[:, 0] - prise[:, 2] > 0.012))
+        # Le blanc de l'œil a la clarté du lin : refusé, il laissait au regard le bruit du volume.
+        accord = ((lin == est_du_lin(prise)) | self.regard) & (~lin | (prise[:, 0] - prise[:, 2] > 0.012))
         accord |= self.gris & self.matieres["poil"] & (prise[:, 0] - prise[:, 2] < CHALEUR_DU_POIL_GRIS + 0.06)
         accord &= ~(self.gris & self.matieres["poil"]) | (purete(prise) < PURETE_DU_POIL_GRIS)
         accord &= (~self.matieres["bois"] | (clarte < 0.52)) & ~self.mains
         accord &= ~np.any([self.matieres[nom] for nom in DU_VOLUME], axis=0)
+        if self.tempes is not None:
+            accord &= ~self.tempes | (clarte > 0.32)
+        accord = np.where(self.matieres["meil"], prise[:, 2] - prise[:, 0] > 0.1, accord | self.matieres["parure"] | self.matieres["pierre"])
+        du_poil = prise[:, 0] - prise[:, 2] < CHALEUR_DE_LA_BARBE_GRISE if self.gris else clarte < CLARTE_DE_LA_BARBE
+        accord &= ~(self.barbe & self.matieres["poil"]) | du_poil
         return accord & (~self.matieres["peau"] | (self.points[:, 2] > self.menton) | (clarte > 0.32))
 
 
@@ -741,8 +1039,9 @@ def peindre(pose, reperes, corps):
     for nom in reperes["cameras"]:
         vue = Vue(pose, nom, reperes, corps)
         prise = vue.prendre(corps.points, corps.normales)
-        if nom == "face":
+        if nom == ("visage" if "visage" in reperes["cameras"] else "face"):
             prise = completer_par_symetrie(vue, corps, prise)
+        if nom == "face":
             lin = corps.matieres["lin"]
             fil = fil_du_lin(vue.lin, corps.points[lin], corps.normales[lin])
         somme += prise.poids[:, None] * prise.couleur
@@ -758,11 +1057,36 @@ def peindre(pose, reperes, corps):
         connu = masque & (poids > 0.3)
         if nom == "bois" and "inscription" in reperes:
             fond[masque] = (fond[masque] @ LUMA)[:, None] ** 0.3
-        fond[masque] *= np.median(somme[connu] / poids[connu, None], axis=0) / np.maximum(np.median(fond[masque], axis=0), 1e-3)
+        lue, moulee = np.median(somme[connu] / poids[connu, None], axis=0), np.median(fond[masque], axis=0)
+        # Une étoffe rayée n'a pas de teinte médiane : accordée couleur par couleur, elle verdissait.
+        fond[masque] *= (lue @ LUMA) / (moulee @ LUMA) if nom == "parure" else lue / np.maximum(moulee, 1e-3)
+        if nom == "poil" and not corps.gris:
+            eteindre_les_reflets(fond, masque)
         print(f"  {nom:5s} {100 * masque.mean():4.1f} %, dont {100 * (masque & (poids > 0.05)).sum() / masque.sum():.0f} % lus sur photo", flush=True)
     fond[corps.matieres["lin"]] = fil
     part = np.clip(poids / 0.25, 0.0, 1.0)[:, None]
-    return accorder_au_lieu(part * somme / np.maximum(poids, 1e-6)[:, None] + (1 - part) * fond, corps)
+    couleur = accorder_au_lieu(part * somme / np.maximum(poids, 1e-6)[:, None] + (1 - part) * fond, corps)
+    teindre_les_habits(couleur, corps)
+    return couleur
+
+
+def teindre_les_habits(couleur, corps):
+    """Le me'il est « כְּלִיל תְּכֵלֶת » (Shemot 28:31) : une seule teinte, comme le lin, sans les ombres du studio."""
+    meil = corps.matieres["meil"]
+    if meil.any():
+        clarte = couleur[meil] @ LUMA
+        fil = np.clip(clarte / np.maximum(moyenne_autour(corps.points[meil], clarte), 1e-3), *FIL_DU_LIN)
+        tekhelet = np.median(couleur[meil], axis=0)
+        couleur[meil] = tekhelet * fil[:, None]
+        # Au bord d'une chaîne ou de la ceinture, la photo déborde sur le me'il.
+        parure = corps.matieres["parure"]
+        lieu = meil | parure
+        pres = np.zeros(len(meil), dtype=bool)
+        pres[lieu] = moyenne_autour(corps.points[lieu], meil[lieu].astype(float)) > 0.3
+        teinte = srgb(couleur)
+        couleur[parure & pres & (teinte[:, 2] - teinte[:, 0] > 0.06) & (teinte @ LUMA > 0.45)] = tekhelet
+    for texels, teinte in corps.teintes:
+        couleur[texels] = teinte
 
 
 def moyenne_autour(points, valeurs):
@@ -821,7 +1145,7 @@ def accorder_au_lieu(couleur, corps):
     neutre = np.ptp(couleur, axis=1) < 0.12 * couleur.max(axis=1)
     pointe_du_pea |= clair & (corps.peot | neutre)
     couleur[pointe_du_pea] = np.median(couleur[matieres["poil"] & ~clair], axis=0)
-    joue = clair & ~pointe_du_pea
+    joue = clair & ~pointe_du_pea & ~corps.barbe
     matieres["poil"] &= ~joue
     matieres["peau"] |= joue
     for nom, saturation in SATURATION.items():
@@ -831,13 +1155,19 @@ def accorder_au_lieu(couleur, corps):
     clarte = np.maximum(couleur @ LUMA, 1e-4)[:, None]
     teinte = sans_ecart(couleur / clarte, peau, ECART_DE_TEINTE)
     if corps.gris:
+        clarte_lue = clarte.copy()
         poil = matieres["poil"]
         barbe = poil & (corps.points[:, 2] < corps.pommettes - 0.03) & (np.abs(corps.points[:, 0] - corps.axe) < 0.1)
         clarte[barbe] = np.maximum(clarte[barbe], CREUX_DE_LA_BARBE * np.median(clarte[barbe]))
         # Une boucle tombée sur la tunique en avait pris la blancheur dans le volume.
         boucle = poil & corps.peot
         clarte[boucle] = np.minimum(clarte[boucle], np.median(clarte[barbe]))
-        couleur[poil] = (sans_ecart(couleur / clarte, poil, ECART_DU_POIL_GRIS) * clarte)[poil]
+        saturation, pleine = 1.0, poil & corps.barbe
+        if pleine.any():
+            saturation = SATURATION_DU_POIL_GRIS
+            large = moyenne_autour(corps.points[pleine], clarte[pleine, 0])
+            clarte[pleine, 0] *= (np.percentile(large, 75) / np.maximum(large, 1e-3)) ** ACCORD_DE_LA_BARBE_GRISE
+        couleur[poil] = desaturer((sans_ecart(couleur / clarte_lue, poil, ECART_DU_POIL_GRIS) * clarte)[poil], saturation)
     par_texel = clarte[:, 0]
     if not corps.imberbe:
         fondre_la_barbe(par_texel, corps)
@@ -950,12 +1280,24 @@ def main():
     reperes = json.loads((POSES / f"{pose}.reperes.json").read_text())
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fin = importer(brut)
+    mettre_a_l_echelle(fin, reperes)
     if "bois" in reperes:
         reparer_l_instrument(fin, reperes)
     ecrans = np.empty((0, 3))
     if "coupe" in reperes:
         ecrans = np.vstack([oter_la_coupe(fin, reperes["coupe"]), sommets(fin.data)])
         tourner_la_main(fin, reperes["main_tournee"])
+    if "trou" in reperes:
+        refermer_la_robe(fin, reperes["trou"])
+    if "devant" in reperes:
+        doubler_le_devant(fin, reperes["devant"])
+    if "habits_d_or" in reperes:
+        sertir_le_hoshen(fin, reperes["habits_d_or"]["hoshen"])
+        oter_les_pendants(fin, reperes["habits_d_or"]["ourlet"], np.array(reperes["hanche"]))
+    if "joues" in reperes:
+        lisser_les_joues(fin, reperes["joues"])
+    if "tubes" in reperes:
+        ecrans = oter_les_tubes(fin, reperes["tubes"])
     if "cymbales" in reperes:
         oter_les_cymbales(fin, reperes["cymbales"])
         ecrans = ecrans_des_cymbales(reperes["cymbales"])
@@ -994,13 +1336,14 @@ def main():
     peinte, matieres = peindre(pose, reperes, corps), corps.matieres
 
     rugosite = np.select([matieres[n] for n in RUGOSITE], list(RUGOSITE.values()), 0.8)
+    metal = np.sum([part * matieres[nom] for nom, part in METAL.items()], axis=0)
     relief = tangente[plein]
     for nom, part in RELIEF.items():
         relief[matieres[nom], :2] *= part
     relief /= np.maximum(np.linalg.norm(relief, axis=1, keepdims=True), 1e-6)
     cartes = {}
     for nom, valeurs, donnees in (("couleur", srgb(peinte), False), ("normale", relief * 0.5 + 0.5, True),
-                                  ("orm", np.stack([creux[plein], rugosite, np.zeros(len(rugosite))], 1), True)):
+                                  ("orm", np.stack([creux[plein], rugosite, metal], 1), True)):
         carte = np.zeros((COTE, COTE, 3))
         carte[plein] = valeurs
         carte[egares] = SANS_RELIEF if nom == "normale" else valeurs[voisins]

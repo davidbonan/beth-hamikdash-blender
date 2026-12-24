@@ -74,7 +74,7 @@ def main():
             racines.append(pose)
             print(f"  {role.nom:12s} posé")
             continue
-        pose = EN_POSE[role.nom].pose if role.nom in EN_POSE else None
+        pose = (EN_POSE[role.nom].pose, EN_POSE[role.nom].ustensile) if role.nom in EN_POSE else None
         if pose in poses:
             original = poses[pose]
             doubles[role.nom] = double_de(original, role, sols[role.nom])

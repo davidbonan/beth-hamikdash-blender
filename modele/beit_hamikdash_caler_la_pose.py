@@ -14,7 +14,7 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from beit_hamikdash_prendre_en_pose import POSES, Camera, flou, importer, lire  # noqa: E402
+from beit_hamikdash_prendre_en_pose import POSES, Camera, flou, importer, lire, mettre_a_l_echelle  # noqa: E402
 
 PLANCHES = pathlib.Path(__file__).resolve().parent.parent / "render" / "realisme" / "calage"
 GRIS = np.array([0.30, 0.59, 0.11])
@@ -38,8 +38,10 @@ def reduire(image, facteur):
 class Volume:
     """Des points semés sur le volume brut, avec leur couleur et l'orientation de leur face."""
 
-    def __init__(self, chemin):
-        me = importer(chemin).data
+    def __init__(self, chemin, reperes):
+        objet = importer(chemin)
+        mettre_a_l_echelle(objet, reperes)
+        me = objet.data
         me.calc_loop_triangles()
         n = len(me.loop_triangles)
         sommets_, boucles = np.empty(n * 3, int), np.empty(n * 3, int)
@@ -71,11 +73,11 @@ def peindre_les_points(camera, points, valeurs, fond):
 
 
 def silhouette(photo):
-    """Le corps, détaché du fond gris par sa chaleur : la plus grande tache qui touche le milieu de l'image."""
+    """Le corps, détaché du fond gris par sa chaleur, ou sa froideur à l'avnet bleu qui le coupait en deux : la plus grande tache qui touche le milieu de l'image."""
     bord = np.concatenate([photo[:, :5], photo[:, -5:]], axis=1).mean(1, keepdims=True)
     # L'ombre au sol est chaude elle aussi, mais d'autant plus sombre ; le lin, lui, reste clair.
     chaud = chaleur(photo) - chaleur(bord)
-    masque = (chaud + 0.35 * (photo - bord) @ GRIS > 0.028) | (chaud > 0.12) | (photo @ GRIS < 0.5)
+    masque = (chaud + 0.35 * (photo - bord) @ GRIS > 0.028) | (np.abs(chaud) > 0.06) | (photo @ GRIS < 0.5)
     masque = flou(masque.astype(float), 1) > 0.5
     tache = np.zeros_like(masque)
     tache[len(masque) // 2] = masque[len(masque) // 2]
@@ -248,7 +250,7 @@ def main():
     chemin = POSES / f"{pose}.reperes.json"
     reperes = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    volume = Volume(brut)
+    volume = Volume(brut, reperes)
     PLANCHES.mkdir(parents=True, exist_ok=True)
     cameras, accroches = {}, {}
     for nom, attendu in lacets.items():

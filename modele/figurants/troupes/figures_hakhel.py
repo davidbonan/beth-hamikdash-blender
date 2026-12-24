@@ -9,11 +9,11 @@ from beit_hamikdash_visite import AMA, Z_EZN
 from ..matieres import ARGAMAN, CHENE, LIN, OR, metal
 from ..etoffes import Habit
 from ..corps import Gabarit, Humain, _alea
-from ..genere import revetir_du_genere
+from ..genere import plier_la_robe, revetir_du_genere
 from ..maillage import Maillage, _angles, _lisser_cercle, _vers, enveloppe, pave
 from ..habillage import HAUT_Z, ROBE, _crane_et_cheveux, _poils, appliquer_visibilite, lier, porter
-from ..ustensiles import sefer, tabouret
-from ..mise_en_scene import (RECUL_ASSIS, assis, devant_poitrine, ecouter, lire_le_sefer, repere_vers, tenir,
+from ..ustensiles import sefer
+from ..mise_en_scene import (assis, devant_poitrine, mains_autour, poser_un_siege, ecouter, lire_le_sefer, repere_sefer_sur_les_genoux, repere_vers, tenir,
                              tenir_le_sefer, vers_la_figure)
 from ..bigdei_kehouna import cohen_gadol_en_or
 from ..tenues import fidele
@@ -120,10 +120,8 @@ def _melekh_yoshev():
         return lire_le_sefer(h, a, assis(a, horloge, t, SIEGE_DU_MELEKH), horloge, t)
 
     def batir():
-        h = tenir_le_sefer(_avec_la_bima(melekh(nom, MELEKH, GABARIT_DU_MELEKH), ou, 0.0))
-        mm = Maillage()
-        tabouret(mm, Vector((0.0, RECUL_ASSIS, h.sol)), SIEGE_DU_MELEKH)
-        porter(h, mm, f"{nom}_kisse")
+        h = tenir_le_sefer(_avec_la_bima(plier_la_robe(melekh(nom, MELEKH, GABARIT_DU_MELEKH)), ou, 0.0), repere_sefer_sur_les_genoux)
+        poser_un_siege(h, SIEGE_DU_MELEKH)
         return h
     return Role(nom, "parashat_hamelekh", batir, geste, ou, 0.0, sol_porte=True)
 
@@ -151,25 +149,21 @@ def repere_du_sefer_tendu(h):
     return repere_vers(devant_poitrine(h, SEFER_TENDU, 0.30), HAUT_Z, G.GAUCHE)
 
 
-def _mains_au_rouleau(a, cibles):
-    return G.composer(G.bras(a, "l", cibles["l"]), G.bras(a, "r", cibles["r"]),
-                      G.paume(a, "l", lambda poses: a.dans("spine_03", poses, -G.GAUCHE)),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.GAUCHE)),
-                      G.doigts(a, "l", 0.9, 0.6), G.doigts(a, "r", 0.9, 0.6))
+# De l'axe du rouleau fermé au dos de ses deux rouleaux ; le Cohen Gadol le tient par le bas, le roi par le haut.
+FLANC_DU_SEFER_FERME = SEFER_FERME / 2 + 0.04
 
 
 def tendre_le_sefer(h, a, horloge, t):
     rouleau = a.repere("spine_03", repere_du_sefer_tendu(h))
     return G.composer(G.debout(a, horloge, t, 0.6, regard=0.0), G.tete(flexion=0.15),
-                      _mains_au_rouleau(a, {c: (lambda poses, s=s: rouleau(poses) @ Vector((s * SEFER_FERME / 2, 0.02, -0.10)))
-                                            for c, s in (("l", 1.0), ("r", -1.0))}))
+                      mains_autour(a, rouleau, FLANC_DU_SEFER_FERME, -0.13))
 
 
 def recevoir_le_sefer(h, a, horloge, t):
     loin = (MELEKH_OMED_OU[0] - COHEN_GADOL_A_LA_BIMA[0]) * AMA - SEFER_TENDU
+    rouleau = repere_vers(devant_poitrine(h, loin, 0.30), HAUT_Z, G.GAUCHE)
     return G.composer(G.debout(a, horloge, t, 0.6, regard=0.0), G.tete(flexion=0.15),
-                      _mains_au_rouleau(a, {c: devant_poitrine(h, loin - 0.02, 0.20, s * SEFER_FERME / 2)
-                                            for c, s in (("l", 1.0), ("r", -1.0))}))
+                      mains_autour(a, lambda poses: rouleau, FLANC_DU_SEFER_FERME, 0.08))
 
 
 def _haavarat_hasefer():

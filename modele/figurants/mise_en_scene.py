@@ -9,9 +9,9 @@ import beit_hamikdash_gestes as G
 from beit_hamikdash_visite import AMA
 from blockout.primitives.parametres import Z_AZ, Z_MAARAKHA
 
-from .maillage import TOUR, Maillage
-from .habillage import HAUT_Z, lier, materiau_de
-from .ustensiles import RAYON_DU_MANCHE, RAYON_GIZRA, sefer
+from .maillage import Maillage
+from .habillage import HAUT_Z, lier, materiau_de, porter
+from .ustensiles import ECART_DES_ROULEAUX, PRISE_DU_SEFER, RAYON_DU_BOIS, RAYON_DU_MANCHE, sefer, tabouret
 
 
 # `repere` : place au repos de l'objet, en repère d'armature.
@@ -102,47 +102,95 @@ BATTEMENT = 60.0 / 72.0
 MESURES = 16
 
 
+# Ce que touche une main, en repère d'armature : le point sous le creux de la paume, où elle regarde, où vont les doigts.
+class Contact(NamedTuple):
+    point: Vector
+    paume: Vector
+    doigts: Vector
+
+
+# Du poignet au creux de la paume, le long de la main puis dans son épaisseur ; de ce creux au bout des doigts.
+CREUX, CHAIR_DE_LA_PAUME = 0.085, 0.020
+# L'os suit le majeur : la paume s'étend plus du côté du petit doigt.
+VERS_LE_PETIT_DOIGT = {"l": -0.022, "r": 0.022}
+BOUT_DES_DOIGTS = 0.090
+PRONATION = 0.5
+
+
+# C'est la paume qui touche, non le poignet : `contact` est un Contact, ou le rend selon `poses`.
+def poser_la_paume(a, cote, contact, pole=None):
+    main, coude = f"hand_{cote}", f"lowerarm_{cote}"
+    repos = a.sq.repos[main].to_3x3()
+    locale = G.repere_de_la_main(a.jointure[cote], a.paume[cote]).transposed() @ repos
+    paume_au_repos = repos.inverted() @ a.paume[cote]
+
+    def rotation(poses):
+        voulu = G.lire(contact, poses)
+        return G.repere_de_la_main(voulu.doigts, voulu.paume)
+
+    def poignet(poses):
+        return G.lire(contact, poses).point - rotation(poses) @ Vector((CREUX, CHAIR_DE_LA_PAUME, VERS_LE_PETIT_DOIGT[cote]))
+
+    def pronation(m, poses):
+        neutre = (m @ a.sq.relatif[main]).to_3x3() @ paume_au_repos
+        return G.rouler(m, neutre, G.lire(contact, poses).paume, PRONATION)
+
+    def orienter(m, poses):
+        sortie = (rotation(poses) @ locale).to_4x4()
+        sortie.translation = m.translation
+        return sortie
+    return G.composer(G.bras(a, cote, poignet, pole or coude_ouvert(a, cote)), {coude: pronation, main: orienter})
+
+
+def du_bout_des_doigts(cible, paume, doigts):
+    return Contact(cible - doigts.normalized() * BOUT_DES_DOIGTS, paume, doigts)
+
+
+# `objet(poses)` rend son repère : z vers le haut, x vers la gauche. Un flanc à `rayon` de l'axe, à `hauteur` du pied.
+def mains_autour(a, objet, rayon, hauteur):
+    def flanc(s):
+        def contact(poses):
+            m = objet(poses)
+            r = m.to_3x3()
+            return Contact(m @ Vector((s * rayon, 0.0, hauteur)), r @ Vector((-s, 0.0, 0.45)), r @ Vector((-0.35 * s, -1.0, 0.1)))
+        return contact
+    return G.composer(poser_la_paume(a, "l", flanc(1.0)), poser_la_paume(a, "r", flanc(-1.0)), G.doigts(a, "l", 0.35), G.doigts(a, "r", 0.35))
+
+
+# Le pied de la coupe dans le creux de la main, les doigts qui remontent autour.
+def main_sous_la_coupe(a, cote, objet):
+    def contact(poses):
+        m = objet(poses)
+        return Contact(m @ Vector((0.0, 0.0, 0.004)), m.to_3x3() @ G.HAUT, m.to_3x3() @ G.DEVANT)
+    return G.composer(poser_la_paume(a, cote, contact), G.doigts(a, cote, 0.40, 0.35))
+
+
 def devant_poitrine(h, avance, sous_epaule, ecart=0.0):
     return Vector((ecart, -avance, h.z_epaule - sous_epaule))
 
 
-# « מַנִּיחַ יָדוֹ הַיְמָנִית עַל גַּבֵּי רַגְלוֹ הַיְמָנִית … וְשׁוֹחֶה וּמְקַדֵּשׁ » (Rambam Bi'at HaMikdash 5:16).
-def lavage(h, a, horloge, t):
-    u = t / horloge.duree
-    w = G.lisse((u - 0.22) / 0.14) * (1.0 - G.lisse((u - 0.68) / 0.14))
-    frotte = 0.015 * horloge.onde(t, 0.9) * w
-
-    def main(cote):
-        pendante = a.au("spine_03", a.poignet[cote])
-        pied = a.cheville[cote] + G.DEVANT * (0.07 + frotte) + G.HAUT * 0.055
-        return lambda poses: pendante(poses).lerp(pied, w)
-
-    return G.composer(G.debout(a, horloge, t, regard=0.04 * (1 - w)),
-                      G.bassin(Vector((0.0, 0.17 * w, -0.25 * w)), tangage=0.45 * w),
-                      G.buste(flexion=0.78 * w), G.tete(flexion=-0.22 * w),
-                      G.bras(a, "l", main("l")), G.bras(a, "r", main("r")),
-                      G.doigts(a, "l", 0.35 - 0.25 * w), G.doigts(a, "r", 0.35 - 0.25 * w))
+def repere_devant(h):
+    return repere_vers(devant_poitrine(h, 0.32, 0.34), G.HAUT, G.GAUCHE)
 
 
+# Devant l'épaule droite : « אֵין עֲבוֹדָה אֶלָּא בְּיָמִין » (Rambam Biat HaMikdash 5:18).
 def repere_mizrak(h):
-    return repere_vers(devant_poitrine(h, 0.30, 0.34), G.HAUT, G.GAUCHE)
+    return repere_vers(devant_poitrine(h, 0.42, 0.28, -0.12), G.HAUT, G.GAUCHE)
 
 
-# La coupe tenue à deux mains, à `ecart` de son axe, que le buste penche en avant et relève.
-def incliner_la_coupe(ecart):
-    def geste(h, a, horloge, t):
-        coupe = a.repere("spine_03", repere_mizrak(h))
-        incline = 0.5 - 0.5 * horloge.onde(t, 8.0, 0.25)
-        return G.composer(G.debout(a, horloge, t, 0.2, regard=0.05), G.buste(flexion=0.18 * incline),
-                          G.tete(flexion=0.20 * incline),
-                          G.bras(a, "l", lambda poses: coupe(poses) @ Vector((ecart, 0.0, 0.03))),
-                          G.bras(a, "r", lambda poses: coupe(poses) @ Vector((-ecart, 0.0, 0.03))),
-                          G.paume(a, "l", lambda poses: G.HAUT - G.GAUCHE), G.paume(a, "r", lambda poses: G.HAUT + G.GAUCHE),
-                          G.doigts(a, "l", 0.25), G.doigts(a, "r", 0.25))
-    return geste
+def _se_pencher(a, horloge, t):
+    incline = 0.5 - 0.5 * horloge.onde(t, 8.0, 0.25)
+    return G.composer(G.debout(a, horloge, t, 0.2, regard=0.05), G.buste(flexion=0.18 * incline), G.tete(flexion=0.20 * incline))
 
 
-zerika = incliner_la_coupe(0.11)
+def zerika(h, a, horloge, t):
+    return G.composer(_se_pencher(a, horloge, t), main_sous_la_coupe(a, "r", a.repere("spine_03", repere_mizrak(h))),
+                      G.bras_ballant(a, "l"), G.doigts(a, "l", 0.35, 0.15))
+
+
+def incliner_a_deux_mains(rayon, hauteur):
+    return lambda h, a, horloge, t: G.composer(
+        _se_pencher(a, horloge, t), mains_autour(a, a.repere("spine_03", repere_devant(h)), rayon, hauteur))
 
 
 # Calé contre le ventre, la tête penchée en avant : tenu à bout de bras, il tendait les bras comme deux perches.
@@ -196,34 +244,18 @@ def priere(h, a, horloge, t):
 
 # La main droite posée sur le dos de la gauche, les deux paumes vers le ventre.
 def mains_jointes(h, a, sous_hanche=0.02):
-    mains = a.au("spine_03", Vector((0.0, -0.15, h.z_hanche - sous_hanche)))
-    vers_le_ventre = lambda poses: a.dans("spine_03", poses, -G.DEVANT)
-    return G.composer(G.bras(a, "l", lambda poses: mains(poses) + G.GAUCHE * 0.035),
-                      G.bras(a, "r", lambda poses: mains(poses) - G.GAUCHE * 0.02 + G.DEVANT * 0.03 + G.HAUT * 0.02),
-                      G.paume(a, "l", vers_le_ventre), G.paume(a, "r", vers_le_ventre),
-                      G.doigts(a, "l", 0.30, 0.15), G.doigts(a, "r", 0.40, 0.2))
+    mains = a.au("spine_03", Vector((0.0, -0.17, h.z_hanche - sous_hanche)))
+
+    def sur_le_ventre(s, devant):
+        return lambda poses: Contact(mains(poses) + G.GAUCHE * (0.02 * s) + G.DEVANT * devant, a.dans("spine_03", poses, -G.DEVANT),
+                                   a.dans("spine_03", poses, Vector((-s, 0.0, -0.55))))
+    return G.composer(poser_la_paume(a, "l", sur_le_ventre(1.0, 0.0)), poser_la_paume(a, "r", sur_le_ventre(-1.0, 0.045)),
+                      G.doigts(a, "l", 0.25, 0.15), G.doigts(a, "r", 0.30, 0.2))
 
 
 def ecouter(h, a, horloge, t):
     return G.composer(G.debout(a, horloge, t, 0.4, regard=0.04), G.tete(flexion=0.06 + 0.04 * horloge.onde(t, 2.4)),
                       mains_jointes(h, a))
-
-
-def repere_gizra(h):
-    return repere_vers(devant_poitrine(h, 0.30, 0.32), G.GAUCHE, G.HAUT)
-
-
-# « הֵחֵלּוּ מַעֲלִין בְּגִזְרִין לְסַדֵּר אֵשׁ הַמַּעֲרָכָה » (Tamid 2:3) : la bûche descend vers la ma'arakha, puis remonte.
-def charger(h, a, horloge, t):
-    u = t / horloge.duree
-    w = G.lisse((u - 0.20) / 0.18) * (1.0 - G.lisse((u - 0.62) / 0.18))
-    corps = G.composer(G.debout(a, horloge, t, 0.3, regard=0.03),
-                       G.bassin(Vector((0.0, 0.10 * w, -0.16 * w)), tangage=0.30 * w),
-                       G.buste(flexion=0.62 * w), G.tete(flexion=-0.10 * w))
-    buche = a.repere("spine_03", repere_gizra(h))(a.sq.resoudre(corps)[0])
-    axe = buche.col[2].to_3d()
-    return saisir(a, corps, RAYON_GIZRA, {"l": buche @ Vector((0.0, 0.0, 0.22)), "r": buche @ Vector((0.0, 0.0, -0.22))},
-                  {"l": -axe, "r": axe}, poles={"l": None, "r": None})
 
 
 # Le bassin du côté du pouce, ouvert vers le ciel quand la main a pris sa pose `poses`.
@@ -233,52 +265,24 @@ def repere_machta(a, poses):
     return repere_vers(centre, axe, haut)
 
 
-# « נָטַל מַחְתַּת הַכֶּסֶף וְעָלָה לְרֹאשׁ הַמִּזְבֵּחַ » (Tamid 1:4) : dans la droite, devant la hanche, le bassin en avant ; la gauche suit la marche.
-def porter_la_machta(h, a, horloge, t):
-    poing = Vector((-0.15, -0.28, h.z_hanche + 0.04))
-    return saisir(a, G.composer(), RAYON_DU_MANCHE, {"r": poing}, {"r": Vector((0.12, -1.0, 0.10))})
-
-
 PENTE_KEVESH = (Z_MAARAKHA - Z_AZ) / 30.0
 
 
-def repere_ever(h):
-    return repere_vers(Vector((0.21, -0.20, h.z_hanche + 0.06)), 0.25 * G.DEVANT - G.HAUT, G.GAUCHE)
-
-
-# « הָלְכוּ וּנְתָנוּם מֵחֲצִי הַכֶּבֶשׁ וּלְמַטָּה בְּמַעֲרָבוֹ, וּמְלָחוּם » (Tamid 4:3) : la droite va au sel, puis sale le membre que tient la gauche.
-def saler(h, a, horloge, t):
-    u = t / horloge.duree
-    au_sel = G.lisse((u - 0.04) / 0.16) * (1.0 - G.lisse((u - 0.36) / 0.12))
-    sur_ever = G.lisse((u - 0.44) / 0.10) * (1.0 - G.lisse((u - 0.86) / 0.10))
-    secousse = 0.02 * math.sin(TOUR * 5.0 * u) * sur_ever
-    membre = a.repere("spine_03", repere_ever(h))
-    sel = a.au("spine_03", Vector((-0.12, -0.50, h.z_hanche - 0.55)))
-    dessus = a.au("spine_03", Vector((0.16, -0.30, h.z_hanche + 0.06)))
-    pendante = a.au("spine_03", a.poignet["r"])
-
-    def droite(poses):
-        return pendante(poses).lerp(sel(poses), au_sel).lerp(dessus(poses) + G.HAUT * secousse, sur_ever)
-
-    penche = 0.55 * au_sel + 0.20 * sur_ever
-    return G.composer(G.pied(a, "l", sol=-PENTE_KEVESH * 0.09), G.pied(a, "r", sol=PENTE_KEVESH * 0.09),
-                      G.respiration(horloge, t),
-                      G.bassin(Vector((0.0, 0.12 * penche, -0.18 * penche)), tangage=0.35 * penche),
-                      G.buste(flexion=0.55 * penche), G.tete(flexion=0.25 * penche - 0.05),
-                      G.bras(a, "l", lambda poses: membre(poses) @ Vector((0.0, 0.0, -0.03))), G.bras(a, "r", droite),
-                      G.paume(a, "l", G.DEVANT - G.GAUCHE), G.paume(a, "r", G.DEVANT * (1.0 - sur_ever) - G.HAUT * sur_ever),
-                      G.doigts(a, "l", 0.8, 0.5), G.doigts(a, "r", 0.35 + 0.3 * au_sel))
+# Tenue par le jarret, l'épaule en bas.
+RAYON_DU_JARRET, JARRET = 0.023, 0.38
 
 
 # « אֶבֶן הָיְתָה לִפְנֵי הַמְּנוֹרָה וּבָהּ שָׁלֹשׁ מַעֲלוֹת שֶׁעָלֶיהָ הַכֹּהֵן עוֹמֵד וּמֵטִיב אֶת הַנֵּרוֹת » (Tamid 3:9) :
 # debout sur la pierre, il se penche sur les lampes ; le kouz attend sur la deuxième marche.
-def hatava(h, a, horloge, t):
-    va = 0.5 + 0.5 * horloge.onde(t, 2.5)
-    lampe = a.au("spine_03", devant_poitrine(h, 0.56 - 0.05 * va, 0.38 - 0.05 * va, -0.10))
-    pendante = a.au("spine_03", a.poignet["l"])
-    return G.composer(G.debout(a, horloge, t, 0.6, regard=0.02), G.buste(flexion=0.16, torsion=0.08), G.tete(flexion=0.12),
-                      G.bras(a, "l", pendante), G.bras(a, "r", lampe),
-                      G.paume(a, "r", G.DEVANT - G.HAUT), G.doigts(a, "l", 0.3), G.doigts(a, "r", 0.3))
+def hatava(petila):
+    def geste(h, a, horloge, t):
+        va = 0.5 + 0.5 * horloge.onde(t, 2.5)
+        au_dessus = petila(a.sol) + G.HAUT * (0.015 + 0.05 * va)
+        return G.composer(G.debout(a, horloge, t, 0.6, regard=0.02), G.buste(flexion=0.20, torsion=0.08), G.tete(flexion=0.22),
+                          G.bras_ballant(a, "l"), G.doigts(a, "l", 0.3),
+                          poser_la_paume(a, "r", du_bout_des_doigts(au_dessus, -G.HAUT + G.GAUCHE * 0.4, G.DEVANT - G.HAUT * 0.5)),
+                          G.doigts(a, "r", 0.35, 0.45))
+    return geste
 
 
 # Tenu sans peau : `matrice(h, a, horloge, t, poses)` le place dans le repère de l'armature, image par image.
@@ -288,39 +292,8 @@ class Accessoire(NamedTuple):
     matrice: object
 
 
-# Les lèvres, sous le bout du nez : le point le plus avancé du profil, entre les yeux et le menton.
-def bouche(h):
-    profil = h.co[h.visible & h.tete_ & (np.abs(h.co[:, 0]) < 0.01)]
-    profil = profil[(profil[:, 2] > h.z_tete - 0.24) & (profil[:, 2] < h.z_tete - 0.10)]
-    z = float(profil[np.argmin(profil[:, 1]), 2]) - 0.045
-    levres = profil[np.abs(profil[:, 2] - z) < 0.006]
-    return Vector((0.0, float(levres[:, 1].min()) - 0.008, z))
-
-
-def entre(m0, m1, w):
-    m = m0.to_quaternion().slerp(m1.to_quaternion(), w).to_matrix().to_4x4()
-    m.translation = m0.translation.lerp(m1.translation, w)
-    return m
-
-
+# Une boucle de tekia, terua, tekia (Soucca 5:4), en secondes.
 TEKIA = 12.0
-# Tekia, terua, tekia (Soucca 5:4), en secondes dans la boucle.
-SONNERIES = ((1.8, 3.6), (3.9, 5.4), (5.7, 7.5))
-
-
-def repere_trompette(h, t):
-    levee = G.lisse((t - 0.5) / 1.0) * (1.0 - G.lisse((t - 8.0) / 1.0))
-    baissee = repere_vers(devant_poitrine(h, 0.10, 0.30), Vector((0.0, -1.0, -0.8)), G.GAUCHE)
-    return entre(baissee, repere_vers(h.bouche, Vector((0.0, -1.0, 0.45)), G.GAUCHE), levee)
-
-
-# m de l'embouchure à chaque poing : plus près, l'avant-bras gauche se dressait devant le visage.
-PRISES = {"l": 0.22, "r": 0.36}
-RAYON_TUBE = 0.0065
-
-
-def trompette_tenue(h, a, horloge, t, poses):
-    return a.repere("spine_03", repere_trompette(h, t))(poses)
 
 
 # Le coude part en dehors et vers le bas : le pôle par défaut, en arrière, pliait les bras levés à rebours.
@@ -348,17 +321,6 @@ def saisir(a, corps, rayon, voulus, directions, poles=None):
         poses = a.sq.resoudre(tenir_a(cibles))[0]
         cibles = {c: cibles[c] + voulus[c] - G.manche(a, c, rayon, poses)[0] for c in voulus}
     return tenir_a(cibles)
-
-
-# « וְעָמְדוּ שְׁנֵי כֹהֲנִים בַּשַּׁעַר הָעֶלְיוֹן … וּשְׁתֵּי חֲצוֹצְרוֹת בִּידֵיהֶן » (Soucca 5:4) : la trompette monte aux lèvres, sonne, redescend.
-# Les deux mains par-dessus le tube, le pouce vers l'embouchure.
-def tekia(h, a, horloge, t):
-    souffle = max(G.lisse((t - debut) / 0.3) * (1.0 - G.lisse((t - fin) / 0.3)) for debut, fin in SONNERIES)
-    corps = G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.buste(flexion=-0.05 * souffle))
-    visee = a.repere("spine_03", repere_trompette(h, t))(a.sq.resoudre(corps)[0])
-    vers_l_embouchure = -visee.col[2].to_3d()
-    return saisir(a, corps, RAYON_TUBE, {c: visee @ Vector((0.0, 0.0, PRISES[c])) for c in "lr"},
-                  {c: vers_l_embouchure for c in "lr"})
 
 
 # Le manche passe dans le poing fermé, la tête du côté du pouce.
@@ -394,39 +356,48 @@ def assis(a, horloge, t, hauteur, graine=0.0):
                       G.respiration(horloge, t, phase=graine), G.buste(flexion=0.10))
 
 
+# Un peu en retrait et plus bas que ses cuisses : la robe assise retombe dessus au lieu de le laisser percer.
+def poser_un_siege(h, hauteur):
+    mm = Maillage()
+    tabouret(mm, Vector((0.0, RECUL_ASSIS + 0.09, h.sol)), hauteur - 0.05, 0.34)
+    return porter(h, mm, f"{h.nom}_kisse")
+
+
 def mains_aux_genoux(a, corps):
     poses = a.sq.resoudre(corps)[0]
-    genoux = {c: poses[f"calf_{c}"].translation + Vector((0.0, 0.07, 0.07)) for c in "lr"}
-    return G.composer(G.bras(a, "l", genoux["l"]), G.bras(a, "r", genoux["r"]),
-                      G.paume(a, "l", -G.HAUT), G.paume(a, "r", -G.HAUT), G.doigts(a, "l", 0.35), G.doigts(a, "r", 0.35))
+    sur_le_genou = {c: Contact(poses[f"calf_{c}"].translation + Vector((0.0, 0.08, 0.09)), -G.HAUT, G.DEVANT - G.HAUT * 0.2) for c in "lr"}
+    return G.composer(poser_la_paume(a, "l", sur_le_genou["l"]), poser_la_paume(a, "r", sur_le_genou["r"]),
+                      G.doigts(a, "l", 0.25), G.doigts(a, "r", 0.25))
 
 
+# Le haut du rouleau s'éloigne du visage : la colonne regarde les yeux.
 def repere_sefer(h):
-    return repere_vers(devant_poitrine(h, 0.34, 0.30), Vector((0.0, 0.30, 1.0)), G.GAUCHE)
+    return repere_vers(devant_poitrine(h, 0.38, 0.24), Vector((0.0, -0.60, 1.0)), G.GAUCHE)
 
 
-# Chaque main tient un rouleau à mi-hauteur ; la tête penchée sur la colonne.
+def repere_sefer_sur_les_genoux(h):
+    return repere_vers(devant_poitrine(h, 0.40, 0.17), Vector((0.0, -1.10, 1.0)), G.GAUCHE)
+
+
+# Chaque main ferme son poing sur un des deux bois, sous le rouleau ; la tête penchée sur la colonne.
 def lire_le_sefer(h, a, corps, horloge, t):
-    rouleau = a.repere("spine_03", repere_sefer(h))
-    return G.composer(corps, G.tete(flexion=0.30 + 0.04 * horloge.onde(t, 3.1)),
-                      G.bras(a, "l", lambda poses: rouleau(poses) @ Vector((0.14, 0.03, -0.02))),
-                      G.bras(a, "r", lambda poses: rouleau(poses) @ Vector((-0.14, 0.03, -0.02))),
-                      G.paume(a, "l", lambda poses: a.dans("spine_03", poses, -G.GAUCHE)),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.GAUCHE)),
-                      G.doigts(a, "l", 0.9, 0.6), G.doigts(a, "r", 0.9, 0.6))
+    corps = G.composer(corps, G.tete(flexion=0.30 + 0.04 * horloge.onde(t, 3.1)))
+    rouleau = a.repere("spine_03", h.sefer)(a.sq.resoudre(corps)[0])
+    bois = {"l": Vector((ECART_DES_ROULEAUX / 2, 0.0, PRISE_DU_SEFER)), "r": Vector((-ECART_DES_ROULEAUX / 2, 0.0, PRISE_DU_SEFER))}
+    haut = rouleau.col[2].to_3d()
+    return saisir(a, corps, RAYON_DU_BOIS, {c: rouleau @ p for c, p in bois.items()}, {c: haut for c in bois})
 
 
-def tenir_le_sefer(h):
-    tenir(h, "sefer", sefer, "spine_03", repere_sefer(h))
+def tenir_le_sefer(h, repere=repere_sefer):
+    h.sefer = repere(h)
+    tenir(h, "sefer", sefer, "spine_03", h.sefer)
     return h
 
 
-def tenir_la_coupe(ecart):
-    def geste(h, a, horloge, t):
-        coupe = a.repere("spine_03", repere_mizrak(h))
-        return G.composer(G.debout(a, horloge, t, 0.3, regard=0.10), G.tete(flexion=0.12),
-                          G.bras(a, "l", lambda poses: coupe(poses) @ Vector((ecart, 0.0, 0.02))),
-                          G.bras(a, "r", lambda poses: coupe(poses) @ Vector((-ecart, 0.0, 0.02))),
-                          G.paume(a, "l", lambda poses: G.HAUT - G.GAUCHE),
-                          G.paume(a, "r", lambda poses: G.HAUT + G.GAUCHE), G.doigts(a, "l", 0.25), G.doigts(a, "r", 0.25))
-    return geste
+def _regarder_ce_qu_il_tient(a, horloge, t):
+    return G.composer(G.debout(a, horloge, t, 0.3, regard=0.10), G.tete(flexion=0.12))
+
+
+def porter_a_deux_mains(rayon, hauteur):
+    return lambda h, a, horloge, t: G.composer(
+        _regarder_ce_qu_il_tient(a, horloge, t), mains_autour(a, a.repere("spine_03", repere_devant(h)), rayon, hauteur))

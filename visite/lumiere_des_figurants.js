@@ -1,7 +1,7 @@
 // La lumière sans direction d'un figurant : celle que son lieu reçoit, cuite sur six faces par modele/beit_hamikdash_sondes.py.
 // Sous le ciel global de la scène, il s'éclairait au fond d'une salle comme en pleine cour, et se lisait collé sur le décor.
 import * as THREE from "three";
-import { CUITE_DU_MOMENT, PART_DU_CALCAIRE, TEINTE_CUITE } from "./matieres.js";
+import { CUITE_DU_MOMENT, ETENDUE_DE_LA_MENORA, PART_DU_CALCAIRE, TEINTE_CUITE } from "./matieres.js";
 
 // Ce que la pierre à l'ombre reprend de sa cour ensoleillée (REBOND_DU_CALCAIRE) : sans lui, le lin virait au gris devant elle.
 const REBOND_DE_LA_COUR = "vec3(1.20, 1.15, 1.04)";
@@ -15,6 +15,7 @@ uniform float uCalcaire;
 uniform vec3 uRecu[6];
 uniform float uCuite;
 uniform vec3 uTeinteCiel;
+uniform vec4 uMenora;
 const vec3 LUMA_LIEU = vec3(0.2126, 0.7152, 0.0722);
 const float REFLET_DU_METAL = 1.6;
 vec3 lumiereDuLieu(vec3 n) {
@@ -63,6 +64,17 @@ function soleilSeul() {
     #endif`);
 }
 
+// Réduite à un point, la Menora brûlait en blanc le visage de qui l'allume, à une coudée d'elle.
+function menoraEtendue(morceau) {
+  const lecture = "getPointLightInfo( pointLight, geometryPosition, directLight );";
+  return remplacer(morceau, lecture, `${lecture}
+    if (distance(pointLight.position, (viewMatrix * vec4(uMenora.xyz, 1.0)).xyz) < 0.01) {
+      vec3 versLaMenora = pointLight.position - geometryPosition;
+      float ecart = dot(versLaMenora, versLaMenora);
+      directLight.color *= ecart / (ecart + uMenora.w);
+    }`);
+}
+
 const chargeur = new THREE.ImageBitmapLoader()
   .setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
 
@@ -83,9 +95,10 @@ function recevoir(materiau, uRecu, echelle) {
   }
   materiau.onBeforeCompile = (nuanceur) => {
     if (cuite) Object.assign(nuanceur.uniforms, { uCarte: { value: cuite }, uEchelle: { value: echelle } });
-    Object.assign(nuanceur.uniforms, { uRecu, uCuite: CUITE_DU_MOMENT, uTeinteCiel: TEINTE_CUITE, uCalcaire: PART_DU_CALCAIRE });
+    Object.assign(nuanceur.uniforms, { uRecu, uCuite: CUITE_DU_MOMENT, uTeinteCiel: TEINTE_CUITE, uCalcaire: PART_DU_CALCAIRE,
+      uMenora: ETENDUE_DE_LA_MENORA });
     let source = remplacer(nuanceur.fragmentShader, "#include <common>", `#include <common>\n${LECTURE}`);
-    source = remplacer(source, "#include <lights_fragment_begin>", soleilSeul());
+    source = remplacer(source, "#include <lights_fragment_begin>", menoraEtendue(soleilSeul()));
     nuanceur.fragmentShader = remplacer(source, "#include <lights_fragment_end>", POSE);
   };
   materiau.customProgramCacheKey = () => (cuite ? "lumiere_du_lieu_cuite" : "lumiere_du_lieu");

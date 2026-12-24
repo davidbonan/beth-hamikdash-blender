@@ -8,8 +8,8 @@ from blockout.primitives.parametres import Z_MAARAKHA, Z_YESSOD
 from ..maillage import Maillage, pave, tube
 from ..habillage import porter
 from ..ustensiles import PANSE_DE_LA_TZELOHIT, PROFIL_DE_LA_TZELOHIT, tourner_profil, tzelohit
-from ..mise_en_scene import (Stade, devant_poitrine, repere_mizrak, repere_vers, tenir, tenir_la_coupe,
-                             vers_la_figure)
+from ..mise_en_scene import (Contact, Stade, poser_la_paume, devant_poitrine, porter_a_deux_mains, repere_devant, repere_vers, saisir,
+                             tenir, vers_la_figure)
 from ..role import Role, _tokea, _un_cohen
 
 
@@ -21,9 +21,9 @@ def _shaar_hamayim():
 
     def batir():
         h = _un_cohen(nom, (0.40, 0.30))
-        tenir(h, "tzelohit", tzelohit, "spine_03", repere_mizrak(h))
+        tenir(h, "tzelohit", tzelohit, "spine_03", repere_devant(h))
         return h
-    return [Role(nom, "nissoukh_hamayim", batir, tenir_la_coupe(PANSE_DE_LA_TZELOHIT + 0.015), (-12.0, -86.8, Z_EZN), 90.0,
+    return [Role(nom, "nissoukh_hamayim", batir, porter_a_deux_mains(PANSE_DE_LA_TZELOHIT, 0.05), (-12.0, -86.8, Z_EZN), 90.0,
                  famille="cohanim"),
             _tokea("tekiot_shaar_hamayim_1", "tekiot_shaar_hamayim", (-15.0, -83.6, Z_EZN), -80.0),
             _tokea("tekiot_shaar_hamayim_2", "tekiot_shaar_hamayim", (-9.0, -83.6, Z_EZN), -100.0)]
@@ -32,7 +32,7 @@ def _shaar_hamayim():
 # « עָלָה בַכֶּבֶשׁ וּפָנָה לִשְׂמֹאלוֹ … וְלַמְנַסֵּךְ אוֹמְרִים לוֹ, הַגְבַּהּ יָדֶךָ » (Soucca 4:9) : face à l'ouest, derrière le sefel du
 # vin, la main levée au-dessus de celui de l'eau, « מַעֲרָבִי שֶׁל מַיִם » ; la hauteur du geste : CHOIX.
 SEFEL_HAMAYIM = (-50.83, -22.83, Z_MAARAKHA + 0.3)
-MENASEKH_OU = (-49.23, -22.83, Z_MAARAKHA)
+MENASEKH_OU = (-49.45, -22.83, Z_MAARAKHA)
 
 
 def _nissoukh_hamayim():
@@ -51,9 +51,9 @@ def _nissoukh_hamayim():
         return h
 
     def geste(h, a, horloge, t):
-        panse = tzelohit_penchee(h) @ Vector((-(PANSE_DE_LA_TZELOHIT + 0.035), 0.0, 0.07))
-        return G.composer(G.debout(a, horloge, t, 0.3, regard=0.0), G.tete(flexion=0.18), G.buste(flexion=0.05),
-                          G.bras(a, "r", panse), G.paume(a, "r", G.GAUCHE), G.doigts(a, "r", 0.6, 0.4),
+        panse = Contact(tzelohit_penchee(h) @ Vector((-PANSE_DE_LA_TZELOHIT, 0.0, 0.06)), G.GAUCHE, G.DEVANT - G.HAUT * 0.2)
+        return G.composer(G.debout(a, horloge, t, 0.3, regard=0.0), G.tete(flexion=0.12), G.buste(flexion=0.18),
+                          poser_la_paume(a, "r", panse), G.doigts(a, "r", 0.6, 0.5),
                           G.bras_ballant(a, "l"), G.doigts(a, "l", 0.35, 0.15))
     return [Role(nom, "nissoukh_hamayim", batir, geste, MENASEKH_OU, 180.0, famille="cohanim")]
 
@@ -63,6 +63,7 @@ def _nissoukh_hamayim():
 # leur nombre, leur écart et le feuillage : CHOIX.
 SAULE, BOIS_DE_SAULE = (0.32, 0.40, 0.20), (0.36, 0.22, 0.13)
 ARAVOT_NORD_Y = 6.57
+RAYON_DE_LA_ARAVA = 0.018
 ARAVOT_NORD = [(x, ARAVOT_NORD_Y) for x in np.arange(-51.5, -23.0, 1.25)]
 ARAVOT_OUEST = [(-53.52, y) for y in np.arange(4.5, -21.0, -1.25)]
 
@@ -96,7 +97,7 @@ def aravot(mm, vers):
 
 # « וּבְעֵת שֶׁהָיוּ מְבִיאִין אוֹתָהּ וְסוֹדְרִין אוֹתָהּ תּוֹקְעִין וּמְרִיעִין וְתוֹקְעִין » (Rambam Loulav 7:21) : un cohen dresse la
 # dernière branche au nord, deux sonnent ; leur place : CHOIX.
-DRESSEUR_OU = (-30.25, 7.7, Z_AZ)
+DRESSEUR_OU = (-30.25, 7.4, Z_AZ)
 
 
 def _aravot():
@@ -112,11 +113,8 @@ def _aravot():
     def geste(h, a, horloge, t):
         tige = vers_la_figure(DRESSEUR_OU, -90.0, (DRESSEUR_OU[0], ARAVOT_NORD_Y, Z_YESSOD), a.sol)
         vers = Vector((0.0, -1.0, 8.5)).normalized()
-        return G.composer(G.debout(a, horloge, t, 0.2, regard=0.02), G.tete(flexion=-0.25), G.buste(flexion=0.08),
-                          G.bras(a, "l", tige + vers * 1.30 + Vector((0.04, 0.04, 0.0))),
-                          G.bras(a, "r", tige + vers * 0.90 + Vector((-0.04, 0.04, 0.0))),
-                          G.paume(a, "l", -G.GAUCHE + G.DEVANT), G.paume(a, "r", G.GAUCHE + G.DEVANT),
-                          G.doigts(a, "l", 0.8, 0.5), G.doigts(a, "r", 0.8, 0.5))
+        corps = G.composer(G.debout(a, horloge, t, 0.2, regard=0.02), G.tete(flexion=-0.25), G.buste(flexion=0.16))
+        return saisir(a, corps, RAYON_DE_LA_ARAVA, {"l": tige + vers * 1.08, "r": tige + vers * 0.76}, {"l": vers, "r": vers})
     return [Role(nom, "aravot", batir, geste, DRESSEUR_OU, -90.0, famille="cohanim"),
             _tokea("aravot_2", "aravot", (-27.0, 11.5, Z_AZ), -100.0),
             _tokea("aravot_3", "aravot", (-34.0, 11.5, Z_AZ), -80.0)]
@@ -168,22 +166,24 @@ def etrog(mm, repere):
                                 (0.065, 0.006)), ETROG, n=12)
 
 
-def repere_du_loulav(h):
-    return repere_vers(devant_poitrine(h, 0.26, 0.34, -0.07), G.HAUT + G.DEVANT * 0.15, G.GAUCHE)
+# Chacun suit la main qui le tient : le loulav dans le poing droit, l'etrog au creux de la gauche.
+RAYON_DU_LOULAV, RAYON_DE_L_ETROG = 0.012, 0.042
 
 
-def repere_de_l_etrog(h):
-    return repere_vers(devant_poitrine(h, 0.27, 0.38, 0.06), G.GAUCHE, G.HAUT)
+def repere_du_loulav(a):
+    _, centre, axe = G.prise(a, "r", RAYON_DU_LOULAV)
+    return repere_vers(centre, axe, a.jointure["r"])
+
+
+def repere_de_l_etrog(a):
+    centre = a.poignet["l"] + a.jointure["l"] * 0.085 + a.paume["l"] * (0.015 + RAYON_DE_L_ETROG)
+    return repere_vers(centre, a.jointure["l"], a.paume["l"])
 
 
 def loulav_et_etrog(h, a, horloge, t):
-    loulav_ = a.repere("spine_03", repere_du_loulav(h))
-    etrog_ = a.repere("spine_03", repere_de_l_etrog(h))
-    return G.composer(G.bras(a, "r", lambda poses: loulav_(poses) @ Vector((-0.03, 0.02, 0.0))),
-                      G.bras(a, "l", lambda poses: etrog_(poses) @ Vector((0.0, 0.03, 0.05))),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.GAUCHE)),
-                      G.paume(a, "l", lambda poses: a.dans("spine_03", poses, G.HAUT - G.GAUCHE)),
-                      G.doigts(a, "r", 0.85, 0.5), G.doigts(a, "l", 0.55, 0.3))
+    etrog_ = Contact(devant_poitrine(h, 0.30, 0.34, 0.09), G.HAUT - G.GAUCHE * 0.3, G.DEVANT - G.GAUCHE * 0.4)
+    gauche = G.composer(poser_la_paume(a, "l", etrog_), G.doigts(a, "l", 0.75, 0.5))
+    return saisir(a, gauche, RAYON_DU_LOULAV, {"r": devant_poitrine(h, 0.32, 0.30, -0.08)}, {"r": G.HAUT + G.DEVANT * 0.15})
 
 
 def _makif(k):
@@ -191,8 +191,9 @@ def _makif(k):
 
     def batir():
         h = _un_cohen(nom)
-        tenir(h, "loulav", loulav, "spine_03", repere_du_loulav(h))
-        tenir(h, "etrog", etrog, "spine_03", repere_de_l_etrog(h))
+        a = G.Acteur(h.squelette, h.sol)
+        tenir(h, "loulav", loulav, "hand_r", repere_du_loulav(a))
+        tenir(h, "etrog", etrog, "hand_l", repere_de_l_etrog(a))
         return h
     depart = Boucle(TOUR_DE_L_AUTEL, 2.5).longueur / AMA * k / MAKIFIM
     return Role(nom, "hakafot_hamizbeach", batir, loulav_et_etrog, trajet=Boucle(TOUR_DE_L_AUTEL, 2.5, depart), vitesse=1.0,

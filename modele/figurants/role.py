@@ -3,12 +3,12 @@ from typing import NamedTuple
 from beit_hamikdash_visite import Z_AZ
 
 from .corps import Gabarit, _alea
-from .ustensiles import hatzotzra, kinor, tziltzal
-from .mise_en_scene import (BATTEMENT, MESURES, TEKIA, Accessoire, Stade, bouche, frapper, jouer_kinor,
-                            repere_cymbale, repere_kinor, tekia, tenir, trompette_tenue)
+from .ustensiles import kinor, tziltzal
+from .mise_en_scene import BATTEMENT, MESURES, TEKIA, Stade, frapper, jouer_kinor, repere_cymbale, repere_kinor, tenir
 from .bigdei_kehouna import cohen
 from .genere import passer_son_tour
-from .pris_en_pose import chanter_en_pose, frapper_en_pose, jeter_le_sang, pincer, prendre_en_pose, veiller
+from .pris_en_pose import (chanter_en_pose, frapper_en_pose, jeter_le_sang, pincer, porter_en_pose, prendre_en_pose,
+                           preparer_la_meche, sonner_en_pose, veiller)
 from .tenues import fidele, levi
 
 
@@ -58,9 +58,16 @@ class EnPose(NamedTuple):
     taille: float = 1.0
     miroir: bool = False
     avance: float = 0.0
+    # Ce que le sol monte vers sa gauche et vers l'avant, en part.
+    pente: tuple = (0.0, 0.0)
+    # Un double partage tout, l'ustensile compris : l'or et l'argent ne se doublent pas l'un l'autre.
+    ustensile: str = ""
 
 
 # Jamais deux voisins du même visage ; l'avance garde la mesure, à un cheveu près.
+# Relevé sous le tas de sel, du sud au nord.
+PENTE_DU_KEVESH = 0.295
+
 EN_POSE = {
     "leviim_1": EnPose("levi_kinnor_ancien", pincer),
     "leviim_2": EnPose("levi_kinnor_jeune", pincer),
@@ -78,6 +85,28 @@ EN_POSE = {
     "tzoarei_haleviim_2": EnPose("levi_enfant", chanter_en_pose, 0.95, miroir=True, avance=4 * BATTEMENT),
     "shomer_levi": EnPose("levi_garde", veiller),
     "zerika": EnPose("cohen_zerika", jeter_le_sang),
+    "bigdei_zahav_5": EnPose("cohen_gadol_zahav", jeter_le_sang),
+    "kiddoush_yadayim": EnPose("cohen_kiddoush", porter_en_pose),
+    "melihat_haevarim": EnPose("cohen_melach", porter_en_pose, pente=(-PENTE_DU_KEVESH, 0.0)),
+    "siddour_hamaarakha": EnPose("cohen_gizra", porter_en_pose),
+    "hatavat_hanerot": EnPose("cohen_nerot", preparer_la_meche),
+    "aliyat_hakevesh": EnPose("cohen_machta", porter_en_pose, pente=(0.0, PENTE_DU_KEVESH)),
+    "bazikhin_1": EnPose("cohen_bazikh", porter_en_pose, ustensile="argent"),
+    "bazikhin_2": EnPose("cohen_bazikh_jeune", porter_en_pose, ustensile="argent"),
+    "bazikhin_3": EnPose("cohen_bazikh", porter_en_pose, 0.96, avance=5.3, ustensile="argent"),
+    "bazikhin_4": EnPose("cohen_bazikh_jeune", porter_en_pose, 1.03, avance=7.1, ustensile="argent"),
+    "bazikhin_5": EnPose("cohen_bazikh_jeune", porter_en_pose, 0.98, avance=2.9, ustensile="or"),
+    "bazikhin_6": EnPose("cohen_bazikh", porter_en_pose, 1.02, avance=8.7, ustensile="or"),
+    "bazikhin_7": EnPose("cohen_bazikh_jeune", porter_en_pose, 1.01, avance=11.3, ustensile="or"),
+    "bazikhin_8": EnPose("cohen_bazikh", porter_en_pose, 0.97, avance=13.9, ustensile="or"),
+    "hallel_bepessah_1": EnPose("cohen_tokea", sonner_en_pose),
+    "hallel_bepessah_2": EnPose("cohen_tokea", sonner_en_pose, 0.97, miroir=True, avance=1.1),
+    "tekiot_shaar_hamayim_1": EnPose("cohen_tokea", sonner_en_pose),
+    "tekiot_shaar_hamayim_2": EnPose("cohen_tokea", sonner_en_pose, 0.97, miroir=True, avance=1.1),
+    "tokei_hatzotzrot_1": EnPose("cohen_tokea", sonner_en_pose),
+    "tokei_hatzotzrot_2": EnPose("cohen_tokea", sonner_en_pose, 0.97, miroir=True, avance=1.1),
+    "aravot_2": EnPose("cohen_tokea", sonner_en_pose, 1.01, avance=0.6),
+    "aravot_3": EnPose("cohen_tokea", sonner_en_pose, 0.98, miroir=True, avance=1.7),
     "leviim_hamaalot_1": EnPose("levi_kinnor_ancien", pincer),
     "leviim_hamaalot_2": EnPose("levi_nevel", pincer),
     "leviim_hamaalot_3": EnPose("levi_kinnor_jeune", pincer),
@@ -97,12 +126,12 @@ EN_POSE = {
 
 
 def role_en_pose(nom, concept, ou, cap, **reglages):
-    return Role(nom, concept, lambda: prendre_en_pose(nom, EN_POSE[nom].pose), EN_POSE[nom].geste, ou, cap, **reglages)
+    return Role(nom, concept, lambda: prendre_en_pose(nom, EN_POSE[nom].pose, EN_POSE[nom].pente), EN_POSE[nom].geste, ou, cap, **reglages)
 
 
-def cohen_en_pose(nom, age, ou, cap):
+def cohen_en_pose(nom, age, ou, cap, concept=None, **reglages):
     """Les autres cohanim de la troupe gardent le visage qu'ils avaient."""
-    role = role_en_pose(nom, nom, ou, cap, famille="cohanim")
+    role = role_en_pose(nom, concept or nom, ou, cap, famille="cohanim", **reglages)
 
     def batir():
         passer_son_tour("cohen", age)
@@ -158,9 +187,4 @@ def _un_cohen(nom, ages=(0.35, 0.45)):
 
 
 def _tokea(nom, concept, ou, cap):
-    def batir():
-        h = cohen(nom, Gabarit(1.72 + 0.06 * _alea(nom, 1), age=0.45 + 0.3 * _alea(nom, 0)))
-        h.bouche = bouche(h)
-        return h
-    return Role(nom, concept, batir, tekia, ou, cap, duree=TEKIA, famille="cohanim",
-                accessoires=(Accessoire("hatzotzra", hatzotzra, trompette_tenue),))
+    return cohen_en_pose(nom, 0.45 + 0.3 * _alea(nom, 0), ou, cap, concept, duree=TEKIA)

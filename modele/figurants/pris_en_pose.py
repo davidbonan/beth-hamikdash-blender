@@ -12,7 +12,7 @@ import beit_hamikdash_gestes as G
 
 from .genere import armer
 from .mise_en_scene import BATTEMENT, repere_vers, tenir
-from .ustensiles import mizrak, tziltzal
+from .ustensiles import hatzotzra, mizrak, tziltzal
 
 DOSSIER = pathlib.Path(__file__).resolve().parent / "poses"
 
@@ -24,6 +24,12 @@ class PrisEnPose(NamedTuple):
     sol: float = 0.0
     # Ce que chaque avant-bras tourne, en radians, pour que les cymbales se touchent à plat.
     fermeture: dict = {}
+    # Où se pose ce que la main ouverte porte.
+    paume: Vector = None
+    # Le poing fermé sur un manche, et vers où ce manche en sort.
+    manche: tuple = None
+    # Le bas du me'il, pan de devant puis pan de derrière.
+    ourlet: tuple = ()
 
 
 def _sommets(me):
@@ -38,12 +44,21 @@ def _importer(pose):
     nouveaux = [o for o in bpy.data.objects if o not in avant]
     maillages = [o for o in nouveaux if o.type == "MESH"]
     for o in maillages:
+        _partager_les_cartes(o)
         o.data.transform(o.matrix_world)
         o.parent = None
         o.matrix_world = Matrix.Identity(4)
     for o in set(nouveaux) - set(maillages):
         bpy.data.objects.remove(o)
     return maillages
+
+
+def _partager_les_cartes(objet):
+    """Deux figurants d'une même pose lisent les mêmes cartes : la mémoire ne les porte qu'une fois."""
+    for materiau in objet.data.materials:
+        for noeud in materiau.node_tree.nodes:
+            if noeud.type == "TEX_IMAGE" and noeud.image:
+                noeud.image = bpy.data.images.get(noeud.image.name.partition(".")[0], noeud.image)
 
 
 def _mettre_debout(corps, taille):
@@ -62,8 +77,16 @@ PARENT = {"buste": "racine", "tete": "buste", "main": "buste", "bras_l": "buste"
 # En mètres, autour de l'os de l'avant-bras : la manche suit jusqu'ici, et plus rien au-delà.
 MANCHE, HORS_DE_LA_MANCHE = 0.07, 0.12
 OUVERTURE_EN_PLUS = 0.25
+GENOU_SOUS_LA_ROBE = 0.55
 # De la cloche au bord, en mètres (ustensiles.tziltzal).
 CREUX_DE_LA_CYMBALE = 0.022
+
+
+def _suivre_la_pente(co, pente):
+    """Sur le kevesh, un pied plus haut que l'autre : les jambes s'y font, sous la robe, et rien ne penche au-dessus du genou."""
+    jambe = 1.0 - np.clip(co[:, 2] / GENOU_SOUS_LA_ROBE, 0.0, 1.0)
+    vers_la_gauche, vers_l_avant = pente
+    return co + np.outer(jambe * (co[:, 0] * vers_la_gauche - co[:, 1] * vers_l_avant), (0.0, 0.0, 1.0))
 
 
 def _pieds(co):
@@ -143,7 +166,7 @@ def _tenir_les_cymbales(h, cymbales, debout):
     return {os_: part * angle for os_, angle in fermeture.items()}
 
 
-def prendre_en_pose(nom, pose):
+def prendre_en_pose(nom, pose, pente=(0.0, 0.0)):
     reperes = json.loads((DOSSIER / f"{pose}.reperes.json").read_text())
     maillages = sorted(_importer(pose), key=lambda o: -len(o.data.vertices))
     debout, echelle = _mettre_debout(maillages[0], reperes["taille"])
@@ -159,6 +182,7 @@ def prendre_en_pose(nom, pose):
     centre_de_la_tete = debout @ Vector(reperes["tete"])
     for objet, partie in zip(maillages, ("corps", "cordes")):
         objet.data.transform(debout)
+        objet.data.vertices.foreach_set("co", _suivre_la_pente(_sommets(objet.data), pente).ravel())
         objet.name = objet.data.name = f"{nom}_{partie}"
         for materiau in objet.data.materials:
             materiau.name = f"Figure_Pose_{objet.name}"
@@ -167,6 +191,16 @@ def prendre_en_pose(nom, pose):
               else _poids(co, reperes["taille"], bouts, (centre_de_la_tete, reperes["rayon_de_la_tete"] * echelle)))
     if "mizrak" in reperes:
         tenir(h, "mizrak", mizrak, "buste", repere_vers(debout @ Vector(reperes["mizrak"]), G.HAUT, G.GAUCHE))
+    if "hatzotzra" in reperes:
+        levres, vers = (debout @ Vector(reperes["hatzotzra"][r]) for r in ("levres", "vers"))
+        tenir(h, "hatzotzra", hatzotzra, "buste", repere_vers(levres, vers - levres, G.HAUT))
+    if "paume" in reperes:
+        h = h._replace(paume=debout @ Vector(reperes["paume"]))
+    if "manche" in reperes:
+        prise, vers = (debout @ Vector(reperes["manche"][r]) for r in ("prise", "vers"))
+        h = h._replace(manche=(prise, vers - prise))
+    if "bas_du_meil" in reperes:
+        h = h._replace(ourlet=tuple([debout @ Vector(p) for p in pan] for pan in reperes["bas_du_meil"]))
     if "cymbales" in reperes:
         h = h._replace(fermeture=_tenir_les_cymbales(h, reperes["cymbales"], debout))
     return h
@@ -180,6 +214,23 @@ def _tenir_en_vie(horloge, t):
         "tete": lambda m, poses: G.tourner(G.tourner(m, G.GAUCHE, 0.022 * horloge.onde(t, 2 * BATTEMENT) + 0.012 * souffle),
                                            G.HAUT, 0.035 * horloge.onde(t, 6.7)),
     }
+
+
+def porter_en_pose(h, horloge, t):
+    return h.squelette.resoudre(_tenir_en_vie(horloge, t))
+
+
+# Les lèvres ne quittent pas l'embouchure : la tête et la trompette ne vont qu'avec le buste.
+def sonner_en_pose(h, horloge, t):
+    souffle = horloge.onde(t, 3.0)
+    return h.squelette.resoudre({"buste": lambda m, poses: G.tourner(m, G.GAUCHE, 0.012 * souffle)})
+
+
+# L'avant-bras va et vient de deux doigts devant la lampe.
+def preparer_la_meche(h, horloge, t):
+    va, monte = 0.05 * horloge.onde(t, 2.5), 0.035 * horloge.onde(t, 5.0, 0.3)
+    return h.squelette.resoudre(_tenir_en_vie(horloge, t) | {
+        "bras_r": lambda m, poses: G.tourner(G.tourner(m, G.HAUT, va), G.GAUCHE, monte)})
 
 
 # La main pince une fois par battement : elle ouvre vite et revient lentement. La tête suit la mesure, à peine.

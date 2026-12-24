@@ -11,9 +11,9 @@ from ..corps import _alea
 from ..maillage import TOUR, Maillage, pave
 from ..habillage import HAUT_Z, lier, materiau_de, porter
 from ..ustensiles import tourner_profil, tube_simple
-from ..mise_en_scene import Accessoire, devant_poitrine, ecouter, repere_vers, tenir, vers_la_figure
+from ..mise_en_scene import Accessoire, Contact, poser_la_paume, devant_poitrine, ecouter, mains_autour, repere_vers, tenir, vers_la_figure
 from ..role import LEVIIM_INSTRUMENTS, Role, _israelite, _levi, _un_cohen
-from ..betes import NUQUE_DU_PAR, amener_le_par
+from ..betes import ENTRE_LES_CORNES_DU_PAR, amener_le_par
 
 
 # Les bikkourim (Bikkourim 3:2–8) : une étape, ses figurants.
@@ -21,6 +21,8 @@ from ..betes import NUQUE_DU_PAR, amener_le_par
 OSIER = (0.72, 0.62, 0.42)
 PROFIL_DU_SAL = ((0.000, 0.002), (0.004, 0.105), (0.030, 0.125), (0.180, 0.155), (0.195, 0.160), (0.200, 0.155))
 HAUT_DU_SAL, BORD_DU_SAL = 0.195, 0.160
+# Son rayon vers le pied, où les paumes le portent.
+FLANC_DU_SAL = 0.125
 
 
 def sal(couleur):
@@ -86,9 +88,12 @@ def repere_du_sal_a_l_epaule(a):
 
 def sal_a_l_epaule(h, a, horloge, t):
     repere = a.repere("spine_03", repere_du_sal_a_l_epaule(a))
-    bord = lambda poses: repere(poses) @ Vector((-(BORD_DU_SAL + 0.045), 0.0, HAUT_DU_SAL - 0.035))
-    return G.composer(G.debout(a, horloge, t, _alea(h.nom, 7), regard=0.05), G.bras(a, "r", bord),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.GAUCHE)), G.doigts(a, "r", 0.75, 0.45),
+
+    def bord(poses):
+        m = repere(poses)
+        return Contact(m @ Vector((-BORD_DU_SAL, 0.0, HAUT_DU_SAL - 0.07)), m.to_3x3() @ G.GAUCHE, m.to_3x3() @ G.HAUT)
+    return G.composer(G.debout(a, horloge, t, _alea(h.nom, 7), regard=0.05), poser_la_paume(a, "r", bord),
+                      G.doigts(a, "r", 0.45, 0.35),
                       G.bras_ballant(a, "l"), G.doigts(a, "l", 0.35, 0.15))
 
 
@@ -133,7 +138,7 @@ def couronne_d_olivier(mm, repere):
 
 
 def _shor_des_bikkourim(h):
-    shor = amener_le_par(h, Vector((0.30, -2.90, h.sol + NUQUE_DU_PAR.z)), -90.0)
+    shor = amener_le_par(h, Vector((0.30, -2.90, h.sol + ENTRE_LES_CORNES_DU_PAR.z)), -90.0)
     dorer_les_cornes(shor)
     mm = Maillage()
     couronne_d_olivier(mm, shor.matrix_basis)
@@ -190,18 +195,15 @@ def tenir_par_les_bords(sal_ici):
     def geste(h, a, horloge, t):
         centre = sal_ici(horloge, t, a.sol)
         return G.composer(G.debout(a, horloge, t, 0.3, regard=0.02), G.tete(flexion=0.10),
-                          G.bras(a, "l", centre + Vector((BORD_DU_SAL + 0.045, 0.0, HAUT_DU_SAL - 0.04))),
-                          G.bras(a, "r", centre + Vector((-(BORD_DU_SAL + 0.045), 0.0, HAUT_DU_SAL - 0.04))),
-                          G.paume(a, "l", -G.GAUCHE), G.paume(a, "r", G.GAUCHE), G.doigts(a, "l", 0.7, 0.4),
-                          G.doigts(a, "r", 0.7, 0.4))
+                          mains_autour(a, lambda poses: Matrix.Translation(centre), BORD_DU_SAL, HAUT_DU_SAL - 0.06))
     return geste
 
 
 def main_dessous(sal_ici):
     def geste(h, a, horloge, t):
-        dessous = sal_ici(horloge, t, a.sol) + Vector((-0.02, 0.07, -0.035))
+        dessous = Contact(sal_ici(horloge, t, a.sol) + Vector((-0.03, 0.04, 0.0)), G.HAUT, G.DEVANT + G.GAUCHE * 0.3)
         return G.composer(G.debout(a, horloge, t, 0.6, regard=0.02), G.buste(flexion=0.06), G.tete(flexion=0.14),
-                          G.bras(a, "r", dessous), G.paume(a, "r", G.HAUT), G.doigts(a, "r", 0.15, 0.1),
+                          poser_la_paume(a, "r", dessous), G.doigts(a, "r", 0.15, 0.1),
                           G.bras_ballant(a, "l"), G.doigts(a, "l", 0.35, 0.15))
     return geste
 
@@ -240,12 +242,8 @@ def _salei_bikkourim():
 
     def geste(h, a, horloge, t):
         centre = a.repere("spine_03", repere_du_sal_tenu(h))
-        cote = lambda s: lambda poses: centre(poses) @ Vector((s * (BORD_DU_SAL + 0.04), 0.0, HAUT_DU_SAL * 0.45))
         return G.composer(G.debout(a, horloge, t, 0.2, regard=0.06), G.tete(flexion=0.12),
-                          G.bras(a, "l", cote(1.0)), G.bras(a, "r", cote(-1.0)),
-                          G.paume(a, "l", lambda poses: a.dans("spine_03", poses, -G.GAUCHE)),
-                          G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.GAUCHE)),
-                          G.doigts(a, "l", 0.45), G.doigts(a, "r", 0.45))
+                          mains_autour(a, centre, FLANC_DU_SAL, 0.05))
     return [Role(nom, "salei_bikkourim", batir, geste, GOZALOT_OU, -20.0, famille="cohanim")]
 
 

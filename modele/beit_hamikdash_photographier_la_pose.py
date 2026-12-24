@@ -1,9 +1,10 @@
-"""python3 modele/beit_hamikdash_photographier_la_pose.py <face|dos|volume|rechauffer> <pose> [<pose> …]
+"""python3 modele/beit_hamikdash_photographier_la_pose.py <face|reprendre|corriger|dos|volume|rechauffer> <pose> [<pose> …]
 
 Les trois générations fal.ai d'un figurant pris en pose, à regarder l'une après l'autre : sa photo de face (Nano Banana Pro,
 ~0,15 $), la même scène de dos (~0,15 $), puis son volume (Rodin 2.5, 0,40 $). Écrit modele/figurants/poses/<pose>.{face,dos}.jpg,
 render/realisme/poses_brutes/<pose>.glb, et dans <pose>.json d'où vient chacun. Ensuite : beit_hamikdash_caler_la_pose.py.
 
+`reprendre` (~0,15 $) garde l'homme et ses habits, et ne refait que son geste ; `corriger` (~0,15 $) ne refait que ce que dit sa correction.
 `rechauffer`, sans frais : un lin aussi neutre que le fond du studio, dont le calage ne retrouve plus la silhouette, prend la teinte de celui des Léviim.
 """
 import json
@@ -20,21 +21,29 @@ import fal_commun as F  # noqa: E402
 POSES = ICI / "figurants" / "poses"
 BRUTS = ICI.parent / "render" / "realisme" / "poses_brutes"
 # Son studio, son cadre et son lin valent pour tous : chaque photo en repart.
-MODELE_DE_PRISE = POSES / "levi_kinnor.face.jpg"
+MODELE_DE_PRISE = "levi_kinnor"
 
 STUDIO = ("Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, "
-          "a different face and a different pose. {qui} {tenue} {geste} Standing upright and barefoot, both feet flat on the floor, seen "
+          "a different face and a different pose. {qui} {tenue} {geste} {pieds}, seen "
           "slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, "
           "no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.")
 DOS = ("The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 "
        "degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see {dos}, heels of bare "
        "feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.")
+REPRISE = ("The exact same person as in the photograph, same face, same beard and sidelocks, same garments, same studio, same framing, same light, same "
+           "plain light grey background. Only the pose changes, completely: {geste} {pieds}. Whole body from the top of the head covering to the toes visible "
+           "with margin. Photorealistic, extremely sharp.")
+CORRECTION = ("Edit this photograph. Keep the same studio, same framing, same camera, same light, same plain light grey background, same standing pose, same "
+              "sleeveless blue robe, same bells and pomegranates, same white tunic, same bare feet. Change ONLY the following. {correction} No text, no letters, no "
+              "engraving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp, whole body visible with margin.")
 RODIN = {"tier": "Gen-2.5-Extreme-High", "is_micro": True, "quality_mesh_option": "500K Triangle", "texture_mode": "high",
          "hd_texture": True, "texture_delight": True, "material": "PBR", "geometry_file_format": "glb"}
 
 # Peot, barbe et moustache pleines, front net : sans eux, le modèle rend un homme barbu à la calotte.
 VISAGE_JUIF = ("a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down "
                "to the jaw, clear smooth forehead without any mark")
+VISAGE_DU_COHEN_GADOL = ("long narrow face, high cheekbones, hollow cheeks, high forehead, long straight thin nose, deep-set grey-green eyes, thin arched eyebrows, fair "
+                         "skin, long beard ending in a point, chestnut brown with two silver streaks at the chin, sidelocks chestnut brown")
 LIN_DU_LEVI = ("He wears the same garment as in the reference: an ankle-length tunic of natural white handwoven linen with long sleeves to "
                "the wrists, no belt, and the same wound white linen cap.")
 DOS_DU_LEVI = ("the back of the wound linen cap, hair at the nape, the back of the plain linen tunic with natural folds falling to just "
@@ -43,12 +52,47 @@ KINNOR = ("a small wooden kinnor (ancient Judean lyre: rounded shallow sound box
           "on top). The lyre has NO strings: the space between its arms is open and empty.")
 
 
+# Le lin, l'avnet et la coiffe du cohen de la zerika : tous les cohanim portent les mêmes.
+HABITS_DU_COHEN = ("He wears exactly the same garments as the priest of the reference: the ankle-length close-fitting tunic of fine white woven linen "
+                   "with long sleeves to the wrists; around his body at elbow height the same woven sash wound layer over layer, in narrow stripes "
+                   "of sky blue, purple, crimson and white, tied in front, its two ends hanging to the knees; on his head a close-fitting white "
+                   "linen hat, a narrow band of linen wound neatly round and round into a small rounded cone, 15 centimetres high. No pocket, "
+                   "no slit, no other ornament. The gold bowl of the reference is gone.")
+DOS_DU_COHEN = ("the back of the wound white linen priestly hat, hair at the nape, the back of the white linen tunic with natural folds, the "
+                "striped sash wound around his body at elbow height")
+COHEN_DEBOUT = "A bearded priest in an ankle-length white linen tunic with a striped sash wound around the body at elbow height and a wound linen hat"
+DEBOUT = "Standing upright and barefoot, both feet flat on the floor"
+
+
+# Les huit habits (Rambam Klei HaMikdash 8:4) : me'il sans manches (9:3), clochettes et grenades (9:4), 'hoshen (9:6), éphod, 'heshev et épaulettes
+# (9:9-11), tsits d'une oreille à l'autre (9:1) sous la mitznefet, les cheveux entre les deux (Zeva'him 19a). L'avnet, sous le me'il (10:1), ne se voit pas.
+HABITS_D_OR = ("His garments are DIFFERENT from the reference: he is the High Priest in his golden vestments. Under everything, the same white linen tunic, "
+               "of which only the long white linen sleeves to the wrists and the lowest hand's breadth above the ankles are visible. Over it a SLEEVELESS plain robe "
+               "entirely of sky-blue wool, with a round neck opening, falling straight to a hand's breadth above the hem of the white tunic; along its hem a "
+               "single row of small golden bells alternating with small closed wool pomegranates in blue, purple and crimson. Over the blue robe the ephod: an "
+               "apron of heavy cloth woven of gold, sky-blue, purple, crimson and white threads in fine narrow stripes, covering his BACK and hips down to the ankles, "
+               "open in front so that the blue robe shows; its woven belt of the same cloth, five centimetres wide, is tied in front just under the breastplate; its "
+               "two shoulder straps of the same cloth each carry on top of the shoulder one square dark onyx stone in a gold setting. On his chest the "
+               "breastplate: a square of the same gold-woven cloth, 24 centimetres wide, with twelve rectangular gemstones of different colours, each in a gold "
+               "setting, in four rows of three, hung from the shoulder straps by two short twisted gold chains. No striped sash is visible. On his head a white "
+               "linen turban, a long band wound flat round and round, rounded, set a little high; on his forehead below the turban a thin plain polished gold plate, "
+               "two fingers high, reaching from ear to ear, held by a sky-blue cord, a little hair showing between the plate and the turban. No letters, no writing.")
+
+
 class Prise(NamedTuple):
     qui: str
     geste: str
     dos: str
     volume: str
     tenue: str = LIN_DU_LEVI
+    pieds: str = DEBOUT
+    modele: str = MODELE_DE_PRISE
+    correction: str = ""
+
+
+def _cohen(age, traits, geste, dos, volume, pieds=DEBOUT):
+    qui = f"A Jewish priest (kohen) serving in the Second Temple in Jerusalem, about {age}, {traits}, {VISAGE_JUIF}."
+    return Prise(qui, geste, f"{DOS_DU_COHEN}, {dos}", f"{COHEN_DEBOUT}, barefoot, {volume}", HABITS_DU_COHEN, pieds, "cohen_zerika")
 
 
 PRISES = {
@@ -118,6 +162,106 @@ PRISES = {
         "height, just under the chest, a woven sash six centimetres wide wound many times layer over layer, in narrow stripes of sky blue, "
         "purple, crimson and white, tied in front, its two ends hanging to the knees; on his head a close-fitting white linen hat, a "
         "narrow band of linen wound neatly round and round into a small rounded cone, no wider than his head and only 15 centimetres high. No other ornament."),
+    # « מַנִּיחַ יָדוֹ הַיְמָנִית עַל גַּבֵּי רַגְלוֹ הַיְמָנִית וְיָדוֹ הַשְּׂמָאלִית עַל גַּבֵּי רַגְלוֹ הַשְּׂמָאלִית … וְשׁוֹחֶה וּמְקַדֵּשׁ » (Rambam Biat HaMikdash 5:16).
+    "cohen_kiddoush": _cohen(
+        "forty-five", "lean, light olive skin, brown eyes, beard and sidelocks dark brown",
+        "Seen from three quarters front. He washes his hands and feet together, in a low deep bow: knees well bent, back horizontal, chest almost against "
+        "his thighs, shoulders at knee height, arms straight down. The palm and fingers of his right hand LIE FLAT ON TOP of his bare right foot, covering "
+        "the instep, touching it; the palm and fingers of his left hand LIE FLAT ON TOP of his bare left foot, covering the instep, touching it. His face "
+        "looks at the floor ahead of him, still visible, mouth closed. No water, no basin.",
+        "NOTHING of his head, face, hat or hands: he bows AWAY from the camera, so we see only the seat and the back of the long tunic from behind, rounded over "
+        "his hips, falling to his calves, the sash as a narrow striped band along the top edge of his hips, the backs of his bare calves",
+        "bent forward deeply from the hips, back nearly horizontal, each hand flat on top of the foot of the same side",
+        "Barefoot, both feet flat on the floor side by side, 25 centimetres apart, knees slightly bent under the tunic"),
+    # « נָטַל מַחְתַּת הַכֶּסֶף וְעָלָה לְרֹאשׁ הַמִּזְבֵּחַ » (Tamid 1:4).
+    "cohen_machta": _cohen(
+        "thirty-two", "tall and strong, light olive skin, dark eyes, beard and sidelocks black",
+        "He carries a long-handled fire shovel with ONE hand, his right: right elbow bent at a right angle against his ribs, right forearm horizontal and "
+        "pointing straight forward, away from his body, right fist closed around the END of a plain straight silver rod, two centimetres thick, that extends "
+        "FORWARD from his fist, away from him, in the direction he is facing, continuing the line of his forearm, 30 centimetres past the fist. The rod never "
+        "crosses in front of his body. His left arm hangs down along his left side, the left hand empty, relaxed, far from the rod. He looks straight ahead, focused, "
+        "mouth closed. His left foot is half a step forward.",
+        "his right elbow bent, the forearm and the rod hidden in front of him, his left arm hanging",
+        "his right fist held forward at waist height gripping a thin straight horizontal silver rod, his left arm hanging"),
+    # « הֵחֵלּוּ מַעֲלִין בְּגִזְרִין לְסַדֵּר אֵשׁ הַמַּעֲרָכָה » (Tamid 2:3).
+    "cohen_gizra": _cohen(
+        "thirty-eight", "broad shoulders, round face, fair skin, brown eyes, beard and sidelocks chestnut brown",
+        "He carries a single plain straight round log of light oak wood without bark, 70 centimetres long and 9 centimetres thick, held "
+        "horizontally in front of his belly, across his body, from below: both elbows bent, both hands under the log, palms up, fingers "
+        "curled around it, hands 45 centimetres apart. The log does not touch his body. His head is a little lowered, he looks at the place "
+        "in front of him where he will set it, mouth closed.",
+        "both elbows bent, his hands hidden in front of him, both ends of the horizontal log showing on each side of his body",
+        "carrying a horizontal wooden log in front of his belly on both upturned hands"),
+    # « הָיוּ מוֹלְחִין אוֹתָן » (Tamid 4:3), tenu par le jarret.
+    "cohen_melach": _cohen(
+        "fifty", "medium build, light olive skin, green-brown eyes, beard and sidelocks dark brown with grey threads",
+        "He salts a piece of an offering held in front of the middle of his belly: his left hand, in front of his navel, grips the shank of the skinned raw "
+        "lamb shoulder, clean, pinkish red, 45 centimetres long, held out HORIZONTALLY in front of him, across his body, at waist height, 20 centimetres away from his "
+        "sash. His right hand is directly ABOVE the middle of the meat, 10 centimetres over it, palm down, thumb and fingertips gathered, sprinkling coarse "
+        "salt on it; a few white grains lie on the meat, none in the air. His head is lowered, he looks at the meat, eyes open, mouth closed.",
+        "both elbows bent, his hands hidden in front of him",
+        "his left hand holding a skinned lamb shoulder hanging in front of his waist, his right hand above it with fingertips gathered"),
+    # « וּמֵטִיב אֶת הַנֵּרוֹת » (Tamid 3:9) : la main à la hauteur des lampes, 1,05 m.
+    "cohen_nerot": _cohen(
+        "seventy", "thin, gentle face, fair skin, light brown eyes, long beard and sidelocks entirely white",
+        "He tends an oil lamp that is not shown, straight in front of him at waist height: his right arm reaches FORWARD in front of his belly, elbow a little "
+        "bent, the BACK of his right hand facing up and the palm facing the floor, wrist level, thumb and forefinger pointing down and pinched together as if "
+        "pulling a tiny wick out of a lamp below them, the other fingers relaxed; nothing in his hand. His left arm hangs down naturally, slightly away from his body, "
+        "hand empty and relaxed. His head is lowered a little, he looks at his fingertips, eyes open, careful and tender, mouth closed.",
+        "his right arm reaching forward and mostly hidden, his left arm hanging",
+        "leaning slightly forward, his right hand reaching forward at waist height with thumb and forefinger pinched, his left arm hanging"),
+    # « עֲשֵׂה לְךָ שְׁתֵּי חֲצוֹצְרֹת כֶּסֶף » (Bamidbar 10:2).
+    "cohen_tokea": _cohen(
+        "forty-two", "strong, full cheeks, light olive skin, brown eyes, beard and sidelocks dark brown",
+        "He sounds a silver trumpet: one single straight thin plain silver tube, 60 centimetres long, one centimetre thick, ending in a small "
+        "flared bell 12 centimetres wide, no valves, no loops, no keys. The mouthpiece is pressed to his closed lips, the trumpet points forward and "
+        "slightly upward. His right hand holds the tube 15 centimetres from his lips, his left hand holds it 30 centimetres from his lips, both "
+        "elbows raised a little away from his body. His cheeks are firm, eyes open looking ahead.",
+        "both elbows raised, his hands hidden in front of his face, the trumpet hidden by his head",
+        "sounding a straight thin silver trumpet held to his lips with both hands, pointing forward and slightly upward"),
+    # La main droite seule (Rambam Biat HaMikdash 5:18), le bazikh posé dans la paume : il n'a pas de fond plat (Pesa'him 5:5).
+    "cohen_bazikh": _cohen(
+        "fifty-five", "stout, wide face, light olive skin, dark eyes, beard and sidelocks black turning grey",
+        "He stands in a row of priests, ready to pass a vessel that is not shown: his right forearm is held forward at waist height, elbow bent, his right hand "
+        "empty, palm up, fingers spread a little and curved upward as if a round bowl rested in it. His left arm hangs down naturally, "
+        "slightly away from his body, hand empty and relaxed. He looks straight ahead, eyes open, mouth closed, intent.",
+        "his right elbow bent, the forearm hidden in front of him, his left arm hanging",
+        "his empty right hand held forward at waist height, palm up, fingers curved, his left arm hanging"),
+    "cohen_bazikh_jeune": _cohen(
+        "twenty-six", "slim, narrow face, fair skin, hazel eyes, shorter but full beard and sidelocks light brown",
+        "He stands in a row of priests, reaching out to pass a vessel that is not shown: his right arm is stretched forward at the height of his lower ribs, elbow almost straight, "
+        "his right hand empty, palm up, fingers spread a little and curved upward as if a round bowl rested in it. His left arm hangs "
+        "down naturally, slightly away from his body, hand empty and relaxed. His head is turned a little to his left, eyes open, mouth closed.",
+        "his right arm reaching forward and mostly hidden, his left arm hanging",
+        "his empty right hand stretched forward at the height of his lower ribs, palm up, fingers curved, his left arm hanging"),
+    # « קְרָצוֹ … וְקִבֵּל אֶת הַדָּם וּזְרָקוֹ » (Yoma 3:4), en habits d'or ; la main droite seule (Rambam Biat HaMikdash 5:18), le mizrak posé dans la paume.
+    "cohen_gadol_zahav": Prise(
+        f"The Jewish High Priest (Kohen Gadol) of the Second Temple in Jerusalem, about fifty, tall, noble and calm, {VISAGE_DU_COHEN_GADOL}, {VISAGE_JUIF}.",
+        "He is ready to receive a vessel that is not shown: his right forearm is held forward at waist height, elbow bent, his right hand empty, palm up, fingers "
+        "spread a little and curved upward as if a round bowl rested in it. His left arm hangs down naturally, slightly away from his body, hand empty and "
+        "relaxed. He looks straight ahead, eyes open, mouth closed, intent.",
+        "the back of the white linen turban, the blue cord of the gold plate tied at the nape, dark hair at the nape, the two shoulder straps of the ephod, the "
+        "ephod as a wide apron of gold, blue, purple, crimson and white striped cloth covering his whole back from the elbows to the ankles, the sleeveless "
+        "sky-blue robe at its sides and below it, with golden bells and pomegranates along the hem above the white tunic, the white linen sleeves, his right elbow bent with the forearm hidden, his left arm "
+        "hanging",
+        "The bearded High Priest of the Jerusalem Temple in a white linen turban, a thin gold band across his forehead, a sleeveless blue robe with golden bells along the hem over a "
+        "white tunic, a long striped gold-woven apron covering only his back, tied in front with a narrow belt, and a square breastplate with twelve gemstones, barefoot, his empty right hand held forward "
+        "at waist height, palm up, his left arm hanging",
+        HABITS_D_OR, modele="cohen_bazikh", correction=(
+            f"1) THE FACE: replace it with the face of an entirely different man, not recognisable as the first one: {VISAGE_DU_COHEN_GADOL}, {VISAGE_JUIF}. "
+            "2) THE GOLD PLATE: remove the small rectangular plate and its blue cords from the turban, leaving the turban plain white linen. Instead a thin, smooth, "
+            "plain polished gold band, only two fingers (4 centimetres) high, lies directly on the SKIN of his forehead, midway between eyebrows and hairline, "
+            "curving horizontally all the way from his right ear to his left ear like a diadem. A finger's breadth of his dark hair shows between the top of the "
+            "gold band and the lower edge of the turban. "
+            "3) THE EPHOD: remove the whole gold front panel hanging below the belt and the whole gold bib covering his chest: there, only the plain blue robe is seen. "
+            "The ephod is an apron worn on his BACK: from the front only its two side edges appear, wrapping around his hips and falling behind his legs to the "
+            "ankles, two shoulder straps, 6 centimetres wide, coming down from the shoulders to the breastplate, and its narrow belt tied in front just "
+            "under the breastplate. All this cloth is woven in fine straight narrow stripes of gold, sky-blue, purple, crimson and white: NO flowers, NO "
+            "leaves, NO figures, NO brocade. Each shoulder strap carries on top of the shoulder one square black onyx in a gold setting. "
+            "4) THE BREASTPLATE: a perfect square of the same striped cloth, high on his chest, hung from the shoulder straps by two short twisted gold chains, all "
+            "twelve stones visible in four rows of three, nothing in front of it. "
+            "5) THE RIGHT HAND: lower the right forearm to just below the belt, at navel height, horizontal, reaching forward, so that it no longer hides the breastplate; "
+            "hand empty, palm up, fingers curved upward.")),
 }
 
 
@@ -139,8 +283,18 @@ def retoucher(pose, vue, prompt, depuis, cle):
 
 def photographier_de_face(pose, cle):
     prise = PRISES[pose]
-    prompt = STUDIO.format(qui=prise.qui, tenue=prise.tenue, geste=prise.geste)
-    retoucher(pose, "face", prompt, F.televerse(str(MODELE_DE_PRISE), cle), cle)
+    prompt = STUDIO.format(qui=prise.qui, tenue=prise.tenue, geste=prise.geste, pieds=prise.pieds)
+    retoucher(pose, "face", prompt, F.televerse(str(POSES / f"{prise.modele}.face.jpg"), cle), cle)
+
+
+def reprendre(pose, cle):
+    face = json.loads((POSES / f"{pose}.json").read_text(encoding="utf-8"))["face"]["url"]
+    retoucher(pose, "face", REPRISE.format(geste=PRISES[pose].geste, pieds=PRISES[pose].pieds), face, cle)
+
+
+def corriger(pose, cle):
+    face = json.loads((POSES / f"{pose}.json").read_text(encoding="utf-8"))["face"]["url"]
+    retoucher(pose, "face", CORRECTION.format(correction=PRISES[pose].correction), face, cle)
 
 
 def photographier_de_dos(pose, cle):
@@ -166,13 +320,15 @@ def modeler(pose, cle):
     consigner(pose, volume={"reglages": reglages, "url": url})
 
 
-ETAPES = {"face": photographier_de_face, "dos": photographier_de_dos, "volume": modeler, "rechauffer": rechauffer}
+ETAPES = {"face": photographier_de_face, "reprendre": reprendre, "corriger": corriger, "dos": photographier_de_dos, "volume": modeler, "rechauffer": rechauffer}
 
 
 def main():
     etape, *poses = sys.argv[1:]
     if inconnues := set(poses) - set(PRISES):
         raise SystemExit(f"poses sans prise : {', '.join(sorted(inconnues))}")
+    if etape == "corriger" and (muettes := [pose for pose in poses if not PRISES[pose].correction]):
+        raise SystemExit(f"poses sans correction : {', '.join(muettes)}")
     F.DELAI_MAX = 2700
     BRUTS.mkdir(parents=True, exist_ok=True)
     cle = F.cle_api()

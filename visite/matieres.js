@@ -66,6 +66,8 @@ export const TEINTE_CUITE = { value: new THREE.Color(1, 1, 1) };
 export const CUITE_DU_MOMENT = { value: 1 };
 // La part du plancher et du rebond du calcaire : à plein, sous le soleil du matin, les marches et la cour à l'ombre remontaient au gris laiteux. Le banc la dose.
 export const PART_DU_CALCAIRE = { value: 0.65 };
+// xyz : la lampe unique qui tient lieu des sept mèches ; w : le carré, retenu, de leur largeur.
+export const ETENDUE_DE_LA_MENORA = { value: new THREE.Vector4() };
 // Exposition du tonemapping à ciel ouvert, et celle du moment, que visite.js tient à jour à mesure que l'œil s'adapte.
 export const EXPOSITION_DEHORS = 0.80 * (PROFIL.etalonnage?.exposition ?? 1);
 export const EXPOSITION = { value: EXPOSITION_DEHORS };

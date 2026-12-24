@@ -60,7 +60,7 @@ def amener_le_seir(h, front):
 # Le taureau de la Mer (`beit_hamikdash_shor.py`), en chair ; sa robe : CHOIX. Le haut de la tête, dans son repère :
 # là où se posent les mains.
 SHOR_BLEND = MODELE / "shor.blend"
-NUQUE_DU_PAR = Vector((1.763, 0.0, 1.204))
+ENTRE_LES_CORNES_DU_PAR = Vector((1.93, 0.0, 1.167))
 PAR = (0.16, 0.075, 0.045)
 
 
@@ -77,14 +77,14 @@ def amener_le_par(h, front, cap):
         c.objects.link(objet)
     objet.parent = h.rig
     objet.matrix_basis = (Matrix.Translation((front.x, front.y, h.sol)) @ Matrix.Rotation(math.radians(cap), 4, "Z")
-                          @ Matrix.Translation((-NUQUE_DU_PAR.x, -NUQUE_DU_PAR.y, 0.0)))
+                          @ Matrix.Translation((-ENTRE_LES_CORNES_DU_PAR.x, -ENTRE_LES_CORNES_DU_PAR.y, 0.0)))
     return objet
 
 
 # « פָּרוֹ הָיָה עוֹמֵד בֵּין הָאוּלָם וְלַמִּזְבֵּחַ, רֹאשׁוֹ לַדָּרוֹם … וְכֹהֵן עוֹמֵד בַּמִּזְרָח וּפָנָיו לַמַּעֲרָב, וְסוֹמֵךְ שְׁתֵּי
 # יָדָיו עָלָיו » (Yoma 3:8) : face à l'ouest, le sud est à sa gauche ; la tête tournée vers l'ouest n'est pas faite.
 def front_du_par(h):
-    return Vector((0.30, -0.62, h.sol + NUQUE_DU_PAR.z))
+    return Vector((0.30, -0.57, h.sol + ENTRE_LES_CORNES_DU_PAR.z))
 
 
 SEH_BLEND = MODELE / "seh.blend"

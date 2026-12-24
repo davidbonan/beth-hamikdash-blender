@@ -1,0 +1,28 @@
+{
+ "face": {
+  "prompt": "Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, a different face and a different pose. A Jewish priest (kohen) serving in the Second Temple in Jerusalem, about fifty-five, stout, wide face, light olive skin, dark eyes, beard and sidelocks black turning grey, a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down to the jaw, clear smooth forehead without any mark. He wears exactly the same garments as the priest of the reference: the ankle-length close-fitting tunic of fine white woven linen with long sleeves to the wrists; around his body at elbow height the same woven sash wound layer over layer, in narrow stripes of sky blue, purple, crimson and white, tied in front, its two ends hanging to the knees; on his head a close-fitting white linen hat, a narrow band of linen wound neatly round and round into a small rounded cone, 15 centimetres high. No pocket, no slit, no other ornament. The gold bowl of the reference is gone. He stands in a row of priests, ready to pass a vessel that is not shown: his right forearm is held forward at waist height, elbow bent, his right hand empty, palm up, fingers spread a little and curved upward as if a round bowl rested in it. His left arm hangs down naturally, slightly away from his body, hand empty and relaxed. He looks straight ahead, eyes open, mouth closed, intent. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7b412/ZzeJZaS5_CJwsmALFSbkO_63fd9cc400794add8c4aee24dd5b9626.png"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the wound white linen priestly hat, hair at the nape, the back of the white linen tunic with natural folds, the striped sash wound around his body at elbow height, his right elbow bent, the forearm hidden in front of him, his left arm hanging, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7b41d/Yp6EEUeuQil81Rv1SOCCZ_cee28115578143ee833c8aaafba4556e.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7b412/ZzeJZaS5_CJwsmALFSbkO_63fd9cc400794add8c4aee24dd5b9626.png",
+    "https://v3b.fal.media/files/b/0ab7b41d/Yp6EEUeuQil81Rv1SOCCZ_cee28115578143ee833c8aaafba4556e.png"
+   ],
+   "prompt": "A bearded priest in an ankle-length white linen tunic with a striped sash wound around the body at elbow height and a wound linen hat, barefoot, his empty right hand held forward at waist height, palm up, fingers curved, his left arm hanging"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7b42f/3CMd0JWk4AnhEWO_JR6Ft_base_basic_pbr.glb"
+ }
+}

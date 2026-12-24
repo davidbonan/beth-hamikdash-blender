@@ -1,5 +1,7 @@
+import heapq
 import itertools
 import json
+import math
 import pathlib
 
 import bpy
@@ -19,7 +21,9 @@ ECART_D_AGE = 0.12
 MAIN = 0.17
 # Bras écartés, la manche ample qui pend suit le bras dont elle est plus près que du tronc ; entre les deux, sur cette bande, elle se partage.
 BANDE = 0.04
+PONT = 0.006
 COTE_DES_TEXTURES = 1024
+DU_BRAS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
 
 
 def _importer(glb):
@@ -55,13 +59,38 @@ def _poser_en_a(h, co):
         bout = Vector(co[np.linalg.norm(co - bout, axis=1) < 0.05].mean(0))
         poignet = bout - (bout - epaule).normalized() * MAIN
         regles.update(G.chaine(sq, f"upperarm_{cote}", f"lowerarm_{cote}", poignet, Vector((s * 0.2, 1.0, 0.0)), G.COUDE))
-    _, bases = sq.resoudre(regles)
-    for nom, base in bases.items():
-        os_ = h.rig.pose.bones[nom]
-        os_.rotation_mode = "QUATERNION"
-        os_.matrix_basis = base
-    bpy.context.view_layer.update()
-    return matrices_de_pose(h)
+    poses, _ = sq.resoudre(regles)
+    poses, _ = sq.resoudre(regles | {f"hand_{c}": _dans_sa_main(h, co, poses, c) for c in "lr"})
+    return {nom: np.array(pose @ sq.repos[nom].inverted()) for nom, pose in poses.items()}
+
+
+# Son bras est souvent plus long que l'os, et sa main tournée autrement : sans ce calage, tout ce qu'elle tient flotte à côté.
+def _dans_sa_main(h, co, poses, cote):
+    a = G.Acteur(G.Squelette(h.rig), h.sol)
+    pose = poses[f"hand_{cote}"]
+    tourne = (pose @ a.sq.repos[f"hand_{cote}"].inverted()).to_3x3()
+    s = 1.0 if cote == "l" else -1.0
+    bout = co[np.argmax(co[:, 0] * s)]
+    main = co[np.linalg.norm(co - bout, axis=1) < MAIN]
+    _, _, axes = np.linalg.svd(main - main.mean(0), full_matrices=False)
+    doigts, paume = Vector(axes[0]), Vector(axes[2])
+    doigts *= math.copysign(1.0, doigts.dot(tourne @ a.jointure[cote]))
+    paume *= math.copysign(1.0, paume.dot(tourne @ a.paume[cote]))
+    base = G.repere_de_la_main(doigts, paume)
+    ici, au_repos = _reperes_de_la_main(main, base), _reperes_de_la_main(h.co[h.main & (h.co[:, 0] * s > 0.0)], G.repere_de_la_main(a.jointure[cote], a.paume[cote]))
+    rotation = base @ G.repere_de_la_main(a.jointure[cote], a.paume[cote]).transposed()
+    calee = (rotation @ a.sq.repos[f"hand_{cote}"].to_3x3()).to_4x4()
+    calee.translation = Vector(ici) + rotation @ (a.poignet[cote] - Vector(au_repos))
+    return lambda m, _: calee
+
+
+# Un point commun aux deux mains : le bout des doigts, ramené au milieu de l'épaisseur et de la largeur de la paume.
+def _reperes_de_la_main(points, base):
+    q = points @ np.array(base)
+    bout = np.percentile(q[:, 0], 99)
+    paume = q[(q[:, 0] > bout - 0.13) & (q[:, 0] < bout - 0.08)]
+    milieu = (np.percentile(paume[:, 1:], 5, axis=0) + np.percentile(paume[:, 1:], 95, axis=0)) / 2
+    return np.array(base) @ [bout, *milieu]
 
 
 def matrices_de_pose(h):
@@ -86,7 +115,57 @@ def peau_posee(h, matrices):
                      for c, pd in zip(h.co, h.poids)])
 
 
-def _poids(h, co, matrices):
+# La ceinture n'est souvent que posée sur la robe : sans ces ponts, le tissu serait en pièces.
+def _voisins(co, aretes):
+    arbre = _arbre(co, range(len(co)))
+    voisins = [set() for _ in co]
+    for i, j in aretes:
+        if i != j:
+            voisins[i].add(j)
+            voisins[j].add(i)
+    for i, p in enumerate(co):
+        for _, j, _ in arbre.find_range(p, PONT):
+            if j != i:
+                voisins[i].add(j)
+                voisins[j].add(i)
+    return voisins
+
+
+def _chemin_depuis(co, voisins, departs):
+    chemin = np.full(len(co), np.inf)
+    chemin[departs] = 0.0
+    file = [(0.0, int(i)) for i in departs]
+    while file:
+        d, i = heapq.heappop(file)
+        if d > chemin[i]:
+            continue
+        for j in voisins[i]:
+            autre = d + float(np.linalg.norm(co[i] - co[j]))
+            if autre < chemin[j]:
+                chemin[j] = autre
+                heapq.heappush(file, (autre, j))
+    return chemin
+
+
+# Compté le long du tissu depuis la main, le flanc est derrière l'épaule : à vol d'oiseau il touche la manche, et elle emportait la ceinture.
+def _tissu_du_bras(co, voisins, matrices, h):
+    part = np.zeros(len(co))
+    for cote, s in (("l", 1.0), ("r", -1.0)):
+        bout = co[np.argmax(co[:, 0] * s)]
+        epaule = (matrices[f"upperarm_{cote}"] @ [*h.rig.data.bones[f"upperarm_{cote}"].head_local, 1.0])[:3]
+        chemin = _chemin_depuis(co, voisins, np.nonzero(np.linalg.norm(co - bout, axis=1) < 0.03)[0])
+        longueur = float(np.linalg.norm(epaule - bout))
+        part = np.maximum(part, [G.lisse((longueur + 0.02 - d) / 0.14) if np.isfinite(d) else 0.0 for d in chemin])
+    return part
+
+
+def _adoucir(valeurs, voisins, passes):
+    for _ in range(passes):
+        valeurs = np.array([(v + sum(valeurs[j] for j in vs)) / (1 + len(vs)) for v, vs in zip(valeurs, voisins)])
+    return valeurs
+
+
+def _poids(h, co, aretes, matrices):
     os_deformants = {b.name for b in h.rig.data.bones if b.use_deform}
     pose = peau_posee(h, matrices)
     peaux = {"corps": h.visible, "bras": h.visible & (h.bras | h.main), "tronc": h.visible & ~h.bras & ~h.main}
@@ -101,13 +180,15 @@ def _poids(h, co, matrices):
                     somme[g] = somme.get(g, 0.0) + w / max(d, 1e-3)
         return _normaliser(somme)
 
+    voisins = _voisins(co, aretes)
+    du_bras = [G.lisse((arbres["tronc"].find(p)[2] - arbres["bras"].find(p)[2]) / BANDE + 0.5) for p in co]
+    du_bras = _adoucir(np.minimum(du_bras, _tissu_du_bras(co, voisins, matrices, h)), voisins, 4)
     poids = []
-    for p in co:
+    for p, bras in zip(co, du_bras):
         j = indices["corps"][arbres["corps"].find(p)[1]]
         if h.tete_[j] or h.cou[j] or p[2] < h.sol + 0.12:
             poids.append(proches("corps", p))
             continue
-        bras = G.lisse((arbres["tronc"].find(p)[2] - arbres["bras"].find(p)[2]) / BANDE + 0.5)
         buste = poids_de(h, "buste", Vector(p)) if bras < 1.0 else {}
         membre = proches("bras", p) if bras > 0.0 else {}
         poids.append(_normaliser({g: bras * membre.get(g, 0.0) + (1.0 - bras) * buste.get(g, 0.0)
@@ -120,7 +201,13 @@ def ramener_au_repos(h, me, matrices):
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
-    poids = _poids(h, co, matrices)
+    aretes = np.empty(len(me.edges) * 2, dtype=np.int32)
+    me.edges.foreach_get("vertices", aretes)
+    # Aux coutures d'UV un même point a plusieurs sommets : pesés à part, ils s'écartent et la robe se troue.
+    _, uniques, soudure = np.unique(co.round(5), axis=0, return_index=True, return_inverse=True)
+    soudure = soudure.ravel()
+    poids_soudes = _poids(h, co[uniques], soudure[aretes].reshape(-1, 2).tolist(), matrices)
+    poids = [poids_soudes[k] for k in soudure]
     repos = np.array([(np.linalg.inv(_melange(matrices, pd)) @ [*p, 1.0])[:3] for p, pd in zip(co, poids)])
     me.vertices.foreach_set("co", repos.ravel())
     me.update()
@@ -136,6 +223,39 @@ def armer(h, objet, poids):
                 groupes[g] = objet.vertex_groups.new(name=g)
             groupes[g].add([i], w, "REPLACE")
     objet.modifiers.new("Armature", "ARMATURE").object = h.rig
+
+
+def _poids_de_jambe_pliee(h, p):
+    os = h.rig.data.bones
+    cuisse = G.lisse((os["thigh_l"].head_local.z + 0.06 - p.z) / 0.14)
+    mollet = G.lisse((os["calf_l"].head_local.z - p.z) / 0.14 + 0.5)
+    gauche = G.lisse((p.x / 0.09 + 1.0) / 2.0)
+    poids = {"pelvis": 1.0 - cuisse}
+    for cote, part in (("l", gauche), ("r", 1.0 - gauche)):
+        poids[f"thigh_{cote}"] = cuisse * part * (1.0 - mollet)
+        poids[f"calf_{cote}"] = cuisse * part * mollet
+    return poids
+
+
+# La jupe est pesée pour la marche, à demi retenue au bassin : assis ou accroupi, elle ne suivrait pas les genoux.
+def plier_la_robe(h):
+    robe = next((o for o in h.rig.children if o.name.endswith("_genere")), None)
+    if robe is None:
+        return h
+    noms = {g.index: g.name for g in robe.vertex_groups}
+    groupes = {nom: robe.vertex_groups.get(nom) or robe.vertex_groups.new(name=nom)
+               for nom in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r")}
+    haut = h.rig.data.bones["thigh_l"].head_local.z + 0.06
+    for v in robe.data.vertices:
+        if not h.sol + 0.12 < v.co.z < haut:
+            continue
+        poids = {noms[g.group]: g.weight for g in v.groups}
+        du_bras = {g: w for g, w in poids.items() if g.startswith(DU_BRAS)}
+        for g in set(poids) - set(du_bras):
+            robe.vertex_groups[g].remove([v.index])
+        for g, w in _poids_de_jambe_pliee(h, v.co).items():
+            groupes[g].add([v.index], w * (1.0 - sum(du_bras.values())), "REPLACE")
+    return h
 
 
 def _alleger(me):
@@ -157,9 +277,18 @@ def _devetir(h):
 _tours = {}
 
 
-def _variante(sorte, age):
-    ages = {chemin.with_suffix(".glb"): json.loads(chemin.read_text())["age"] for chemin in DOSSIER.glob(f"{sorte}_*.json")
+# Le chiffre après la sorte : `cohen_*` ramassait aussi `cohen_gadol_zahav_1`, et vêtait d'or des cohanim ordinaires.
+def _variantes(sorte):
+    return {chemin.with_suffix(".glb"): json.loads(chemin.read_text())["age"] for chemin in DOSSIER.glob(f"{sorte}_[0-9]*.json")
             if chemin.with_suffix(".glb").exists()}
+
+
+def est_genere(sorte):
+    return bool(_variantes(sorte))
+
+
+def _variante(sorte, age):
+    ages = _variantes(sorte)
     if not ages:
         return None
     proche = min(abs(a - age) for a in ages.values())
@@ -185,8 +314,6 @@ def revetir_du_genere(h, sorte):
     co = _caler(h, co.reshape(-1, 3))
     me.vertices.foreach_set("co", co.ravel())
     poids = ramener_au_repos(h, me, _poser_en_a(h, co))
-    for os_ in h.rig.pose.bones:
-        os_.matrix_basis.identity()
     _devetir(h)
     me.name = f"{h.nom}_genere"
     for mat in me.materials:

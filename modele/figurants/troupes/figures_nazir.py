@@ -1,7 +1,6 @@
 import math
 
 import numpy as np
-from mathutils import Vector
 
 import beit_hamikdash_gestes as G
 from beit_hamikdash_visite import AMA, Z_EZI, Z_EZN
@@ -11,7 +10,8 @@ from ..corps import Gabarit, Humain
 from ..genere import revetir_du_genere
 from ..habillage import BRUN, COSTUME, HAUT_Z, _poils, appliquer_visibilite
 from ..ustensiles import PANSE_DE_LA_TZELOHIT, PROFIL_DE_LA_TZELOHIT, tourner_profil
-from ..mise_en_scene import devant_poitrine, ecouter, repere_vers, tenir, tenir_la_coupe, vers_la_figure
+from ..mise_en_scene import (Contact, poser_la_paume, devant_poitrine, du_bout_des_doigts, ecouter, porter_a_deux_mains, repere_devant,
+                             repere_vers, tenir, vers_la_figure)
 from ..role import Role, _un_cohen
 
 
@@ -100,14 +100,15 @@ PAUME_OUVERTE = 0.32
 
 
 def paume_ouverte(h, a):
-    return G.composer(G.bras(a, "l", devant_poitrine(h, 0.30, PAUME_OUVERTE, 0.10)), G.paume(a, "l", G.HAUT), G.doigts(a, "l", 0.12, 0.1))
+    creux = Contact(devant_poitrine(h, 0.34, PAUME_OUVERTE, 0.08), G.HAUT, G.DEVANT - G.GAUCHE * 0.5)
+    return G.composer(poser_la_paume(a, "l", creux), G.doigts(a, "l", 0.20, 0.1))
 
 
 def toucher_l_oreille(h, a, horloge, t):
     oreille = vers_la_figure(COHEN_A_L_OREILLE, 0.0, OREILLE_DU_METZORA, a.sol)
-    main = oreille + Vector((0.03, 0.13, -0.02))
+    main = du_bout_des_doigts(oreille, G.GAUCHE - G.HAUT * 0.4, G.DEVANT + G.GAUCHE * 0.3)
     return G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.tete(flexion=0.10), paume_ouverte(h, a),
-                      G.bras(a, "r", main), G.paume(a, "r", G.GAUCHE), G.doigts(a, "r", 0.45, 0.35))
+                      poser_la_paume(a, "r", main), G.doigts(a, "r", 0.20, 0.35))
 
 
 def _cohen_et_sa_paume(nom, couleur, ages):
@@ -124,10 +125,6 @@ def _cohen_et_sa_paume(nom, couleur, ages):
 DUREE_DES_HAZAOT = 14.0
 
 
-def repere_du_log(h):
-    return repere_vers(devant_poitrine(h, 0.30, 0.38), G.HAUT, G.GAUCHE)
-
-
 def log(mm, repere):
     tourner_profil(mm, repere, tuple((z * 0.7, r * 0.7) for z, r in PROFIL_DE_LA_TZELOHIT), BRONZE)
 
@@ -137,13 +134,14 @@ def mazeh(h, a, horloge, t):
     u = (t % periode) / periode
     trempe = 1.0 - G.lisse(u / 0.35)
     fouet = G.lisse((u - 0.55) / 0.15) * (1.0 - G.lisse((u - 0.85) / 0.15))
-    creux = a.au("spine_03", devant_poitrine(h, 0.30, PAUME_OUVERTE, 0.10) + HAUT_Z * 0.07)
-    vise = a.au("spine_03", devant_poitrine(h, 0.50, 0.12, -0.04))
+    creux = a.au("spine_03", devant_poitrine(h, 0.34, PAUME_OUVERTE, 0.08) + HAUT_Z * 0.03)
+    vise = a.au("spine_03", devant_poitrine(h, 0.56, 0.12, -0.04))
 
     def droite(poses):
-        return creux(poses).lerp(vise(poses), 1.0 - trempe) + G.DEVANT * (0.06 * fouet) - HAUT_Z * (0.08 * fouet)
+        bout = creux(poses).lerp(vise(poses), 1.0 - trempe) + G.DEVANT * (0.06 * fouet) - HAUT_Z * (0.08 * fouet)
+        return du_bout_des_doigts(bout, G.GAUCHE * 0.6 - G.HAUT, G.DEVANT + G.GAUCHE * 0.4 - G.HAUT * (0.6 * trempe + 0.4 * fouet))
     return G.composer(G.debout(a, horloge, t, 0.1, regard=0.0), G.tete(flexion=0.04), paume_ouverte(h, a),
-                      G.bras(a, "r", droite), G.paume(a, "r", -G.HAUT), G.doigts(a, "r", 0.45, 0.4))
+                      poser_la_paume(a, "r", droite), G.doigts(a, "r", 0.25, 0.4))
 
 
 def _taharat_hametzora():
@@ -156,9 +154,9 @@ def _taharat_hametzora():
 def _log_hashemen():
     def yotzek():
         h = _un_cohen("log_hashemen_1", (0.50, 0.35))
-        tenir(h, "log", log, "spine_03", repere_du_log(h))
+        tenir(h, "log", log, "spine_03", repere_devant(h))
         return h
-    return [Role("log_hashemen_1", "log_hashemen", yotzek, tenir_la_coupe(0.7 * PANSE_DE_LA_TZELOHIT + 0.015), (-3.4, 2.1, Z_EZI),
+    return [Role("log_hashemen_1", "log_hashemen", yotzek, porter_a_deux_mains(0.7 * PANSE_DE_LA_TZELOHIT, 0.04), (-3.4, 2.1, Z_EZI),
                  -120.0, famille="cohanim"),
             Role("log_hashemen_2", "log_hashemen", _cohen_et_sa_paume("log_hashemen_2", SHEMEN, (0.35, 0.30)), mazeh,
                  (-4.2, 0.4, Z_EZI), 180.0, duree=DUREE_DES_HAZAOT, famille="cohanim")]

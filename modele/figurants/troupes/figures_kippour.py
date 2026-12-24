@@ -12,14 +12,14 @@ from ..matieres import BRONZE, CHENE, LIN, OR, SHANI, bois, laine, lin, metal
 from ..corps import Gabarit, _alea
 from ..maillage import TOUR, Maillage, pave
 from ..habillage import HAUT_Z, _objet, lier, objet_du_maillage, porter
-from ..ustensiles import MACHTA_DE_KIPPOUR, RAYON_DU_MANCHE, machta, mizrak, tabouret, tube_simple
-from ..mise_en_scene import (RECUL_ASSIS, assis, coude_ouvert, devant_poitrine, ecouter, hatava,
-                             lire_le_sefer, mains_aux_genoux, mains_jointes, repere_machta, repere_mizrak, repere_vers,
-                             saisir, tenir, tenir_le_sefer, vers_la_figure, zerika)
-from ..bigdei_kehouna import cohen, cohen_gadol, cohen_gadol_en_or
+from ..ustensiles import MACHTA_DE_KIPPOUR, RAYON_DU_MANCHE, machta, mizrak, tube_simple
+from ..mise_en_scene import (Contact, poser_la_paume, poser_un_siege, assis, devant_poitrine, du_bout_des_doigts, ecouter, hatava,
+                             lire_le_sefer, main_sous_la_coupe, mains_aux_genoux, mains_jointes, repere_machta,
+                             repere_sefer_sur_les_genoux, repere_vers, saisir, tenir, tenir_le_sefer, vers_la_figure)
+from ..bigdei_kehouna import cohen, cohen_gadol, cohen_gadol_en_or, pendre_les_grelots
+from ..genere import plier_la_robe
 from ..tenues import fidele
-from ..role import Objet, Role
-from .figures_tamid import SUR_LA_PIERRE_DE_LA_MENORA
+from ..role import Objet, Role, role_en_pose
 from ..betes import FRONT_DU_SEIR, amener_le_par, amener_le_seir, front_du_par, poser_seir
 
 
@@ -30,12 +30,13 @@ def semikha(front):
 
     def geste(h, a, horloge, t):
         souffle = 0.5 + 0.5 * horloge.onde(t, 5.5)
-        poignets = front + Vector((0.02 * math.copysign(1.0, -front.x), 0.06, 0.06))
+        entre_les_cornes = front + Vector((0.02 * math.copysign(1.0, -front.x), 0.0, 0.01))
+        vers_elle = (Vector((front.x, front.y, 0.0)).normalized() + G.DEVANT * 0.5).normalized()
+        paume_sur = lambda s: Contact(entre_les_cornes + G.GAUCHE * (0.045 * s), -G.HAUT, vers_elle)
         return G.composer(G.pied(a, "l"), G.pied(a, "r"), G.respiration(horloge, t),
                           G.bassin(Vector((0.0, 0.06, -0.03)), tangage=0.12),
                           G.buste(flexion=0.34 + 0.06 * souffle, torsion=torsion), G.tete(flexion=0.24 + 0.08 * souffle),
-                          G.bras(a, "l", poignets + G.GAUCHE * 0.04), G.bras(a, "r", poignets - G.GAUCHE * 0.04),
-                          G.paume(a, "l", -G.HAUT), G.paume(a, "r", -G.HAUT),
+                          poser_la_paume(a, "l", paume_sur(1.0)), poser_la_paume(a, "r", paume_sur(-1.0)),
                           G.doigts(a, "l", 0.12, 0.1), G.doigts(a, "r", 0.12, 0.1))
     return geste
 
@@ -165,8 +166,8 @@ def _zaken(k, ou, lit):
         return G.composer(corps, G.tete(flexion=0.10 + 0.05 * horloge.onde(t, 5.3)), mains_aux_genoux(a, corps))
 
     def batir():
-        h = fidele(nom, "costume", gabarit, gris=True, tete="talith")
-        return tenir_le_sefer(h) if lit else h
+        h = plier_la_robe(fidele(nom, "costume", gabarit, gris=True, tete="talith"))
+        return tenir_le_sefer(h, repere_sefer_sur_les_genoux) if lit else h
     return Role(nom, "zekenim", batir, geste, ou, -90.0)
 
 
@@ -181,10 +182,8 @@ def _parhedrin(nom, ou, cap):
         return G.composer(corps, G.tete(flexion=0.10 + 0.04 * horloge.onde(t, 6.1)), mains_aux_genoux(a, corps))
 
     def batir():
-        h = cohen_gadol_en_or(nom)
-        mm = Maillage()
-        tabouret(mm, Vector((0.0, RECUL_ASSIS, h.sol)), SIEGE_DU_COHEN_GADOL)
-        porter(h, mm, f"{nom}_kisse")
+        h = plier_la_robe(cohen_gadol_en_or(nom))
+        poser_un_siege(h, SIEGE_DU_COHEN_GADOL)
         return h
     return Role(nom, "bigdei_zahav", batir, geste, ou, cap, famille="cohanim")
 
@@ -192,10 +191,10 @@ def _parhedrin(nom, ou, cap):
 # « הוּא פוֹרֵשׁ וּבוֹכֶה, וְהֵן פּוֹרְשִׁין וּבוֹכִין » (Yoma 1:5) : chacun détourné, la tête basse, la droite sur les yeux.
 def pleurer(h, a, horloge, t):
     sanglot = 0.5 + 0.5 * horloge.onde(t, 3.4)
-    yeux = a.au("spine_03", Vector((0.0, -0.21, h.z_epaule + 0.18)))
+    yeux = a.au("spine_03", Vector((0.02, -0.15, h.z_epaule + 0.16)))
+    sur_les_yeux = lambda poses: Contact(yeux(poses), a.dans("spine_03", poses, -G.DEVANT), a.dans("spine_03", poses, G.GAUCHE + G.HAUT * 0.6))
     return G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.buste(flexion=0.10 + 0.04 * sanglot),
-                      G.tete(flexion=0.30 + 0.06 * sanglot), G.bras(a, "r", yeux, coude_ouvert(a, "r")),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, -G.DEVANT + G.HAUT * 0.3)),
+                      G.tete(flexion=0.30 + 0.06 * sanglot), poser_la_paume(a, "r", sur_les_yeux),
                       G.doigts(a, "r", 0.20, 0.1), G.doigts(a, "l", 0.35, 0.15))
 
 
@@ -209,7 +208,8 @@ def _zaken_kehuna(k, ou, cap):
 
 # « פֵּרְסוּ סָדִין שֶׁל בּוּץ בֵּינוֹ לְבֵין הָעָם » (Yoma 3:4, 3:6) : deux cohanim le tendent par ses coins hauts, face à face.
 # Qui le tient, et à hauteur d'épaule — la tête du Cohen Gadol passe au-dessus — : CHOIX.
-COIN_DU_DRAP = Vector((0.0, -0.24, 1.50))
+COIN_DU_DRAP = Vector((0.0, -0.32, 1.50))
+RAYON_DU_LISERE = 0.012
 
 
 # Du coin de celui qui le porte, droit devant lui sur `largeur`, dans son repère.
@@ -228,10 +228,8 @@ def sadin(mm, largeur, bas=0.12, colonnes=20, rangs=10):
 
 
 def tenir_le_drap(h, a, horloge, t):
-    return G.composer(G.debout(a, horloge, t, 0.4, regard=0.02),
-                      G.bras(a, "l", COIN_DU_DRAP + G.GAUCHE * 0.06), G.bras(a, "r", COIN_DU_DRAP - G.GAUCHE * 0.06),
-                      G.paume(a, "l", G.DEVANT), G.paume(a, "r", G.DEVANT),
-                      G.doigts(a, "l", 1.1, 0.7), G.doigts(a, "r", 1.1, 0.7))
+    lisere = {"l": COIN_DU_DRAP - G.HAUT * 0.05, "r": COIN_DU_DRAP - G.HAUT * 0.28}
+    return saisir(a, G.debout(a, horloge, t, 0.4, regard=0.02), RAYON_DU_LISERE, lisere, {c: G.HAUT for c in lisere})
 
 
 # Deux tenants face à face, de `a` à `b` en amot : le premier porte le drap.
@@ -389,8 +387,7 @@ def repere_mizrak_gauche(h):
 
 
 def tenir_le_mizrak(h, a, coupe):
-    return G.composer(G.bras(a, "l", lambda poses: coupe(poses) @ Vector((0.10, 0.0, 0.03))),
-                      G.paume(a, "l", lambda poses: a.dans("spine_03", poses, G.HAUT - G.GAUCHE)), G.doigts(a, "l", 0.3))
+    return main_sous_la_coupe(a, "l", coupe)
 
 
 def asperger(h, a, horloge, t):
@@ -403,11 +400,11 @@ def asperger(h, a, horloge, t):
 
     def droite(poses):
         dans = coupe(poses) @ Vector((0.0, 0.0, 0.06))
-        return dans.lerp(vise(poses), 1.0 - trempe) + G.DEVANT * (0.06 * fouet) - HAUT_Z * (0.10 * fouet)
+        bout = dans.lerp(vise(poses), 1.0 - trempe) + G.DEVANT * (0.06 * fouet) - HAUT_Z * (0.10 * fouet)
+        return du_bout_des_doigts(bout, G.GAUCHE * 0.6 - G.HAUT, G.DEVANT + G.GAUCHE * 0.4 - G.HAUT * (0.8 * trempe + 0.4 * fouet))
 
     return G.composer(G.debout(a, horloge, t, 0.1, regard=0.0), G.tete(flexion=-0.04 if k == 0 else 0.06),
-                      tenir_le_mizrak(h, a, coupe), G.bras(a, "r", droite), G.paume(a, "r", -G.HAUT),
-                      G.doigts(a, "r", 0.45, 0.4))
+                      tenir_le_mizrak(h, a, coupe), poser_la_paume(a, "r", droite), G.doigts(a, "r", 0.25, 0.4))
 
 
 def _mizrak_en_main(nom, geste, ou, cap, duree):
@@ -421,8 +418,8 @@ def _mizrak_en_main(nom, geste, ou, cap, duree):
 # « מַתְחִיל … מִקֶּרֶן מִזְרָחִית צְפוֹנִית » (Yoma 5:5) ; il fait le tour de l'autel et donne sur les cornes « מִבַּחוּץ …
 # מִלְּמַטָּן לְמַעְלָן » (Rambam Avodat Yom HaKippourim 4:2) : à l'angle nord-est, le doigt monte le long de la corne.
 KEREN_MIZRAHIT_TZEFONIT = (-118.48, 0.42, 7.84)
-MIZBEACH_HAZAHAV_OU = (-117.6, 1.5, Z_BAT)
-MIZBEACH_HAZAHAV_CAP = 215.0
+MIZBEACH_HAZAHAV_OU = (-117.7, 1.3, Z_BAT)
+MIZBEACH_HAZAHAV_CAP = 238.0
 
 
 def matan_keranot(h, a, horloge, t):
@@ -430,8 +427,9 @@ def matan_keranot(h, a, horloge, t):
     keren = vers_la_figure(MIZBEACH_HAZAHAV_OU, MIZBEACH_HAZAHAV_CAP, KEREN_MIZRAHIT_TZEFONIT, a.sol)
     monte = 0.5 - 0.5 * math.cos(TOUR * t / horloge.duree * 2.0)
     return G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.buste(flexion=0.12), G.tete(flexion=0.18),
-                      tenir_le_mizrak(h, a, coupe), G.bras(a, "r", keren + HAUT_Z * (0.02 + 0.06 * monte)),
-                      G.paume(a, "r", -G.HAUT), G.doigts(a, "r", 0.8, 0.5))
+                      tenir_le_mizrak(h, a, coupe),
+                      poser_la_paume(a, "r", du_bout_des_doigts(keren + HAUT_Z * (0.06 * monte - 0.02), G.GAUCHE - HAUT_Z * 0.5, G.DEVANT)),
+                      G.doigts(a, "r", 0.25, 0.4))
 
 
 # « וְהַכֹּהֵן גָּדוֹל עוֹמֵד וּמְקַבֵּל וְקוֹרֵא » (Yoma 7:1) : debout, le rouleau ouvert ; en lin — il le peut —, CHOIX contre
@@ -445,15 +443,21 @@ def _keriat_hatorah(nom, ou):
 # En habits d'or, il fait lui-même le tamid : « קְרָצוֹ … וְקִבֵּל אֶת הַדָּם וּזְרָקוֹ » (Yoma 3:4), au coin nord-est (Tamid 4:1) ;
 # le soir, la ketoret et les nerot (Yoma 7:4), sur la pierre de la Menora (Tamid 3:9). Places et caps du tamid.
 def _zerika_du_cohen_gadol(nom):
+    role = role_en_pose(nom, "bigdei_zahav", (-20.5, 4.6, Z_AZ), 142.0, famille="cohanim")
+
     def batir():
-        h = cohen_gadol_en_or(nom)
-        tenir(h, "mizrak", mizrak, "spine_03", repere_mizrak(h))
+        h = role.batir()
+        pendre_les_grelots(h, h.ourlet, 0.0, "racine")
         return h
-    return Role(nom, "bigdei_zahav", batir, zerika, (-20.5, 4.6, Z_AZ), 142.0, famille="cohanim")
+    return role._replace(batir=batir)
+
+
+# Sur le palier de la pierre de la Menora ; la mèche de la première lampe au nord du milieu (kelim.py), devant sa main droite.
+AUX_NEROT, PETILA = (-124.0, -7.5, Z_BAT + 0.9), (-125.0, -7.12, 9.09)
 
 
 def _nerot_du_cohen_gadol(nom):
-    return Role(nom, "bigdei_zahav", lambda: cohen_gadol_en_or(nom), hatava, SUR_LA_PIERRE_DE_LA_MENORA, 180.0,
+    return Role(nom, "bigdei_zahav", lambda: cohen_gadol_en_or(nom), hatava(lambda sol: vers_la_figure(AUX_NEROT, 180.0, PETILA, sol)), AUX_NEROT, 180.0,
                 duree=10.0, famille="cohanim")
 
 

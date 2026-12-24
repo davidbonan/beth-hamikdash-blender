@@ -7,7 +7,7 @@ from mathutils import Vector
 
 import beit_hamikdash_gestes as G
 
-from .genere import revetir_du_genere
+from .genere import est_genere, revetir_du_genere
 from .matieres import ARGAMAN, LIN, OR, SHANI, TEKHELET, _matiere, laine, lin, metal, reteindre, trame
 from .etoffes import _etoffes, surface_de
 from .corps import BRAS, Gabarit, Humain
@@ -54,7 +54,9 @@ def vetir_de_lin(h, habits):
     h.detendre()
     empiecement(h, robe)
     ceinture = ceindre(h, robe, habits.avnet)
-    plisser(h, robe, ceinture)
+    # Des minutes de tissu simulé, que le figurant généré remplacerait aussitôt.
+    if not est_genere(habits.genere):
+        plisser(h, robe, ceinture)
     h.ranger()
     coiffer(h, habits.coiffe)
     appliquer_visibilite(h, h.visible & ~h.efface)
@@ -215,8 +217,12 @@ def pans_et_grelots(h, pan):
     devant = [p for p in ourlet if abs(math.atan2(p.x, -(p.y - cy))) < math.pi / 2.0]
     derriere = [p for p in ourlet if abs(math.atan2(p.x, -(p.y - cy))) >= math.pi / 2.0]
     derriere.sort(key=lambda p: math.atan2(p.x, -(p.y - cy)) % TOUR)
+    pendre_les_grelots(h, (devant, derriere), cy)
+
+
+def pendre_les_grelots(h, bords, cy, os_fixe=None):
     or_, laine_ = Maillage(), Maillage()
-    for bord in (devant, derriere):
+    for bord in bords:
         for k, p in enumerate(_le_long(bord, 2 * GRELOTS_PAR_PAN)):
             dehors = Vector((p.x, p.y - cy, 0.0)).normalized()
             repere = repere_vers(p + dehors * 0.004 - HAUT_Z * 0.002, -HAUT_Z, dehors)
@@ -224,8 +230,8 @@ def pans_et_grelots(h, pan):
                 tourner_profil(or_, repere, CLOCHETTE, OR, 10, "jupe")
             else:
                 tourner_profil(laine_, repere, GRENADE, LAINES_DES_GRENADES[(k // 2) % 3], 10, "jupe")
-    lier(h, or_, f"{h.nom}_paamonim", metal())
-    lier(h, laine_, f"{h.nom}_rimonim", laine())
+    lier(h, or_, f"{h.nom}_paamonim", metal(), os_fixe)
+    lier(h, laine_, f"{h.nom}_rimonim", laine(), os_fixe)
 
 
 # `n` points également espacés le long de la polyligne, demi-pas aux deux bouts.

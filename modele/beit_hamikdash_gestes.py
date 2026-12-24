@@ -211,6 +211,13 @@ class Acteur:
         return poses[os_].to_3x3() @ (self.sq.repos[os_].to_3x3().inverted() @ vecteur)
 
 
+# Colonnes : le long des doigts, hors de la paume, en travers.
+def repere_de_la_main(doigts, paume):
+    paume = paume.normalized()
+    doigts = (doigts - paume * doigts.dot(paume)).normalized()
+    return Matrix((doigts, paume, doigts.cross(paume))).transposed()
+
+
 def bassin(decalage=Vector(), lacet=0.0, tangage=0.0, roulis=0.0):
     def regle(m, poses):
         m = tourner(tourner(tourner(m, HAUT, lacet), GAUCHE, tangage), LATERAL, roulis)

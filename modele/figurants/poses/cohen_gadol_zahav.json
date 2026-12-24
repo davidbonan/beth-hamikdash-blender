@@ -1,0 +1,30 @@
+{
+ "face": {
+  "prompt": "Edit this photograph. Keep the same studio, same framing, same camera, same light, same plain light grey background, same standing pose, same sleeveless blue robe, same bells and pomegranates, same white tunic, same bare feet. Change ONLY the following. 1) THE FACE: replace it with the face of an entirely different man, not recognisable as the first one: long narrow face, high cheekbones, hollow cheeks, high forehead, long straight thin nose, deep-set grey-green eyes, thin arched eyebrows, fair skin, long beard ending in a point, chestnut brown with two silver streaks at the chin, sidelocks chestnut brown, a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down to the jaw, clear smooth forehead without any mark. 2) THE GOLD PLATE: remove the small rectangular plate and its blue cords from the turban, leaving the turban plain white linen. Instead a thin, smooth, plain polished gold band, only two fingers (4 centimetres) high, lies directly on the SKIN of his forehead, midway between eyebrows and hairline, curving horizontally all the way from his right ear to his left ear like a diadem. A finger's breadth of his dark hair shows between the top of the gold band and the lower edge of the turban. 3) THE EPHOD: remove the whole gold front panel hanging below the belt and the whole gold bib covering his chest: there, only the plain blue robe is seen. The ephod is an apron worn on his BACK: from the front only its two side edges appear, wrapping around his hips and falling behind his legs to the ankles, two shoulder straps, 6 centimetres wide, coming down from the shoulders to the breastplate, and its narrow belt tied in front just under the breastplate. All this cloth is woven in fine straight narrow stripes of gold, sky-blue, purple, crimson and white: NO flowers, NO leaves, NO figures, NO brocade. Each shoulder strap carries on top of the shoulder one square black onyx in a gold setting. 4) THE BREASTPLATE: a perfect square of the same striped cloth, high on his chest, hung from the shoulder straps by two short twisted gold chains, all twelve stones visible in four rows of three, nothing in front of it. 5) THE RIGHT HAND: lower the right forearm to just below the belt, at navel height, horizontal, reaching forward, so that it no longer hides the breastplate; hand empty, palm up, fingers curved upward. No text, no letters, no engraving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp, whole body visible with margin.",
+  "url": "https://v3b.fal.media/files/b/0ab7b813/79yr7ACdp0DiEvju2tDpw.png",
+  "depuis": "https://v3b.fal.media/files/b/0ab7b80b/xEhGgKh9gP0UdKiIMgCFJ_dd22714b315a4c07bed2871b35383de6.png",
+  "retouche": "le tsits descendu sur la peau du front, un doigt de cheveux sous la coiffe"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the white linen turban, the blue cord of the gold plate tied at the nape, dark hair at the nape, the two shoulder straps of the ephod, the ephod as a wide apron of gold, blue, purple, crimson and white striped cloth covering his whole back from the elbows to the ankles, the sleeveless sky-blue robe at its sides and below it, with golden bells and pomegranates along the hem above the white tunic, the white linen sleeves, his right elbow bent with the forearm hidden, his left arm hanging, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7b816/jBgpah7T8AzPQFX9JGjkk_5f77107c86e14b06a568e15de71d1209.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7b813/79yr7ACdp0DiEvju2tDpw.png",
+    "https://v3b.fal.media/files/b/0ab7b816/jBgpah7T8AzPQFX9JGjkk_5f77107c86e14b06a568e15de71d1209.png"
+   ],
+   "prompt": "The bearded High Priest of the Jerusalem Temple in a white linen turban, a thin gold band across his forehead, a sleeveless blue robe with golden bells along the hem over a white tunic, a long striped gold-woven apron covering only his back, tied in front with a narrow belt, and a square breastplate with twelve gemstones, barefoot, his empty right hand held forward at waist height, palm up, his left arm hanging"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7b826/B_l79U0LDnYw5sgVe4_wD_base_basic_pbr.glb"
+ }
+}
