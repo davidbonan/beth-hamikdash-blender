@@ -1,0 +1,28 @@
+{
+ "face": {
+  "prompt": "Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, a different face and a different pose. A Jewish Levite gatekeeper of the Second Temple in Jerusalem, about thirty-five, tall and strong, light olive skin, a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down to the jaw, clear smooth forehead without any mark; beard and sidelocks dark brown. He wears the same garment as in the reference: an ankle-length tunic of natural white handwoven linen with long sleeves to the wrists, no belt, and the same wound white linen cap. He stands guard, attentive and dignified, holding nothing: his right hand closed around his left wrist in front of his belt line, elbows slightly away from the body, back straight, shoulders open, head level, eyes open looking straight ahead, mouth closed. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a288/6Q9dfCagBqG_25x3t1NoN_a9c1842552114a4e9e67d649ae87e8e8.png"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the wound linen cap, hair at the nape, the back of the plain linen tunic with natural folds falling to just above the ankles, both elbows slightly bent, his hands hidden in front of him, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a292/TPQrubLG0VyxAu32fGolJ_0a1871cfd1bd48cfb7a6ba6bb6aca577.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7a288/6Q9dfCagBqG_25x3t1NoN_a9c1842552114a4e9e67d649ae87e8e8.png",
+    "https://v3b.fal.media/files/b/0ab7a292/TPQrubLG0VyxAu32fGolJ_0a1871cfd1bd48cfb7a6ba6bb6aca577.png"
+   ],
+   "prompt": "A bearded Levite guard in an ankle-length linen tunic and wound linen cap, standing barefoot, his right hand closed around his left wrist in front of him"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7a2a7/IiHMlv4XBAVF1qNgsjGVD_base_basic_pbr.glb"
+ }
+}

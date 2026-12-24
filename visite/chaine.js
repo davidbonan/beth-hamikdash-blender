@@ -28,8 +28,9 @@ import * as THREE from "three";
 import { FEU_DE_L_AUTEL, empriseDuFeu, foyersDuFeu } from "./feu_de_l_autel.js";
 import { parTranches } from "./fil.js";
 import { COURBE_DE_L_ECRAN, EXPOSITION, EXPOSITION_DEHORS, TEINTE_CUITE } from "./matieres.js";
+import { ombreDeContact } from "./ombre_de_contact.js";
 import { OMBRE_LOINTAINE, profondeurLointaine } from "./ombres.js";
-import { DISTANCE_LUE, PROFONDEUR_DE_LA_SCENE } from "./profondeur_de_la_scene.js";
+import { DISTANCE_LUE, POSITION_LUE, PROFONDEUR_DE_LA_SCENE } from "./profondeur_de_la_scene.js";
 import { PROFIL } from "./qualite.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
@@ -75,14 +76,9 @@ const OCCLUSION = {
     varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
-    ${DISTANCE_LUE}
-    uniform float uTanFov, uAspect, uRayon, uForce, uRayonFin, uForceFin;
+    ${POSITION_LUE}
+    uniform float uRayon, uForce, uRayonFin, uForceFin;
     varying vec2 vUv;
-
-    // La position de vue se déduit de la distance par le rayon qui traverse le pixel.
-    vec3 positionVue(vec2 uv, float z){
-      return vec3((uv * 2.0 - 1.0) * uTanFov * vec2(uAspect, 1.0) * z, -z);
-    }
 
     // Ce que voit UNE prise : rien si elle sort du cadre ou tombe sur le ciel, sinon la
     // part d'horizon que la scène lui bouche, atténuée quand ce qui la bouche est trop
@@ -96,14 +92,6 @@ const OCCLUSION = {
       if (zS <= 0.0) return 0.0;
       float devant = -S.z - zS;
       return step(biais, devant) * (1.0 - smoothstep(portee, 2.0 * portee, devant));
-    }
-
-    // De chaque côté, le voisin le plus proche en distance : celui d'au-delà d'une arête fausserait la face.
-    vec3 normaleVue(vec2 uv, vec3 P, vec2 texel){
-      vec2 dx = vec2(texel.x, 0.0), dy = vec2(0.0, texel.y);
-      vec3 est = positionVue(uv + dx, distanceLue(uv + dx)) - P, ouest = P - positionVue(uv - dx, distanceLue(uv - dx));
-      vec3 nord = positionVue(uv + dy, distanceLue(uv + dy)) - P, sud = P - positionVue(uv - dy, distanceLue(uv - dy));
-      return normalize(cross(abs(est.z) < abs(ouest.z) ? est : ouest, abs(nord.z) < abs(sud.z) ? nord : sud));
     }
 
     void main(){
@@ -695,6 +683,7 @@ export function chaine(renderer, scene, camera) {
   const cibleAO = PROFIL.occlusion && new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const passeAO = PROFIL.occlusion && new ShaderPass(OCCLUSION);
   const composition = passeAO && new ShaderPass(COMPOSITION);
+  const contact = passeAO && ombreDeContact();
   if (passeAO) {
     composition.uniforms.tAO.value = cibleAO.texture;
     composeur.addPass(composition);
@@ -750,7 +739,7 @@ export function chaine(renderer, scene, camera) {
   const etalonnage = new ShaderPass(ETALONNAGE);
   if (PROFIL.etalonnage) etalonnage.uniforms.uReleve.value = PROFIL.etalonnage.releve;
   composeur.addPass(etalonnage);
-  for (const passe of [passeAO, composition, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
+  for (const passe of [passeAO, composition, contact, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
   // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.
@@ -782,7 +771,7 @@ export function chaine(renderer, scene, camera) {
   // le film et la focale du banc le changent sans redimensionner, et l'occlusion se lisait alors dans l'ancien champ.
   function suivreLeChamp() {
     const tanFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    for (const passe of [passeAO, fumee, feu, rayons]) {
+    for (const passe of [passeAO, contact, fumee, feu, rayons]) {
       if (!passe) continue;
       passe.uniforms.uTanFov.value = tanFov;
       passe.uniforms.uAspect.value = camera.aspect;
@@ -899,7 +888,10 @@ export function chaine(renderer, scene, camera) {
     scene.matrixWorldAutoUpdate = false;
     try {
       rendreLaScene();
-      if (passeAO) passeAO.render(renderer, cibleAO, null, 0, false);
+      if (passeAO) {
+        passeAO.render(renderer, cibleAO, null, 0, false);
+        contact.tracer(renderer, cibleAO, camera);
+      }
       if (voile.enabled) fumee.render(renderer, cibleFumee, null, 0, false);
       if (voileDuFeu?.enabled) {
         feu.uniforms.uTemps.value = etalonnage.uniforms.uTemps.value;
@@ -936,7 +928,7 @@ export function chaine(renderer, scene, camera) {
 
   function passesEnTampon() {
     const halos = halo ? [halo.materialHighPassFilter, ...halo.separableBlurMaterials, halo.compositeMaterial, halo.blendMaterial] : [];
-    return [passeAO, composition, bouge, fumee, voile, feu, voileDuFeu, rayons, airEclaire, arretes].filter(Boolean).map((passe) => passe.material).concat(PHOTOMETRIE, halos);
+    return [passeAO, composition, contact, bouge, fumee, voile, feu, voileDuFeu, rayons, airEclaire, arretes].filter(Boolean).map((passe) => passe.material).concat(PHOTOMETRIE, halos);
   }
 
   // Des doubles vêtus de la matière de la passe : three déduit du maillage ses variantes, squelette compris, et une tuile ne se laisse pas rhabiller.

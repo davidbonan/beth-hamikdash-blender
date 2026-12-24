@@ -120,7 +120,11 @@ Les neuf parcours guidés rejoués par le vérificateur de `publier` : aucun sol
 - Faire suivre le dessin tissé par des UV attachés au tissu. Vérifier la continuité avec le coin relevé, le relief des fils et la réponse à la lumière rasante.
 - **Terminé quand** le motif épouse les plis sans glisser ni traverser le repli, le passage reste libre et le tissu se distingue d’une paroi depuis l’entrée du Heikhal comme de près.
 
-### 7. Améliorer un figurant proche — `todo`
+### 7. Améliorer un figurant proche — Léviim, Shoéva et cohen de la zerika faits
+
+- **Pilote** : le Lévi au kinnor de la visite libre (`leviim_6`), pris en pose d'après photo (`modele/figurants/pris_en_pose.py`), éclairé par la lumière cuite de son lieu (`visite/lumiere_des_figurants.js`), ombre au sol dynamique (`visite/ombre_de_contact.js`), pour toutes les troupes. Validé.
+- **Extension** : six autres poses (deux joueurs de kinnor, le nevel, le garde de Nikanor, l'enfant des Léviim, le cohen de la zerika) et le cymbaliste. Les douze Léviim du Doukhan et les deux enfants se les partagent (`visite/doubles.js`) dans le Tamid, les Bikkourim et Pessah, chacun sous la lumière cuite de sa place. Mémoire GPU des personnages, publiée → actuelle : Tamid 297,5 → 268,2 Mo au bureau et 81,5 → 86,2 Mo au profil basse ; visite libre 81,8 → 80,7 et 21,8 → 26,7 Mo. Les autres cohanim restent à faire.
+- **Shoéva** : les quinze musiciens des marches reprennent cinq de ces poses, sans nouvelle génération, sous la lumière cuite de leur marche ; leurs talons ne rentrent plus dans la contremarche. Pendant un parcours, la troupe libre cachée rend ses textures au GPU. Personnages, avant → après : 185,5 → 163 Mo au bureau, 59,5 → 52 Mo au profil basse.
 
 - Prendre un Lévi et son instrument comme premier cas. Dans [les figurants Blender](modele/figurants/) et [la visite](visite/figurants.js), traiter d’abord les mains, les appuis, les plis du vêtement et l’éclairage de la peau à l’ombre.
 - Vérifier le geste au ralenti, ajouter respiration et transferts de poids discrets. Réutiliser le squelette et les animations entre variantes. Choisir les niveaux de détail selon la taille à l’écran et les mesures sur téléphone.

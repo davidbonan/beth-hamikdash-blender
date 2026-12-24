@@ -36,15 +36,34 @@ def kinor(mm, repere, echelle=1.0):
 
 
 def tziltzal(mm, repere):
-    profil = ((0.000, 0.014), (0.010, 0.035), (0.016, 0.100), (0.022, 0.115), (0.016, 0.112))
-    anneaux = [[repere @ Vector((r * math.cos(a), -z, r * math.sin(a))) for a in np.linspace(0, TOUR, 20, endpoint=False)]
+    dehors = ((0.000, 0.001), (0.001, 0.014), (0.010, 0.035), (0.016, 0.100), (0.022, 0.115))
+    # La tôle a deux faces : la visite ne trace pas l'envers d'une surface.
+    profil = dehors + tuple((z + 0.002, r * 0.985) for z, r in reversed(dehors))
+    anneaux = [[repere @ Vector((r * math.cos(a), -z, r * math.sin(a))) for a in np.linspace(0, TOUR, 40, endpoint=False)]
                for z, r in profil]
     mm.nappe(anneaux, BRONZE, "objet")
 
 
 # Au fond pointu (Zeva'him 88a).
+PROFIL_DU_MIZRAK = ((0.000, 0.0), (0.001, 0.005), (0.008, 0.021), (0.020, 0.040), (0.035, 0.063), (0.050, 0.080), (0.063, 0.092), (0.075, 0.100), (0.082, 0.104))
+
+
+ANNEAUX_DU_MIZRAK = 20
+
+
 def mizrak(mm, repere):
-    tourner_profil(mm, repere, ((0.000, 0.004), (0.02, 0.040), (0.05, 0.080), (0.075, 0.100), (0.082, 0.104), (0.078, 0.094)), OR)
+    z, r = np.array(PROFIL_DU_MIZRAK).T
+    hauteurs = z[-1] * np.linspace(0.0, 1.0, ANNEAUX_DU_MIZRAK) ** 1.5
+    rayons = np.interp(hauteurs, z, r)
+
+    # Sans l'ombre de son creux ni celle de la paume, l'or se lisait en plastique ; ce qu'il se renvoie à lui-même la réchauffe.
+    def ombre(i, _):
+        dedans = i >= ANNEAUX_DU_MIZRAK
+        part = hauteurs[2 * ANNEAUX_DU_MIZRAK - 1 - i if dedans else i] / z[-1]
+        clarte = 0.28 + 0.72 * part ** 1.5 if dedans else 0.5 + 0.5 * min(1.0, part / 0.6)
+        return tuple(clarte * c ** (2.0 - clarte) for c in OR)
+    dehors = list(zip(hauteurs, rayons))
+    tourner_profil(mm, repere, dehors + [(h + 0.002, 0.97 * rayon) for h, rayon in reversed(dehors)], ombre, n=40)
 
 
 def tourner_profil(mm, repere, profil, couleur, n=22, zone="objet"):

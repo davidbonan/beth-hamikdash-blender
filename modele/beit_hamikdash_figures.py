@@ -12,11 +12,11 @@ for _module in [nom for nom in sys.modules if nom.split(".")[0] == "figurants"]:
     del sys.modules[_module]
 
 from beit_hamikdash_visite import AMA, DOSSIER, comprimer, en_metres  # noqa: E402
-from figurants.animation import (animer_en_danse, animer_en_marche, animer_sur_place, emprise, emprise_posee,  # noqa: E402
-                                 poser_objet, unir)
+from figurants.animation import (animer_en_danse, animer_en_marche, animer_en_pose, animer_sur_place, double_de,  # noqa: E402
+                                 emprise, emprise_posee, place_en_pose, poser_objet, unir)
 from figurants.danse import Hora  # noqa: E402
 from figurants.mise_en_scene import IMAGES, Terrain, _rayon_sol  # noqa: E402
-from figurants.role import Objet  # noqa: E402
+from figurants.role import EN_POSE, Objet  # noqa: E402
 from figurants.troupes.figures import roles_de_la_visite  # noqa: E402
 from figurants.troupes.figures_bikkourim import roles_bikkourim  # noqa: E402
 from figurants.troupes.figures_hakhel import roles_hakhel  # noqa: E402
@@ -50,7 +50,10 @@ def main():
         del arguments[k:k + 2]
     troupe = TROUPES[nom_troupe]
     bpy.context.scene.render.fps, bpy.context.scene.render.fps_base = IMAGES, 1.0
-    lot = [r for r in troupe.roles() if not arguments or r.nom in arguments]
+    roles = troupe.roles()
+    if inconnus := set(arguments) - {r.nom for r in roles}:
+        raise SystemExit(f"rôles absents de {nom_troupe} : {', '.join(sorted(inconnus))}")
+    lot = [r for r in roles if not arguments or r.nom in arguments]
     terrains, sols, releves = {}, {}, {}
     for role in lot:
         if isinstance(role, Objet):
@@ -63,7 +66,7 @@ def main():
         else:
             sols[role.nom] = role.ou[2] * AMA if role.sol_porte else _rayon_sol(role.ou[0] * AMA, role.ou[1] * AMA, role.ou[2] * AMA)
 
-    boites, racines = {}, []
+    boites, racines, poses, doubles = {}, [], {}, {}
     for role in lot:
         if isinstance(role, Objet):
             pose = poser_objet(role)
@@ -71,8 +74,19 @@ def main():
             racines.append(pose)
             print(f"  {role.nom:12s} posé")
             continue
+        pose = EN_POSE[role.nom].pose if role.nom in EN_POSE else None
+        if pose in poses:
+            original = poses[pose]
+            doubles[role.nom] = double_de(original, role, sols[role.nom])
+            for concept in {role.concept, role.famille} - {None}:
+                boites.setdefault(concept, []).append(emprise(original, [place_en_pose(role, sols[role.nom])]))
+            print(f"  {role.nom:12s} double de {original.nom}")
+            continue
         h = role.batir()
-        if isinstance(role.trajet, Hora):
+        if pose:
+            poses[pose] = h
+            places = animer_en_pose(h, role, sols[role.nom])
+        elif isinstance(role.trajet, Hora):
             places = animer_en_danse(h, role, terrains[role.nom])
         elif role.trajet:
             places = animer_en_marche(h, role, terrains[role.nom])
@@ -100,10 +114,14 @@ def main():
     comprimer(glb, ("-af", str(IMAGES), "-si", "0.5"))
 
     emprises = {concept: unir(liste) for concept, liste in boites.items()}
-    (DOSSIER / f"{nom_troupe}.json").write_text(json.dumps({
+    chemin = DOSSIER / f"{nom_troupe}.json"
+    # La lumière des lieux se cuit à part (beit_hamikdash_sondes.py) : elle ne change que si une place change.
+    ancien = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
+    lumiere = {cle: ancien[cle] for cle in ("lumiere", "cartes") if cle in ancien}
+    chemin.write_text(json.dumps({
         "emprises": emprises,
         "vues": [en_metres(v, emprises) for v in troupe.vues if v["id"].removeprefix("vue_") in emprises],
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    } | ({"doubles": doubles} if doubles else {}) | lumiere, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n{len(racines)} figures · {glb.name} {glb.stat().st_size / 1e6:.1f} Mo")
 
 

@@ -62,6 +62,8 @@ export const refleteSaCour = (materiau) => [METAL, MIKSHE].includes(FAMILLES[mat
 export const HAUTEUR_IMAGE = { value: 1 };
 // Ce que l'étalonnage du profil rend à la lumière cuite du jour, en clarté et en chaleur.
 export const TEINTE_CUITE = { value: new THREE.Color(1, 1, 1) };
+// La part de la lumière cuite au ciel de jour que le moment garde.
+export const CUITE_DU_MOMENT = { value: 1 };
 // La part du plancher et du rebond du calcaire : à plein, sous le soleil du matin, les marches et la cour à l'ombre remontaient au gris laiteux. Le banc la dose.
 export const PART_DU_CALCAIRE = { value: 0.65 };
 // Exposition du tonemapping à ciel ouvert, et celle du moment, que visite.js tient à jour à mesure que l'œil s'adapte.

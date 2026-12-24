@@ -11,6 +11,7 @@ from .maillage import Maillage
 from .habillage import porter
 from .mise_en_scene import IMAGES, cap_vers, pas_de_marche, placement
 from .danse import danse
+from .role import EN_POSE
 
 
 def animer_sur_place(h, role, sol):
@@ -29,6 +30,32 @@ def animer_sur_place(h, role, sol):
         tenir_image(h, a, role, horloge, t, poses, tenus)
     rec.ecrire()
     ecrire_accessoires(h, role, tenus)
+    return [place]
+
+
+def place_en_pose(role, sol):
+    taille, miroir = EN_POSE[role.nom].taille, EN_POSE[role.nom].miroir
+    return placement(role.ou[0] * AMA, role.ou[1] * AMA, sol, cap_vers(role.cap), 0.0) @ Matrix.Diagonal((-taille if miroir else taille, taille, taille, 1.0))
+
+
+# Le repère de la visite : (x, y, z) three = (x, z, -y) Blender.
+VERS_LA_VISITE = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+
+
+def double_de(original, role, sol):
+    """Ce que visite/doubles.js lit pour poser le figurant déjà exporté une fois de plus, ailleurs."""
+    deplacement = VERS_LA_VISITE @ place_en_pose(role, sol) @ original.rig.matrix_world.inverted() @ VERS_LA_VISITE.inverted()
+    return {"de": original.nom, "deplacement": [round(c, 6) for colonne in deplacement.transposed() for c in colonne],
+            "avance": round(EN_POSE[role.nom].avance, 3)}
+
+
+def animer_en_pose(h, role, sol):
+    horloge = G.Horloge(role.duree)
+    place = h.rig.matrix_world = place_en_pose(role, sol)
+    rec = G.Enregistreur(h.rig, h.squelette, h.rig.name)
+    for f in range(round(role.duree * IMAGES) + 1):
+        rec.image(f, role.geste(h, horloge, f / IMAGES)[1])
+    rec.ecrire()
     return [place]
 
 

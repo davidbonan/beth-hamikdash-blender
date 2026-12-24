@@ -209,17 +209,6 @@ def ecouter(h, a, horloge, t):
                       mains_jointes(h, a))
 
 
-# Un des vingt et un postes des Léviim, aux portes de l'Azara (Middot 1:1) : debout, les bras le long du corps, le regard qui va.
-def garder(h, a, horloge, t):
-    return G.composer(G.debout(a, horloge, t, 0.8, regard=0.45), G.doigts(a, "l", 0.35, 0.15), G.doigts(a, "r", 0.35, 0.15))
-
-
-# « וְרָאשֵׁיהֶן מִבֵּין רַגְלֵי הַלְוִיִּם » (Arakhin 2:6) : les enfants chantent à terre, sans instrument.
-def chanter(h, a, horloge, t, retard):
-    return G.composer(G.debout(a, horloge, t, retard, regard=0.03), G.balancement(t, BATTEMENT, 0.8, retard),
-                      G.tete(flexion=-0.14), mains_jointes(h, a, -0.04))
-
-
 def repere_gizra(h):
     return repere_vers(devant_poitrine(h, 0.30, 0.32), G.GAUCHE, G.HAUT)
 

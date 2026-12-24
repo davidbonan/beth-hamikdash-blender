@@ -1,0 +1,28 @@
+{
+ "face": {
+  "prompt": "Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, a different face and a different pose. A Jewish Levite musician of the Second Temple period, about fifty-five, heavy-set and stout with a round belly, full round cheeks, short wide nose, thick bushy eyebrows, fair skin, a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down to the jaw, clear smooth forehead without any mark; the beard very long and wide, spread over his chest, salt and pepper, the sidelocks brown turning grey. He wears the same garment as in the reference: an ankle-length tunic of natural white handwoven linen with long sleeves to the wrists, no belt, and the same wound white linen cap. The small lyre is gone. He plays a much BIGGER instrument, a nevel (ancient Judean great lyre), 90 centimetres tall, as tall as his whole torso: a big deep rounded wooden sound box, 40 centimetres wide, resting on his left hip, its front covered with a stretched cream-coloured rawhide skin; two long thick curved wooden arms rising beside his left shoulder; one long straight plain crossbar at the height of the top of his head. It has NO strings: the wide space between its arms is open and empty. His left arm goes behind it, the left hand gripping the outer arm at shoulder height; his right hand is in front of the open space at chest height, fingers curved in the act of plucking. His face is turned to the camera, eyes open looking ahead, mouth closed, a gentle expression. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a28e/0LXAHqjjsNDzznFJY9Gqx_d1773be815e74055b5ac3547ff7be06e.png"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the wound linen cap, hair at the nape, the back of the plain linen tunic with natural folds falling to just above the ankles, both elbows bent forward, the large lyre partly hidden by his body, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a292/kqwZ4LlY2cjGKw94W6EOX_fb52480186034631b35abdd2280ec36e.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7a28e/0LXAHqjjsNDzznFJY9Gqx_d1773be815e74055b5ac3547ff7be06e.png",
+    "https://v3b.fal.media/files/b/0ab7a292/kqwZ4LlY2cjGKw94W6EOX_fb52480186034631b35abdd2280ec36e.png"
+   ],
+   "prompt": "A bearded Levite in an ankle-length linen tunic and wound linen cap, standing barefoot, playing a large wooden lyre with a rawhide sound box and an open unstrung frame"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7a2a5/3PE0V8a_-KZcddnrA-ayP_base_basic_pbr.glb"
+ }
+}

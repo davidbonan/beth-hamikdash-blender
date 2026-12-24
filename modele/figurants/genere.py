@@ -168,6 +168,11 @@ def _variante(sorte, age):
     return voisines[next(tour) % len(voisines)]
 
 
+# Un figurant fait autrement laisse sa variante : sans cela, ses voisins changeraient tous de visage.
+def passer_son_tour(sorte, age):
+    _variante(sorte, age)
+
+
 # `sorte` : la tenue, qui choisit parmi les variantes ; sans variante, l'habillage MakeHuman reste.
 def revetir_du_genere(h, sorte):
     glb = _variante(sorte, h.gabarit.age)

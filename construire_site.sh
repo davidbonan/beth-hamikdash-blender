@@ -12,7 +12,8 @@ rsync -a --delete \
   --include='*.js' --include='*.json' --include='mini_*.png' \
   --include='matieres/' --include='matieres/*.webp' \
   --include='occlusion/' --include='occlusion/*.webp' \
-  --include='lumiere/' --include='lumiere/*.webp' --exclude='*' \
+  --include='lumiere/' --include='lumiere/*.webp' \
+  --include='lumiere_des_figurants/' --include='lumiere_des_figurants/*.webp' --exclude='*' \
   "$racine/visite/" "$dist/visite/"
 
 node "$racine/site/fiches.mjs" "$dist"

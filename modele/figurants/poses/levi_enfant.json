@@ -1,0 +1,28 @@
+{
+ "face": {
+  "prompt": "Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, a different face and a different pose. A Jewish Levite boy of the Second Temple period in Jerusalem, about ten years old, child proportions, light olive skin, brown eyes, smooth beardless cheeks, dark brown hair, curled sidelocks (peot) falling in front of both ears. He wears the same garment as in the reference: an ankle-length tunic of natural white handwoven linen with long sleeves to the wrists, no belt, and the same wound white linen cap. He sings in the Temple choir, holding nothing: hands joined in front of his belly, right hand resting on the left, elbows slightly away from the body, head raised a little, eyes open looking up ahead, mouth open singing. He fills the frame as the man of the reference does. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a289/_-p1CPVm8bBgXofAv4UDn_c19fbbbe9d9c4b97a860c52be3fb7b82.png"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the wound linen cap, hair at the nape, the back of the plain linen tunic with natural folds falling to just above the ankles, both elbows bent, his hands hidden in front of him, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a292/FH6R75dTBoi5ZCCRX7pqC_d164759e6abb44f59fc695bcda471dcc.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7a289/_-p1CPVm8bBgXofAv4UDn_c19fbbbe9d9c4b97a860c52be3fb7b82.png",
+    "https://v3b.fal.media/files/b/0ab7a292/FH6R75dTBoi5ZCCRX7pqC_d164759e6abb44f59fc695bcda471dcc.png"
+   ],
+   "prompt": "A ten-year-old boy in an ankle-length linen tunic and wound linen cap, standing barefoot, singing, hands joined in front of him"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7a2a7/sAOpsrpUBACaA6kV2ln6O_base_basic_pbr.glb"
+ }
+}

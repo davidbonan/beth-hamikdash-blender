@@ -7,6 +7,8 @@ from .ustensiles import hatzotzra, kinor, tziltzal
 from .mise_en_scene import (BATTEMENT, MESURES, TEKIA, Accessoire, Stade, bouche, frapper, jouer_kinor,
                             repere_cymbale, repere_kinor, tekia, tenir, trompette_tenue)
 from .bigdei_kehouna import cohen
+from .genere import passer_son_tour
+from .pris_en_pose import chanter_en_pose, frapper_en_pose, jeter_le_sang, pincer, prendre_en_pose, veiller
 from .tenues import fidele, levi
 
 
@@ -48,16 +50,78 @@ def _levi(k, genre):
     return _musicien(nom, "leviim", genre, (-13.15, LEVIIM_Y[k], Z_AZ), cap, famille="leviim")
 
 
+# Un figurant photographié dans son geste (pris_en_pose.py). Plusieurs se partagent une pose : `taille` et `miroir` les distinguent,
+# `avance`, en secondes, décale leur geste.
+class EnPose(NamedTuple):
+    pose: str
+    geste: object
+    taille: float = 1.0
+    miroir: bool = False
+    avance: float = 0.0
+
+
+# Jamais deux voisins du même visage ; l'avance garde la mesure, à un cheveu près.
+EN_POSE = {
+    "leviim_1": EnPose("levi_kinnor_ancien", pincer),
+    "leviim_2": EnPose("levi_kinnor_jeune", pincer),
+    "leviim_3": EnPose("levi_kinnor", pincer, 0.98, avance=5 * BATTEMENT + 0.02),
+    "leviim_4": EnPose("levi_kinnor_ancien", pincer, 0.97, avance=3 * BATTEMENT + 0.03),
+    "leviim_5": EnPose("levi_nevel", pincer),
+    "leviim_6": EnPose("levi_kinnor", pincer),
+    "leviim_7": EnPose("levi_tziltzal", frapper_en_pose),
+    "leviim_8": EnPose("levi_nevel", pincer, 0.97, avance=6 * BATTEMENT + 0.02),
+    "leviim_9": EnPose("levi_kinnor_jeune", pincer, 0.97, avance=7 * BATTEMENT + 0.04),
+    "leviim_10": EnPose("levi_kinnor_ancien", pincer, 1.02, avance=10 * BATTEMENT + 0.01),
+    "leviim_11": EnPose("levi_kinnor", pincer, 1.03, avance=9 * BATTEMENT + 0.05),
+    "leviim_12": EnPose("levi_kinnor_jeune", pincer, 1.02, avance=12 * BATTEMENT + 0.02),
+    "tzoarei_haleviim_1": EnPose("levi_enfant", chanter_en_pose),
+    "tzoarei_haleviim_2": EnPose("levi_enfant", chanter_en_pose, 0.95, miroir=True, avance=4 * BATTEMENT),
+    "shomer_levi": EnPose("levi_garde", veiller),
+    "zerika": EnPose("cohen_zerika", jeter_le_sang),
+    "leviim_hamaalot_1": EnPose("levi_kinnor_ancien", pincer),
+    "leviim_hamaalot_2": EnPose("levi_nevel", pincer),
+    "leviim_hamaalot_3": EnPose("levi_kinnor_jeune", pincer),
+    "leviim_hamaalot_4": EnPose("levi_tziltzal", frapper_en_pose),
+    "leviim_hamaalot_5": EnPose("levi_kinnor", pincer),
+    "leviim_hamaalot_6": EnPose("levi_kinnor_ancien", pincer, 0.97, avance=5 * BATTEMENT + 0.02),
+    "leviim_hamaalot_7": EnPose("levi_nevel", pincer, 0.98, miroir=True, avance=3 * BATTEMENT + 0.03),
+    "leviim_hamaalot_8": EnPose("levi_kinnor", pincer, 0.98, avance=7 * BATTEMENT + 0.04),
+    "leviim_hamaalot_9": EnPose("levi_kinnor_ancien", pincer, 1.02, avance=9 * BATTEMENT + 0.05),
+    "leviim_hamaalot_10": EnPose("levi_tziltzal", frapper_en_pose, 0.97, miroir=True, avance=0.03),
+    "leviim_hamaalot_11": EnPose("levi_nevel", pincer, 1.02, avance=6 * BATTEMENT + 0.02),
+    "leviim_hamaalot_12": EnPose("levi_kinnor_jeune", pincer, 0.97, avance=4 * BATTEMENT + 0.03),
+    "leviim_hamaalot_13": EnPose("levi_kinnor", pincer, 1.03, avance=10 * BATTEMENT + 0.04),
+    "leviim_hamaalot_14": EnPose("levi_nevel", pincer, 0.96, miroir=True, avance=9 * BATTEMENT + 0.05),
+    "leviim_hamaalot_15": EnPose("levi_kinnor_jeune", pincer, 1.02, avance=12 * BATTEMENT + 0.01),
+}
+
+
+def role_en_pose(nom, concept, ou, cap, **reglages):
+    return Role(nom, concept, lambda: prendre_en_pose(nom, EN_POSE[nom].pose), EN_POSE[nom].geste, ou, cap, **reglages)
+
+
+def cohen_en_pose(nom, age, ou, cap):
+    """Les autres cohanim de la troupe gardent le visage qu'ils avaient."""
+    role = role_en_pose(nom, nom, ou, cap, famille="cohanim")
+
+    def batir():
+        passer_son_tour("cohen", age)
+        return role.batir()
+    return role._replace(batir=batir)
+
+
 def gabarit_de_musicien(nom):
     age = 0.42 + 0.45 * _alea(nom, 0)
     return Gabarit(1.66 + 0.14 * _alea(nom, 1), age=age, peau="old_caucasian_male" if age > 0.78 else "middleage_caucasian_male")
 
 
 def _musicien(nom, concept, genre, ou, cap, famille=None):
+    if nom in EN_POSE:
+        return role_en_pose(nom, concept, ou, cap, duree=MESURES * BATTEMENT, famille=famille)
+
     gabarit = gabarit_de_musicien(nom)
     age = gabarit.age
     retard = 0.06 * (_alea(nom, 2) - 0.5)
-
     echelle = 1.35 if genre == "nevel" else 1.0
 
     def batir():

@@ -1,9 +1,12 @@
 // Les figurants, en troupes : celle de la visite libre et celle de chaque parcours, chacune à l'heure de son service.
 import * as THREE from "three";
 import { enBoite } from "./cadrage.js";
+import { animerLesDoubles, poserLesDoubles } from "./doubles.js";
 import { laisserPeindre } from "./fil.js";
 import { flamme } from "./flamme.js";
+import { eclairerParSonLieu } from "./lumiere_des_figurants.js";
 import { ETOFFES } from "./matieres.js";
+import { appuyerAuSol, quitterLeSol } from "./ombre_de_contact.js";
 import { PROFIL, plafonner } from "./qualite.js";
 
 // Une troupe pour la visite libre, une par parcours : chacune descend la première fois qu'on la demande.
@@ -21,6 +24,12 @@ export const TROUPES = {
 };
 export const TROUPE_LIBRE = "figures";
 
+// Le générateur rend un relief presque plat, moins d'un degré de pente médiane : en 1024, normales et rugosité pesaient les deux tiers d'un figurant.
+// La lumière cuite, une carte par place, n'a pas plus de finesse.
+const COTE_D_UNE_CARTE_DOUCE = 512;
+const estGenere = ({ name }) => name.startsWith("Figure_Genere_");
+// Pris en pose, il garde son relief entier : c'est le grain de sa peau. Peau, lin et métal se distinguent bien plus grossièrement.
+const estPrisEnPose = ({ name }) => name.startsWith("Figure_Pose_");
 const MARGE_GESTE = 0.35;
 const MARGE_OBJET = 0.12;
 const HAUTEUR_FLAMME_TORCHE = 0.3;
@@ -130,6 +139,17 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
     return [...textures];
   }
 
+  function cartesDouces(racine) {
+    const cartes = new Set();
+    racine.traverse((o) => {
+      if (!o.isMesh) return;
+      cartes.add(o.material.lumiereCuite);
+      if (estGenere(o.material)) cartes.add(o.material.normalMap);
+      if (estGenere(o.material) || estPrisEnPose(o.material)) cartes.add(o.material.roughnessMap).add(o.material.metalnessMap);
+    });
+    return cartes;
+  }
+
   // Envoyées d'un bloc à la première image de la troupe, ses textures figeaient la marche : une par image, avant qu'elle n'entre.
   async function envoyerTextures(textures) {
     for (const texture of textures) {
@@ -151,17 +171,23 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
   }
 
   // Compilés avant d'entrer en scène : sinon la première image qui les voit fige la marche le temps de leurs nuanceurs.
-  async function poserFigurants({ scene: troupe, animations }, emprises) {
+  async function poserFigurants({ scene: troupe, animations }, { emprises, lumiere = {}, cartes = {}, doubles = {} }) {
+    poserLesDoubles(troupe, doubles);
+    await Promise.all(troupe.children.filter(({ name }) => lumiere[name])
+      .map((figurant) => eclairerParSonLieu(figurant, lumiere[figurant.name], cartes[figurant.name])));
     const textures = texturesDe(troupe);
     // Un figurant se lit sur quelques centaines de pixels au plus : le profil léger ramène ses textures à cette mesure.
-    await Promise.all(textures.map((t) => plafonner(t, PROFIL.textures.figurants)));
+    const douces = cartesDouces(troupe);
+    await Promise.all(textures.map((t) => plafonner(t, douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants)));
     const melangeur = new THREE.AnimationMixer(troupe);
     for (const clip of animations) melangeur.clipAction(clip).play();
+    animerLesDoubles(melangeur, animations, doubles);
     melangeur.update(0);
     troupe.updateMatrixWorld(true);
     let rang = 0;
     const membres = troupe.children.map((figurant) => {
       const prise = prendreEnMain(figurant);
+      appuyerAuSol(figurant, lumiere[figurant.name]);
       prise.updateMatrixWorld();
       const torches = allumerTorches(figurant, rang);
       rang += torches.length;
@@ -185,7 +211,7 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
   function chargerTroupe(nom) {
     if (!PROFIL.figurants.presents) return Promise.resolve();
     if (chargements[nom]) return chargements[nom];
-    const chargement = chargeur.loadAsync(TROUPES[nom].glb).then((glb) => poserFigurants(glb, distributions[nom].emprises)).then((troupe) => {
+    const chargement = chargeur.loadAsync(TROUPES[nom].glb).then((glb) => poserFigurants(glb, distributions[nom])).then((troupe) => {
       if (chargements[nom] !== chargement) return libererTroupe(troupe);
       scene.add(troupe.scene);
       troupe.scene.updateMatrixWorld(true);
@@ -193,6 +219,7 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
       accueillir(troupe.scene);
       suivreTorches(troupe);
       montrerTroupes();
+      allegerLaTroupeLibre();
     });
     chargements[nom] = chargement;
     return chargement;
@@ -204,7 +231,8 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
       scene.remove(meche);
       meche.material.dispose();
     }
-    for (const { prise } of membres) {
+    for (const { figurant, prise } of membres) {
+      quitterLeSol(figurant);
       const rang = obstacles.indexOf(prise);
       if (rang >= 0) obstacles.splice(rang, 1);
       prise.geometry.dispose();
@@ -224,10 +252,20 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
     if (troupe) libererTroupe(troupe);
   }
 
-  function presenterTroupe(voulue) {
+  // Gardée prête derrière un parcours, elle ne paraît pas : ses textures n'ont rien à faire sur le GPU, three les y renvoie au retour.
+  function allegerLaTroupeLibre() {
+    const libre = troupes[TROUPE_LIBRE];
+    if (libre && troupePresente !== TROUPE_LIBRE) for (const texture of texturesDe(libre.scene)) texture.dispose();
+  }
+
+  async function presenterTroupe(voulue) {
     troupePresente = voulue;
+    if (voulue === TROUPE_LIBRE && troupes[voulue]) await envoyerTextures(texturesDe(troupes[voulue].scene));
     montrerTroupes();
-    for (const nom of Object.keys(chargements)) if (nom !== voulue && nom !== TROUPE_LIBRE) renvoyerTroupe(nom);
+    // Une autre a pu être demandée pendant l'envoi : elle reste.
+    const gardees = new Set([TROUPE_LIBRE, troupePresente, troupeVoulue]);
+    for (const nom of Object.keys(chargements)) if (!gardees.has(nom)) renvoyerTroupe(nom);
+    allegerLaTroupeLibre();
   }
 
   // Une carte d'ombre figée garderait l'ombre des figurants à leur pose de départ.

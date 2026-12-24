@@ -1,0 +1,28 @@
+{
+ "face": {
+  "prompt": "Same studio, same framing, same light, same plain light grey background as the reference photograph. But a DIFFERENT person, a different face and a different pose. A Jewish Levite musician of the Second Temple period, about twenty-eight, slim, light olive skin, brown eyes, a full uncut beard with a full thick moustache joining it, long curled sidelocks (peot) falling in front of both ears down to the jaw, clear smooth forehead without any mark; beard and sidelocks black, the beard shorter. He wears the same garment as in the reference: an ankle-length tunic of natural white handwoven linen with long sleeves to the wrists, no belt, and the same wound white linen cap. He plays a small wooden kinnor (ancient Judean lyre: rounded shallow sound box at the bottom, two curved arms, one straight plain crossbar on top). The lyre has NO strings: the space between its arms is open and empty. He holds it higher, against his chest and tilted forward away from him; his left hand supports the outer arm, his right hand is in front of the instrument, thumb and fingers spread in the act of plucking. His head is raised a little, eyes open looking ahead, mouth closed, intent. Standing upright and barefoot, both feet flat on the floor, seen slightly from his right. Whole body from the top of the head covering to the toes visible with margin. No text, no engraving, no carving anywhere. Real skin with visible pores, individual hairs. Photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a288/B1_qzGWI8wkNMfAwKwLLw_ff13dd4dfef44701a4acd9643b284c52.png"
+ },
+ "dos": {
+  "prompt": "The exact same person in the exact same frozen pose at the same instant, photographed from directly behind him (camera rotated 180 degrees around him), same height, same distance, same scale, whole body from head covering to heels. We see the back of the wound linen cap, hair at the nape, the back of the plain linen tunic with natural folds falling to just above the ankles, both elbows bent forward, the lyre mostly hidden by his body, heels of bare feet. Same soft light, plain uniform light grey background, photorealistic, extremely sharp.",
+  "url": "https://v3b.fal.media/files/b/0ab7a292/OriY1AjO-1fC7J4_-A6rU_f3a06ee1afb74366b49fa359e5d2a751.png"
+ },
+ "volume": {
+  "reglages": {
+   "tier": "Gen-2.5-Extreme-High",
+   "is_micro": true,
+   "quality_mesh_option": "500K Triangle",
+   "texture_mode": "high",
+   "hd_texture": true,
+   "texture_delight": true,
+   "material": "PBR",
+   "geometry_file_format": "glb",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7a288/B1_qzGWI8wkNMfAwKwLLw_ff13dd4dfef44701a4acd9643b284c52.png",
+    "https://v3b.fal.media/files/b/0ab7a292/OriY1AjO-1fC7J4_-A6rU_f3a06ee1afb74366b49fa359e5d2a751.png"
+   ],
+   "prompt": "A young bearded Levite in an ankle-length linen tunic and wound linen cap, standing barefoot, playing a small wooden lyre with an open unstrung frame"
+  },
+  "url": "https://v3b.fal.media/files/b/0ab7a2a9/SRNLgS3Y7fuY4LapdTpEa_base_basic_pbr.glb"
+ }
+}

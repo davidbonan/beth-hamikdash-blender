@@ -18,10 +18,10 @@ MAALOT_INSTRUMENTS = ("kinor", "nevel", "kinor", "tziltzal", "kinor", "kinor", "
                       "nevel", "kinor", "kinor", "nevel", "kinor")
 
 
-# Tournés vers l'Ezrat Nashim, sur le giron de la marche `i` (Middot 2:5 : une demi-ama), les pieds tenant dessus.
+# Tournés vers l'Ezrat Nashim, sur le giron de la marche `i` (Middot 2:5 : une demi-ama), talons contre la marche suivante.
 # Un côté puis l'autre, à 20° au moins de l'axe : les deux cohanim descendent au milieu en sonnant (Soucca 5:4).
 def _levi_des_maalot(i):
-    rayon = 13.1 - 0.5 * i
+    rayon = 13.32 - 0.5 * i
     cote, n = (1.0, 8) if i % 2 == 0 else (-1.0, 7)
     angle = math.radians(cote * (20.0 + 50.0 * ((i // 2 * 3) % n) / (n - 1)))
     ou = (CENTRE_DES_MAALOT + rayon * math.cos(angle), rayon * math.sin(angle), Z_EZN + 0.5 * (i + 1))

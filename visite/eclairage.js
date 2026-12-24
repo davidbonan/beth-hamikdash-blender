@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { astreDu, environnement, rayonsDu, lumieresDu, peindreDome, teinterAir } from "./ciel.js";
 import { TEMPS_FLAMME, flamme } from "./flamme.js";
-import { VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
+import { CUITE_DU_MOMENT, VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
 import { LAMPES, LUEURS_DE, SOUFFLE_DES_BRAISES } from "./partage.js";
 import { FINESSE_LOINTAINE, cadrerLesOmbres, calerSurLesTexels, tracerOmbreLointaine } from "./ombres.js";
 import { PROFIL } from "./qualite.js";
@@ -257,6 +257,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
       reflets[quitte].dispose();
       delete reflets[quitte];
     }
+    CUITE_DU_MOMENT.value = lumieres.cuite;
     lumiereCuiteDuCiel ??= lumieresCuitesAuCiel();
     for (const [materiau, intensite] of lumiereCuiteDuCiel) materiau.lightMapIntensity = intensite * lumieres.cuite;
     if (feuDeLAutel === null && lumieres.feu) {

@@ -1,4 +1,5 @@
 import bpy
+from io_scene_gltf2.blender.com.material_helpers import create_settings_group, get_gltf_node_name
 
 from .cuisson import Plateau, cuire, ecrire, image_a_cuire, pixels
 
@@ -6,8 +7,6 @@ from .cuisson import Plateau, cuire, ecrire, image_a_cuire, pixels
 PORTEE_DU_CREUX = 0.15
 # Cuit tel quel, le creux ne fonçait que l'oreille : creusé d'une puissance, l'orbite et la narine se lisent à l'ombre.
 CONTRASTE = 3.0
-# Le nom que l'export glTF cherche pour y lire l'occlusion.
-SORTIE_GLTF = "glTF Material Output"
 
 _creux = None
 
@@ -23,11 +22,8 @@ def _cuire_le_creux(humain):
 
 
 def _sortie_gltf():
-    groupe = bpy.data.node_groups.get(SORTIE_GLTF)
-    if groupe is None:
-        groupe = bpy.data.node_groups.new(SORTIE_GLTF, "ShaderNodeTree")
-        groupe.interface.new_socket("Occlusion", socket_type="NodeSocketFloat")
-    return groupe
+    # Le groupe entier de l'extension : l'import d'un GLB le réemploie, et tombe sur une entrée absente.
+    return bpy.data.node_groups.get(get_gltf_node_name()) or create_settings_group(get_gltf_node_name())
 
 
 # Les corps MakeHuman partagent leurs UV : le creux du premier, cuit une fois, sert à tous.
