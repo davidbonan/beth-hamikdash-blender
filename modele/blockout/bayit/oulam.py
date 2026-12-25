@@ -2,12 +2,12 @@ import math
 from mathutils import Vector
 
 from ..primitives.parametres import Z_AZ, Z_BAT
-from ..primitives.matieres import (MAT_BRONZE, MAT_CEDRE, MAT_CHENE_SCULPTE, MAT_FER_LAME, MAT_MARBRE,
-                                   MAT_MARBRE_HERODE, MAT_OR, MAT_OR_MAILLON)
-from ..primitives.volumes import (alea, box, chaine, cone, courbe, cyl, cyl_between, limbe, plage, plaque,
-                                  revolution, sphere, tore)
-from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_H, ROVAD_SAILLIE, couches_middot, escalier,
-                                   massif_evide, paroi_percee, rovadim, table_de_service)
+from ..primitives.matieres import (MAT_BRONZE, MAT_CEDRE, MAT_FER_LAME, MAT_MARBRE, MAT_MARBRE_HERODE, MAT_OR,
+                                   MAT_OR_MAILLON, MAT_PAROKHET)
+from ..primitives.volumes import (alea, box, chaine, cone, courbe, cyl, cyl_between, limbe, mesh_from_pydata, plage,
+                                  plaque, revolution, sphere, tore)
+from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_H, couches_middot, escalier, massif_evide, paroi_percee,
+                                   table_de_service)
 from ..azara import H_PISHPESH
 
 
@@ -23,6 +23,7 @@ H_BAT = 100
 # Les 4 amot qui manquent aux 100 ne sont pas du mur : מַעֲקֶה 3 et כָּלֵה עוֹרֵב 1.
 Z_FAITE = Z_AZ + H_BAT              # 100 : le faîte, pointes comprises
 Z_TOIT = Z_FAITE - MAAKE_H - 1      # 96 : là où s'arrête le mur
+Z_PLAFOND_ULAM = Z_TOIT - 5         # 91 : « חֲלַל הָאוּלָם » monte plus haut que le Heikhal, sans plancher entre deux (Tiferet Israël sur Middot 3:8)
 # Plateforme (sol surélevé de 6 amot) et 12 marches devant l'Oulam
 # L'אֹטֶם suit le plan du bâtiment, « צַר מֵאֲחוֹרָיו וְרָחָב מִלְּפָנָיו » (Middot 4:7) : 100 sous l'Oulam, 70 derrière.
 box("Batiment_socle_oulam", BX_E - 16, BX_E, -50, 50, Z_AZ, Z_BAT, "40_Ulam", MAT_MARBRE_HERODE())
@@ -32,61 +33,17 @@ box("Batiment_socle_corps", BX_O, BX_E - 16, -35, 35, Z_AZ, Z_BAT, "40_Ulam", MA
 # rovadim. Bartenura ad loc. les compte depuis le bas — la 4e et la 7e de trois amot, la
 # 12e de quatre jusqu'à l'Oulam : 19 amot de marches, et 3 de plat au pied du Mizbea'h.
 GIRONS_ULAM = (1, 1, 1, 3, 1, 1, 3, 1, 1, 1, 1, 4)
+DEMI_MARCHES_ULAM = 11   # « שלא היו אלא כנגד פתחו של אולם » (Lechem Shamayim sur Middot 3:6)
 # Chaque degré est une assise d'une demi-ama, posée sur la précédente et filant jusqu'au socle : plein jusqu'au sol,
 # un degré de six amot de haut sur une de large rendait le flanc en dos de livres serrés, chacun cerné de son biseau.
 _x = BX_E + sum(GIRONS_ULAM)
 for i, giron in enumerate(GIRONS_ULAM):
-    box(f"Marche_Ulam_{i:02d}", BX_E, _x, -11, 11, Z_AZ + 0.5 * i, Z_AZ + 0.5 * (i + 1), "40_Ulam")
+    box(f"Marche_Ulam_{i:02d}", BX_E, _x, -DEMI_MARCHES_ULAM, DEMI_MARCHES_ULAM, Z_AZ + 0.5 * i, Z_AZ + 0.5 * (i + 1), "40_Ulam")
     _x -= giron
 
-# --- Oulam : façade 100 large, ouverture 20 × 40 (Middot 3:7), « וְלֹא הָיָה לוֹ שְׁעָרִים » (Rambam Beit HaBe'hira 4:8)
-box("Ulam_facade_S", BX_E - 5, BX_E, -50, -10, Z_BAT, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-box("Ulam_facade_N", BX_E - 5, BX_E, 10, 50, Z_BAT, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-box("Ulam_facade_linteau", BX_E - 5, BX_E, -10, 10, Z_BAT + 40, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-# --- La façade est n'est PAS dorée, et la guemara le raconte comme un refus : « סָבַר
-#     לְמִשְׁעֲיֵיהּ בְּדַהֲבָא, אֲמַרוּ לֵיהּ רַבָּנַן שַׁבְקֵיהּ דְּהָכִי שַׁפִּיר טְפֵי דְּמִיחֲזֵי כְּאִידַּוְּותָא דְיַמָּא » — Hérode
-#     voulut la plaquer d'or, les Sages l'en dissuadèrent, la pierre est plus belle
-#     ainsi, « comme les vagues de la mer » (Baba Batra 4a ; Soucca 51b). Ce qui fait
-#     l'extérieur est donc l'assise elle-même : shesh, marmara et kuchla en assises
-#     alternées, une en débord une en retrait, déjà dans MAT_MARBRE_HERODE.
-#     L'or reste où les sources le mettent : dedans (Middot 4:1), sur les portes, sur
-#     la vigne et sur la nivreshet d'Hélène.
-# Cinq poutres de chêne au-dessus de l'ouverture (Middot 3:7), la première couchée sur le
-# linteau — « מֻשְׁכֶּבֶת עַל מַשְׁקוֹף הַפֶּתַח » (Bartenura ad loc.) —, une assise entre deux.
-# Linteau d'une ama : CHOIX.
-for i in range(5):
-    L = 22 + i * 2
-    box(f"Maltera_{i}", BX_E - 5.4, BX_E + 0.4, -L / 2, L / 2, Z_BAT + 41 + i * 2, Z_BAT + 42 + i * 2, "40_Ulam", MAT_CHENE_SCULPTE())
-# --- Rovadim : les bandeaux en saillie qui ceinturent les murs de l'Oulam de bas en
-#     haut (Rambam, Beit HaBe'hira 4:9). C'est la seule articulation que les sources
-#     donnent à cette façade, et elle est horizontale.
-#     La face du bâtiment ne porte aucune colonne : ni Middot 3:7-8 et 4:6-7, ni le
-#     Rambam n'en mettent une dehors.
-#     Ya'hin et Boaz sont dedans, dans l'Oulam, là où le Tanakh et ses commentateurs les
-#     posent (voir plus bas). Les fûts de l'Oulam sont les כְּלוֹנָסוֹת de cèdre tendus du mur
-#     du Heikhal à celui de l'Oulam (Middot 3:8).
-#     Le rovad du sommet emporte les 4 dernières amot du mur, où Middot 4:6 met le
-#     כִּיּוּר et la בֵּית דִּלְפָה de l'étage.
-#     Deux échelles d'horizontales, et elles se confirment : celle-ci, de 4 amot, et
-#     celle des assises — « אַפֵּיק שָׂפָה וְעַיֵּיל שָׂפָה » (Baba Batra 4a ; Soucca 51b), une
-#     assise en débord, une en retrait. La seconde est déjà dans MAT_MARBRE_HERODE et
-#     n'a pas à être bâtie deux fois.
-ROVAD_X_E = BX_E                          # les bandeaux se posent sur le nu du mur
-rovadim("Ulam_facade", ROVAD_X_E, (1, 0), -50, 50, Z_BAT, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE(),
-        reserve=[(-10, 10, Z_BAT, Z_BAT + 40),        # la baie de 20 × 40
-                 (-16, 16, Z_BAT + 40, Z_BAT + 52)])  # et la pile d'amaltraot
+# --- La baie de l'Oulam, 20 × 40 (Middot 3:7) ; la façade qui l'entoure est dans `facade.py`
+BAIE_DEMI, Z_BAIE = 10, Z_BAT + 40
 Y_PISHPESH_HALIFOT = (42, 45)          # |y| de la baie, dans la face ouest de chaque débord
-# Les faces nord et sud portent les mêmes bandeaux, et s'arrêtent au mur du Heikhal :
-# le Kessef Mishneh (sur 4:9) écarte les rovadim du corps du bâtiment,
-# « וְלֹא שֶׁיְּהֵא מֻקָּף רְבָדִים כְּמוֹ שֶׁל אוּלָם ».
-for cote, y, sens in (("N", 50, 1), ("S", -50, -1)):
-    rovadim(f"Ulam_flanc_{cote}", y, (0, sens), BX_E - 16, ROVAD_X_E + ROVAD_SAILLIE,
-            Z_BAT, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-    # « סָבִיב לְכָתְלֵי הָאוּלָם » : la face ouest des débords aussi, du corps du bâtiment à l'angle.
-    rovadim(f"Ulam_flanc_retour_{cote}", BX_E - 16, (-1, 0), *sorted((sens * 35, y + sens * ROVAD_SAILLIE)),
-            Z_BAT, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE(),
-            reserve=[(*sorted(sens * y for y in Y_PISHPESH_HALIFOT), Z_BAT, Z_BAT + H_PISHPESH)])
-
 # Beit HaHalifot : « הָאוּלָם עוֹדֵף עָלָיו חֲמֵשׁ עֶשְׂרֵה אַמָּה מִן הַצָּפוֹן… וְהוּא הָיָה נִקְרָא בֵּית
 # הַחֲלִיפוֹת, שֶׁשָּׁם גּוֹנְזִים אֶת הַסַּכִּינִים » (Middot 4:7) — « שֶׁכֹּתֶל הָאוּלָם עָבְיוֹ חָמֵשׁ אַמָּה,
 # וְהָאוּלָם עֶשֶׂר אַמּוֹת לַצָּפוֹן » (Bartenura ad loc.). Une chambre fermée de chaque côté —
@@ -155,26 +112,21 @@ for cote, sens, premier in (("N", 1, 1), ("S", -1, 13)):
     escalier(f"Ulam_halifot_degres_{cote}", BX_E - 22, BX_E - 16, *pishpesh, Z_AZ, Z_BAT, "-x",
              "40_Ulam", MAT_MARBRE_HERODE())
     paroi_percee(f"Ulam_halifot_cloison_{cote}", BX_E - 11, BX_E - 5, *sorted((sens * 35, sens * 36)),
-                 Z_BAT, Z_BAT + 40, "40_Ulam", MAT_MARBRE_HERODE(),
+                 Z_BAT, Z_BAT + 45, "40_Ulam", MAT_MARBRE_HERODE(),
                  [(BX_E - 9.5, BX_E - 6.5, Z_BAT, Z_BAT + H_PISHPESH)])
     couches_middot(f"Ulam_halifot_plancher_{cote}", BX_E - 11, BX_E - 5, *sorted((sens * 35, sens * 45)),
                    Z_BAT + 40, "40_Ulam")
     box(f"Ulam_halifot_masse_{cote}", BX_E - 11, BX_E - 5, *sorted((sens * 35, sens * 45)),
         Z_BAT + 45, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-# Le plafond de l'Oulam porte les mêmes cinq amot (Middot 4:6, le bâtiment est un seul
-# bloc de 100). Au-dessus, plein : aucune source ne met de pièce là — les עליות sont sur la
-# Maison chez Rashi, et l'Oulam-tour de Radak est du Premier Temple (CHOIX de suivre Rashi).
-couches_middot("Ulam_plancher", BX_E - 16, BX_E - 5, -35, 35, Z_BAT + 40, "40_Ulam")
-box("Ulam_masse", BX_E - 16, BX_E - 5, -35, 35, Z_BAT + 45, Z_TOIT, "40_Ulam", MAT_MARBRE_HERODE())
-# « כְּלוֹנָסוֹת שֶׁל אֶרֶז הָיוּ קְבוּעִין מִכָּתְלוֹ שֶׁל הֵיכָל לְכָתְלוֹ שֶׁל אוּלָם, כְּדֵי שֶׁלֹּא יִבְעַט »
-# (Middot 3:8) : les poutres rondes de cèdre tendues d'un mur à l'autre, sous le
-# plafond, et trois poutres en travers qui en font les caissons — le « coffered cedar
-# ceiling of the porch » du prompt 8, qui n'était qu'une dalle.
+# Les cinq amot du toit (Middot 4:6) couvrent la salle d'un seul tenant.
+couches_middot("Ulam_toit", BX_E - 16, BX_E - 5, -35, 35, Z_PLAFOND_ULAM, "40_Ulam")
+# Les כְּלוֹנָסוֹת (Middot 3:8) au-dessus de la baie (R. Shemaya) et de ses poutres, « כדי שלא יטה הכותל באמצע לרוב גובהו » (Rambam) : CHOIX.
+Z_KLONAS = Z_BAT + 59
 for k, y in enumerate(plage(-31.5, 31.5, 7)):
-    cyl_between(f"Ulam_klonas_{k:02d}", (BX_E - 16, y, Z_BAT + 38.4), (BX_E - 5, y, Z_BAT + 38.4),
+    cyl_between(f"Ulam_klonas_{k:02d}", (BX_E - 16, y, Z_KLONAS), (BX_E - 5, y, Z_KLONAS),
                 0.5, "40_Ulam", MAT_CEDRE(), verts=12)
 for k, x in enumerate((BX_E - 13.25, BX_E - 10.5, BX_E - 7.75)):
-    box(f"Ulam_plafond_poutre_{k}", x - 0.4, x + 0.4, -35, 35, Z_BAT + 39.1, Z_BAT + 40, "40_Ulam", MAT_CEDRE())
+    box(f"Ulam_plafond_poutre_{k}", x - 0.4, x + 0.4, -35, 35, Z_PLAFOND_ULAM - 0.9, Z_PLAFOND_ULAM, "40_Ulam", MAT_CEDRE())
 # « וְשַׁרְשְׁרוֹת שֶׁל זָהָב הָיוּ קְבוּעוֹת בְּתִקְרַת הָאוּלָם, שֶׁבָּהֶן פִּרְחֵי כְהֻנָּה עוֹלִין וְרוֹאִין אֶת
 # הָעֲטָרֹת » (Middot 3:8) : fixées dans les poutres du plafond et pendantes dans le vide de
 # l'Oulam — « וְתוֹלוֹת לְמַטָּה בָּאוּלָם שֶׁאוֹחֲזִין בָּהֶן פִּרְחֵי כְהֻנָּה מְפַסְּגִין וְעוֹלִין » (R. Shemaya,
@@ -185,9 +137,51 @@ for k, x in enumerate((BX_E - 13.25, BX_E - 10.5, BX_E - 7.75)):
 # disputée — aux fenêtres de l'aliyah de l'Oulam (Melekhet Shlomo ad loc.), étage que ce
 # blockout ne bâtit pas, ou aux fenêtres du Heikhal (Bartenura ad loc. ; Abravanel sur
 # Zekharia 6:14), qui ne sont pas visibles de l'Oulam.
-for k, y in enumerate((-24, -13, 13, 24)):
-    chaine(f"Ulam_sharsheret_{k}", (BX_E - 10.5, y, Z_BAT + 39.4), (BX_E - 10.5, y, Z_BAT + 3.5),
+for k, y in enumerate((-21, -13, 13, 21)):
+    chaine(f"Ulam_sharsheret_{k}", (BX_E - 10.5, y, Z_PLAFOND_ULAM - 0.6), (BX_E - 10.5, y, Z_BAT + 3.5),
            0.24, "40_Ulam", MAT_OR_MAILLON(0.075), tube=0.075, majeur=8, mineur=5)
+# « וְאַחַת לְפִתְחוֹ שֶׁל אוּלָם » (Ketoubot 106a), 40 × 20 comme la baie (Rashi sur 'Houlin 90b) ; ouvert, en deux pans : CHOIX.
+RIDEAU_X, RIDEAU_EP, RIDEAU_PLIS = BX_E - 2.5, 1 / 6, 7
+RIDEAU_HAUT, RIDEAU_SERRE, RIDEAU_PINCE, Z_EMBRASSE = Z_BAIE - 0.5, 2.3, 1.3, Z_BAT + 12
+
+
+def largeur_du_pan(z):
+    """Le pan froncé pend droit de la tringle, se pince à l'embrasse et se rouvre dessous."""
+    if z >= Z_EMBRASSE:
+        return RIDEAU_PINCE + (RIDEAU_SERRE - RIDEAU_PINCE) * min(1.0, (z - Z_EMBRASSE) / 14) ** 0.6
+    return RIDEAU_PINCE + 0.6 * (RIDEAU_SERRE - RIDEAU_PINCE) * min(1.0, (Z_EMBRASSE - z) / 5) ** 0.6
+
+
+def pan_de_rideau(nom, cote, points=113, rangs=60):
+    """Une moitié du rideau tirée contre le jambage `cote`, plis en sinusoïde, épaisse d'un téfa'h."""
+    verts, uv = [], []
+    for r in range(rangs + 1):
+        z = Z_BAT + 0.1 + (RIDEAU_HAUT - Z_BAT - 0.1) * r / rangs
+        large = largeur_du_pan(z)
+        ampli = 0.36 * (0.55 + 0.45 * large / RIDEAU_SERRE)
+        for face in (-1, 1):
+            for k in range(points):
+                t = k / (points - 1)
+                pli = math.sin(2 * math.pi * RIDEAU_PLIS * t + 0.4 * math.sin(5 * t + z / 9))
+                verts.append((RIDEAU_X + ampli * pli + face * RIDEAU_EP / 2, cote * (BAIE_DEMI - 0.1 - large * t), z))
+                uv.append((0.5 + cote * 0.5 * (1 - t), (z - Z_BAT) / 40))
+    tour = 2 * points
+    contour = [*range(points), *range(2 * points - 1, points - 1, -1)]
+    faces = [[r * tour + contour[k], r * tour + contour[(k + 1) % tour], (r + 1) * tour + contour[(k + 1) % tour],
+              (r + 1) * tour + contour[k]] for r in range(rangs) for k in range(tour)]
+    if cote < 0:
+        faces = [f[::-1] for f in faces]
+    o = mesh_from_pydata(nom, verts, faces, "40_Ulam", MAT_PAROKHET(), uv=uv)
+    o.data.shade_smooth()
+    o["sans_biseau"] = True
+
+
+cyl_between("Ulam_rideau_tringle", (RIDEAU_X, -BAIE_DEMI, RIDEAU_HAUT), (RIDEAU_X, BAIE_DEMI, RIDEAU_HAUT), 0.14, "40_Ulam",
+            MAT_BRONZE(), verts=12)
+for nom, cote in (("S", -1), ("N", 1)):
+    pan_de_rideau(f"Ulam_rideau_{nom}", cote)
+    tore(f"Ulam_rideau_embrasse_{nom}", RIDEAU_X, cote * (BAIE_DEMI - 0.1 - RIDEAU_PINCE / 2), Z_EMBRASSE, 0.72, 0.08, "40_Ulam",
+         MAT_OR(), majeur=24, mineur=8)
 # Deux tables de l'Oulam (marbre au nord... CHOIX : marbre à droite en entrant = nord ; or au sud)
 table_de_service("Ulam_table_marbre", (-90, -88, 5.5, 6.5), Z_BAT, 1.5, "40_Ulam", MAT_MARBRE())
 table_de_service("Ulam_table_or", (-90, -88, -6.5, -5.5), Z_BAT, 1.5, "40_Ulam", MAT_OR())
@@ -330,7 +324,7 @@ def vrille(nom, depart, rayon, longueur, cle, tours=2.5, n=14):
 VIGNE_X, VIGNE_Y = -91.5, 5.5        # devant le nu du mur est du Heikhal ; perches hors des jambages
 VIGNE_XL = VIGNE_X + 0.3             # les lits passent devant les perches
 VIGNE_LITS = (Z_BAT + 25, Z_BAT + 29.5, Z_BAT + 34)
-VIGNE_Z_HAUT = Z_BAT + 37.9          # sous les klonasot du plafond de l'Oulam
+VIGNE_Z_HAUT = Z_BAT + 37.9          # sous les klonasot
 for s in (-1, 1):
     cyl_between(f"Vigne_perche{s:+d}", (VIGNE_X, s * VIGNE_Y, Z_BAT),
                 (VIGNE_X, s * VIGNE_Y, VIGNE_Z_HAUT), 0.16, "40_Ulam", MAT_OR(), verts=10)

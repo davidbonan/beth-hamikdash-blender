@@ -1,8 +1,10 @@
 from .parametres import AMA, Z_AZ, m
 from .noeuds import (_MATIERES_CABLEES, _bsdf, _calc, _creuser, _grain, _neuf, _noeud, _position, material,
                      vitre)
+from .appareil import MARMARA
 from .pierre import (COULURE_EXPOSEE, CREUX_DALLE, DEBORD_ASSISE, JOINT, JOINT_DALLE, LISERE, OMBRE_JOINT,
-                     PIERRE_LONG, ROVAD_DALLE, Appareil, _module, marbre_herode, pierre)
+                     PIERRE_LONG, ROVAD_DALLE, Appareil, _module, marbre_en_vagues, marbre_herode,
+                     pierre)
 from .facture_des_metaux import MARTELAGE
 from .tissage import parokhet
 
@@ -368,7 +370,7 @@ def huile(name, rgb):
 # l'écart d'un bloc à l'autre lui vient des bancs (BANCS_CALCAIRE), pas de sa base.
 # CHOIX : depuis (0,75 0,73 0,70), presque neutre, le bleu descend et la clarté ne bouge
 # qu'à peine — plus chaud, la pierre irait à l'ocre, la patine d'une ruine.
-# Il reste SOUS les trois marbres du bâtiment (MARBRES_HERODE, 0,94 / 0,78 / 0,80) :
+# Il reste SOUS le marbre blanc du bâtiment (MARMARA, 0,93) :
 # à 0,81, ses blocs les plus clairs montaient à 0,89 et le pourtour brillait autant
 # que le Bayit — l'échelle des blancs va de la chaux du Mizbea'h au dallage, et le
 # bâtiment ne doit jamais y perdre son rang.
@@ -389,6 +391,7 @@ MAT_NEHOSHET = lambda: metal("Nehoshet_matzhiv", (0.86, 0.63, 0.29), 0.34)
 MAT_NEHOSHET_MARTELE = lambda: metal("Nehoshet_martele", (0.66, 0.42, 0.20), 0.44)
 # « בְּמְחִיצָה בְּהִירָה וְזַכָּה » (Metzudat David sur Ye'hezkel 40:16) : vue du dehors en plein jour, plus sombre que le parement.
 MAT_MEHITZA = lambda: enduit("Mehitza_behira", (0.40, 0.31, 0.20))
+MAT_MEHITZA_CLAIRE = lambda: enduit("Mehitza_claire", (0.045, 0.05, 0.055))   # une cloison claire devant une salle sombre se lit sombre
 MAT_TERRE_CUITE = lambda: enduit("Terre_cuite", (0.46, 0.25, 0.16))
 MAT_ROCHE = lambda: roche("Roche_shetiya")
 MAT_ROC_TAILLE = lambda: roche("Roche_taillee")      # la galerie de Parva
@@ -455,7 +458,8 @@ def pierre_posee():
     return _pierre_posee("Pierre_posee", CALCAIRE, 0.78)
 MAT_LIN = lambda: etoffe("Lin_blanc", (0.88, 0.87, 0.83))     # bigdei lavan des kohanim
 MAT_MARBRE = lambda: marbre("Marbre_blanc", (0.93, 0.92, 0.89))
-MAT_MARBRE_HERODE = lambda: marbre_herode("Marbre_Herode")
+MAT_MARBRE_HERODE = lambda: marbre_herode("Marbre_Herode", MARMARA)
+MAT_MARBRE_VAGUES = lambda: marbre_en_vagues("Marbre_vagues")
 # L'or des parois est un placage martelé sur de la pierre, pas un ustensile tourné :
 # plus mat que la Menora, sinon un mur entier ne rend qu'un point spéculaire.
 MAT_OR_PLAQUE = lambda: metal("Or_plaque", (1.0, 0.76, 0.33), 0.4)
@@ -480,7 +484,7 @@ def MAT_OR_MAILLON(rayon):
     return mat
 
 MAT_CHENE = lambda: bois("Chene", (0.36, 0.25, 0.15))
-MAT_CHENE_SCULPTE = lambda: bois_sculpte("Chene_sculpte", (0.36, 0.25, 0.15))
+MAT_CHENE_SCULPTE = lambda: bois_sculpte("Chene_sculpte", (0.25, 0.15, 0.085))
 # Le bûcher n'est PAS en chêne : « בְּמֻרְבִּיּוֹת שֶׁל תְּאֵנָה וְשֶׁל אֱגוֹז וְשֶׁל עֵץ שָׁמֶן »
 # (Tamid 2:3) — figuier, noyer, pin ; l'olivier et la vigne en sont exclus. Bois sec et
 # sombre, là où le chêne des maltera'ot est clair : le même chêne d'un bout à l'autre du

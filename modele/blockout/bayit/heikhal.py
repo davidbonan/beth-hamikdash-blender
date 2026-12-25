@@ -2,9 +2,9 @@ from ..primitives.parametres import PORTES_HEIKHAL_OUVERTES, Z_BAT
 from ..primitives.matieres import MAT_CEDRE, MAT_FER_LAME, MAT_MARBRE_HERODE, MAT_OR, MAT_OR_PLAQUE
 from ..primitives.volumes import box, cyl, empty, plage, rampe
 from ..primitives.gravures import vantail_sculpte
-from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_EP, MAAKE_H, couches_middot, dalle_percee,
-                                   paroi_percee)
-from .oulam import BX_E, BX_O, Z_FAITE, Z_TOIT
+from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_EP, MAAKE_H, couches_middot,
+                                   dalle_percee, paroi_percee)
+from .oulam import BX_E, BX_O, Z_FAITE, Z_PLAFOND_ULAM, Z_TOIT
 
 
 # --- Mur est du Heikhal (6 amot) avec porte 10 × 20, quatre portes plaquées d'or
@@ -230,7 +230,7 @@ for k, x in enumerate((X_PORTE_ALIYAH + 1, X_PORTE_ALIYAH + 2)):
 #     au sud au bout de la מְסִבָּה, deux perches de cèdre pour monter sur son toit, une ligne
 #     de bornes au sol qui y rejoue la séparation d'en bas, et des trappes vers le Kodesh
 #     HaKodashim par où l'on descendait les ouvriers en caisses (4:5).
-#     Au-dessus du Heikhal et du Kodesh HaKodashim, pas de l'Oulam : c'est là que Middot 4:5
+#     Au-dessus du Heikhal et du Kodesh HaKodashim, pas de l'Oulam, dont la salle monte jusqu'au toit : c'est là que Middot 4:5
 #     la meuble, et Rashi (sur Divrei HaYamim II 3:4) met les עליות du Premier Temple
 #     au-dessus de la Maison — « מִקַּרְקָעִית הַבַּיִת עַד קֵרוּי עֲלִיָּה רִאשׁוֹנָה שְׁלֹשִׁים, וּמֵעֲלִיָּה
 #     לַעֲלִיָּה עַד גַּג הָעֶלְיוֹן תִּשְׁעִים ». Metsoudat David donne la même lecture en second.
@@ -289,11 +289,11 @@ for cote, signe in (("S", -1), ("N", 1)):
     # côté Heikhal : la face ouest du mur est, sur la largeur de la nef (20 amot)
     box(f"Heikhal_or_est_{cote}", HK0 - EPAISSEUR_PLACAGE, HK0, signe * 5, signe * 10,
         Z_BAT + 20, Z_BAT + 40, "50_Heikhal", MAT_OR_PLAQUE())
-    # côté Oulam : « tout le mur autour d'elle », sur les 40 amot de hauteur de l'Oulam
+    # côté Oulam : tout le mur, du sol au plafond, « גם את האולם חפה בזהב » (Malbim sur Divrei HaYamim II 3:4 ; Rashi l'entend du Heikhal) : CHOIX
     box(f"Ulam_or_est_{cote}", HX_E, HX_E + EPAISSEUR_PLACAGE, signe * 5, signe * 35,
-        Z_BAT, Z_BAT + 40, "40_Ulam", MAT_OR_PLAQUE())
+        Z_BAT, Z_PLAFOND_ULAM, "40_Ulam", MAT_OR_PLAQUE())
 box("Heikhal_or_est_linteau", HK0 - EPAISSEUR_PLACAGE, HK0, -5, 5, Z_BAT + 20, Z_BAT + 40, "50_Heikhal", MAT_OR_PLAQUE())
-box("Ulam_or_est_linteau", HX_E, HX_E + EPAISSEUR_PLACAGE, -5, 5, Z_BAT + 20, Z_BAT + 40, "40_Ulam", MAT_OR_PLAQUE())
+box("Ulam_or_est_linteau", HX_E, HX_E + EPAISSEUR_PLACAGE, -5, 5, Z_BAT + 20, Z_PLAFOND_ULAM, "40_Ulam", MAT_OR_PLAQUE())
 
 # --- Ligne de toit (Middot 4:6) : מַעֲקֶה de 3 amot, puis אַמָּה כָּלֵה עוֹרֵב. Les deux
 #     tiennent DANS les 100 amot : le garde-corps n'est pas posé sur un mur de 100, il

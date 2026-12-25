@@ -73,7 +73,7 @@ LAMPES = {"flammes": lampe_cuite(SOURCES["menora"], hauteur=SOURCES["menora"]["h
 # Les lampes d'une salle, sous le concept dont elles signent la carte : les régler ne recuit que lui et ses voisins.
 LAMPES_DE_SALLE = {salle: lampe_cuite(LUEURS_DE[salle], une_par_point=True) for salle in ("arche_wilson", "beit_hamoked")}
 # Albédo de la visite rapporté à celui de Cycles, mesuré en rendant les deux depuis la même caméra ; les autres matières sont à 3 % près.
-ALBEDO_VISITE = {"Marbre_Herode": (1.12, 1.07, 1.07), "Sol": (1.11, 1.10, 1.09)}
+ALBEDO_VISITE = {"Marbre_Herode": (1.07, 1.07, 1.07), "Marbre_vagues": (1.08, 1.07, 1.06), "Sol": (1.11, 1.10, 1.09)}
 ECHANTILLONS_REBONDS = 1024
 # L'adaptatif s'arrête au bruit, pas au plafond : à 0.02 l'Ezrat Nashim cuit deux fois plus vite pour 1,7 niveau sRGB d'écart.
 SEUIL_REBONDS = 0.02

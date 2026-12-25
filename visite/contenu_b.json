@@ -2,7 +2,7 @@
   "batiment": {
     "he": "בית",
     "translit": "Beit",
-    "resume": "Le Bâtiment proprement dit — Oulam, Heikhal et Kodesh HaKodashim sous un même toit. Vu de face, depuis l'est, c'est un bloc carré de 100 amot de large et de 100 de haut, soit environ 48 mètres sur 48. Mais le corps qui se tient derrière le vestibule n'a que 70 amot de large : « étroit derrière et large devant, comme un lion ». L'Oulam déborde donc de 15 amot de chaque côté, et ces deux débords s'appelaient Beit HaHalifot : on y rangeait les couteaux. L'extérieur n'est pas doré : c'est la pierre elle-même, marbre blanc, vert et bleu en assises alternées, une en débord une en retrait.",
+    "resume": "Le Bâtiment proprement dit — Oulam, Heikhal et Kodesh HaKodashim sous un même toit. Vu de face, depuis l'est, c'est un bloc carré de 100 amot de large et de 100 de haut, soit environ 48 mètres sur 48. Mais le corps qui se tient derrière le vestibule n'a que 70 amot de large : « étroit derrière et large devant, comme un lion ». L'Oulam déborde donc de 15 amot de chaque côté, et ces deux débords s'appelaient Beit HaHalifot : on y rangeait les couteaux. L'extérieur n'est pas doré : c'est la pierre elle-même, marbre blanc, vert et bleu, une assise en débord, une en retrait, dont les teintes montent en vagues comme la mer.",
     "cotes": [
       "façade 100 amot de large × 100 de haut (≈ 48 × 48 m)",
       "corps arrière 70 amot de large",
@@ -57,12 +57,12 @@
   "oulam": {
     "he": "אולם",
     "translit": "Oulam",
-    "resume": "Le vestibule, la première pièce du Bâtiment quand on vient de la cour. Il est très large et peu profond : 11 amot seulement d'est en ouest, mais 90 du nord au sud entre ses murs (100 hors œuvre), puisqu'il déborde le corps du Temple de 15 amot de chaque côté. Sa façade est bandée, pas plate : des rovadim, des saillies horizontales en débord, la ceignent du bas jusqu'en haut, une ama de mur nu puis un bandeau en saillie haut de trois amot, le dernier haut de quatre. Aucune colonne, aucun pilastre, aucun fronton : toute l'articulation donnée par les sources est horizontale.",
+    "resume": "Le vestibule, la première pièce du Bâtiment quand on vient de la cour. Il est très large et peu profond : 11 amot seulement d'est en ouest, mais 90 du nord au sud entre ses murs (100 hors œuvre), puisqu'il déborde le corps du Temple de 15 amot de chaque côté. Sa façade est faite d'assises de marbre alternées, une en débord, une en retrait, comme la guemara décrit tout le bâtiment. Une haute fenêtre s'ouvre de chaque côté de la baie entre deux dattiers sculptés, large dehors et étroite dedans, et les montants de la baie portent des chapiteaux de palmes. Un pied de six amot porte le mur ; au-dessus des poutres il monte nu jusqu'au toit, et le blanc, le vert et le bleu de ses marbres y ondulent comme les vagues de la mer. À l'intérieur, la salle monte d'un seul volume jusque sous le toit.",
     "cotes": [
       "11 amot de profondeur (est-ouest) × 100 de large",
       "mur de l'Oulam 5 amot",
       "débord de 15 amot de chaque côté (Beit HaHalifot)",
-      "rovadim : 1 ama de nu, bandeau de 3 amot de haut, le rovad supérieur 4 amot"
+      "assises de 5 amot, une sur deux en débord de 0,3 (choix de la visite)"
     ],
     "sources": [
       {
@@ -86,12 +86,17 @@
         "citation": "עֳבִי כֹּתֶל הָאוּלָם חָמֵשׁ אַמּוֹת"
       },
       {
-        "oeuvre": "Rambam Beit HaBe'hira",
-        "ref": "4:9",
-        "citation": "וְכֵן סָבִיב לְכָתְלֵי הָאוּלָם מִלְּמַטָּה עַד לְמַעְלָה… אַמָּה אַחַת חָלָק וְרֹבֶד שָׁלֹשׁ אַמּוֹת… וְרֹבֶד הָעֶלְיוֹן הָיָה רָחְבּוֹ אַרְבַּע"
+        "oeuvre": "Baba Batra",
+        "ref": "4a",
+        "citation": "אַפֵּיק שָׂפָה וְעַיֵּיל שָׂפָה"
+      },
+      {
+        "oeuvre": "Ye'hezkel",
+        "ref": "41:26",
+        "citation": "וְחַלּוֹנִים אֲטֻמוֹת וְתִמֹרִים מִפּוֹ וּמִפּוֹ אֶל־כִּתְפוֹת הָאוּלָם"
       }
     ],
-    "note": "Retenu : aucune colonne ni pilastre sur la façade ; aucune source n'en met devant elle (Middot 3:7-8 et 4:6-7, Rambam). Choix de la visite : Yakhin et Boaz, colonnes du Premier Temple dressées « לְאֻלָם הַהֵיכָל » (Melakhim I 7:21) et brisées par les Chaldéens (Melakhim II 25:13), sont reprises dans l'Oulam, de part et d'autre de l'ouverture, comme le lisent le Radak, le Ralbag et la Metsoudat David. Lecture de la visite : le Rambam (Beit HaBe'hira 4:9) alterne « מִלְּמַטָּה עַד לְמַעְלָה » une ama nue et un rovad de trois amot, dont il donne le « רֹחַב » ; la visite prend ces trois amot pour la hauteur du bandeau. Choix de la visite : la saillie des bandeaux, qu'aucune source ne chiffre, fixée à une ama."
+    "note": "Retenu : aucune colonne devant la façade ; écarté : le Malbim (Melakhim I 7:21), qui y dresse Yakhin et Boaz. Choix de la visite : Yakhin et Boaz, colonnes du Premier Temple dressées « לְאֻלָם הַהֵיכָל » (Melakhim I 7:21) et brisées par les Chaldéens (Melakhim II 25:13), sont reprises dans l'Oulam, de part et d'autre de l'ouverture, comme le lisent le Radak, le Ralbag et la Metsoudat David. Écarté : les rovadim dont le Rambam (Beit HaBe'hira 4:9) ceinture les murs de l'Oulam ; Rabbénou Shemaya, Bartenura et Tiferet Israël lisent dans la même michna (Middot 3:6) les paliers de l'escalier. Retenu : une salle plus haute que le Heikhal, sans plancher au-dessus (Tiferet Israël, Middot 3:8). Le pied sort du mur d'une ama (Malbim, Yé'hezkel 41:8), la tête du mur avance d'un tefa'h (Metsoudat David, Melakhim I 7:9). Écarté : dresser à l'Oulam les piliers carrés que Rashi, sans en être sûr, lit dans les « אתיקים » de Yé'hezkel (41:15) ; il les place ailleurs, le Radak y voit des chambres et le Malbim un étage. Choix de la visite : la forme de la vague, dont la teinte fond d'une pierre à l'autre, et la saillie des assises ; le nombre, la place et les cotes des fenêtres et des chapiteaux, la hauteur exacte du plafond. Choix de la visite : l'or du mur du fond, du sol au plafond, d'après « וַיְצַפֵּהוּ מִפְּנִימָה זָהָב טָהוֹר » (Divrei HaYamim II 3:4, Premier Temple), que le Malbim entend de l'Oulam ; Rashi et la Metsoudat David l'entendent du Heikhal seul."
   },
   "douze_marches_oulam": {
     "he": "מעלות האולם",
@@ -129,7 +134,7 @@
   "petah_oulam": {
     "he": "פתח האולם",
     "translit": "Peta'h HaOulam",
-    "resume": "L'ouverture de l'Oulam : 40 amot de haut sur 20 de large, et sans porte — l'Oulam n'en avait pas. Selon Ketoubot 106a et le Rambam (Klei HaMikdash 7:17), un rideau pendait toutefois à cette entrée. Au-dessus de l'ouverture courent cinq poutres de chêne à galles, les maltera'ot, de longueur croissante, séparées les unes des autres par des assises de pierre ; Bartenura les dit peintes et ouvragées. Par cette ouverture passe le regard du cohen qui, du sommet du mont des Oliviers, voit l'entrée du Heikhal par-dessus le mur oriental, plus bas que les autres.",
+    "resume": "L'ouverture de l'Oulam : 40 amot de haut sur 20 de large, et sans porte — l'Oulam n'en avait pas. Selon Ketoubot 106a et le Rambam (Klei HaMikdash 7:17), un rideau pendait toutefois à cette entrée ; il est ici ouvert, en deux pans. Au-dessus de l'ouverture courent cinq poutres de chêne à galles, les maltera'ot, de longueur croissante, chacune en saillie sur celle du dessous, séparées les unes des autres par des assises de pierre ; Bartenura les dit peintes et ouvragées. Par cette ouverture passe le regard du cohen qui, du sommet du mont des Oliviers, voit l'entrée du Heikhal par-dessus le mur oriental, plus bas que les autres.",
     "cotes": [
       "ouverture 40 amot de haut × 20 de large",
       "cinq poutres de chêne à galles (maltera'ot) de longueur croissante",
@@ -167,7 +172,7 @@
         "citation": "וְאַחַת עַל פֶּתַח הָאוּלָם"
       }
     ],
-    "note": "Choix de la visite : le rideau de l'entrée n'est pas représenté, pour laisser voir l'intérieur depuis la cour."
+    "note": "Retenu : les poutres sortent l'une sur l'autre (Rambam, Middot 3:7). Écarté : leurs têtes noyées dans le mur (Tosfot Yom Tov, Tiferet Israël). Choix de la visite : le rideau est tiré sur les côtés, pour laisser voir l'intérieur depuis la cour ; son motif est repris des parokhot du Devir ; la hauteur des poutres, leurs palmettes, et leur saillie, 0,65 ama de plus à chacune."
   },
   "gefen_zahav": {
     "he": "גפן זהב",
@@ -458,7 +463,7 @@
         "citation": "והקרוב אצלי כי האולם לבדו היה לו זה הגבה, ובו היו העליות"
       }
     ],
-    "note": "Retenu : l'étage est au-dessus du Heikhal et du Kodesh HaKodashim, là où Middot 4:5 le décrit et où Rashi met les étages du Premier Temple (sur Divrei HaYamim II 3:4). Écarté : la lecture de Radak (ibid.), qui les place dans l'Oulam, tout en notant que les Sages en mettent aussi au-dessus du Heikhal ; au-dessus de l'Oulam, la visite laisse le bâtiment plein. Retenu : le beit dilfa vide du Rambam (Beit HaBe'hira 4:3), « פָּנוּי שֶׁיִּכָּנֵס בּוֹ הַדֶּלֶף ». Écarté : Bartenura (Middot 4:6), pour qui ce sont les poutres hautes, épaisses de deux amot. Choix de la visite : deux trappes de deux amot sur l'axe — aucune source n'en donne le nombre ni la place."
+    "note": "Retenu : l'étage est au-dessus du Heikhal et du Kodesh HaKodashim, là où Middot 4:5 le décrit et où Rashi met les étages du Premier Temple (sur Divrei HaYamim II 3:4). Écarté : la lecture de Radak (ibid.), qui les place dans l'Oulam, tout en notant que les Sages en mettent aussi au-dessus du Heikhal ; la salle de l'Oulam, elle, monte jusque sous le toit. Retenu : le beit dilfa vide du Rambam (Beit HaBe'hira 4:3), « פָּנוּי שֶׁיִּכָּנֵס בּוֹ הַדֶּלֶף ». Écarté : Bartenura (Middot 4:6), pour qui ce sont les poutres hautes, épaisses de deux amot. Choix de la visite : deux trappes de deux amot sur l'axe — aucune source n'en donne le nombre ni la place."
   },
   "kaleh_orev": {
     "he": "כָּלֵה עוֹרֵב",

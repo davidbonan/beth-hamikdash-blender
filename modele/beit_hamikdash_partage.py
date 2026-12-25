@@ -24,15 +24,23 @@ def centre_et_demi_cote(xa, xb, ya, yb):
     return [(xa + xb) / 2, -(ya + yb) / 2, (xb - xa) / 2]
 
 
+def rapport_au_blanc(teinte):
+    """La teinte rapportée au marbre blanc, seule couleur que le .glb emporte."""
+    return [canal / blanc for canal, blanc in zip(teinte, appareil.MARMARA.clair)]
+
+
 def partage():
     return {
         "AMA": AMA,
         "APPAREIL": {
-            "assise": appareil.ASSISE, "assiseHerode": appareil.ASSISE_HERODE, "longueurs": list(appareil.PIERRE_LONG),
+            "assise": appareil.ASSISE, "assiseHerode": appareil.ASSISE_HERODE, "otem": appareil.H_OTEM, "longueurs": list(appareil.PIERRE_LONG),
             "joint": appareil.JOINT, "lisere": appareil.LISERE, "jointMarbre": appareil.JOINT_MARBRE, "lisereMarbre": appareil.LISERE_MARBRE,
             "rovadDalle": appareil.ROVAD_DALLE, "jointDalle": appareil.JOINT_DALLE, "creuxDalle": appareil.CREUX_DALLE,
             "ombreJoint": list(appareil.OMBRE_JOINT), "fondDuJoint": list(appareil.FOND_DU_JOINT),
             "coulureEntretenue": appareil.COULURE_ENTRETENUE, "coulureExposee": appareil.COULURE_EXPOSEE,
+            "marbreProfond": rapport_au_blanc(appareil.MARMARA.profond),
+            "vague": {"teintes": [[place, rapport_au_blanc(teinte)] for place, teinte in appareil.VAGUE], "hauteur": appareil.HAUTEUR_DE_VAGUE,
+                      "rives": [list(rive) for rive in appareil.RIVES], "ecart": appareil.ECART_DES_PIERRES},
             "bancs": [list(banc) for banc in appareil.BANCS_CALCAIRE],
             "finitions": [dict(zip(("pas", "lit", "force", "couche", "fin", "strie", "relief", "lustre"), fini)) for fini in appareil.FINITIONS],
         },

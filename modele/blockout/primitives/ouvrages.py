@@ -36,8 +36,6 @@ LISHKA_BAIE = 3           # largeur des fenêtres hautes
 # le corps de porte de Sha'ar HaMayim.
 ECART_LISHKA = 2 * LISHKA_DEBORD + 1
 MAAKE_H, MAAKE_EP = 3, 1.5
-ROVAD_H, ROVAD_HAUT = 3, 4    # hauteur d'un rovad, et celle du rovad du sommet
-ROVAD_NU, ROVAD_SAILLIE = 1, 1
 
 
 def paroi_percee(name, x0, x1, y0, y1, z0, z1, col, mat, baies):
@@ -375,22 +373,47 @@ def medura(name, x0, x1, y0, y1, z, col, mat=None):
         box(f"{name}_{face}", x0 + a, x0 + b, y0 + c, y0 + d, z, z + h, col, mat)
     braises(f"{name}_braises", x0 + bord, x1 - bord, y0 + bord, y1 - bord, z + 0.35, col, braise("Braise"))
 
-def bandes_rovad(z0, z1):
-    """Découpe une hauteur de mur en bandeaux (zb, zh) : 1 ama de nu, 3 de saillie.
+def profil_courant(name, trace, profil, col, mat):
+    """Un `profil` (saillie, cote) lu de bas en haut, tiré le long d'un `trace` (x, y) dont le dehors est à droite,
+    coupé d'onglet à chaque angle : la moulure d'un seul tenant que les boîtes de `moulure` ne savent pas arrondir.
+    Sans dos : enterré dans le mur, il prendrait sa part de la carte de lumière."""
+    normales = []
+    for (xa, ya), (xb, yb) in zip(trace, trace[1:]):
+        long = math.hypot(xb - xa, yb - ya)
+        normales.append(((yb - ya) / long, (xa - xb) / long))
+    onglets = []
+    for k in range(len(trace)):
+        (ax, ay), (bx, by) = normales[max(k - 1, 0)], normales[min(k, len(normales) - 1)]
+        part = 1 + ax * bx + ay * by
+        onglets.append(((ax + bx) / part, (ay + by) / part))
+    n, cotes = len(profil), len(trace) - 1
+    # Chaque côté a ses sommets : plié aux angles, un dessous étroit passait pour large au dépliage et cuisait noir.
+    verts = [(x + ox * d, y + oy * d, z) for k in range(cotes)
+             for (x, y), (ox, oy) in zip(trace[k:k + 2], onglets[k:k + 2]) for d, z in profil]
+    faces = [[2 * k * n + j, (2 * k + 1) * n + j, (2 * k + 1) * n + j + 1, 2 * k * n + j + 1]
+             for k in range(cotes) for j in range(n - 1)]
+    o = mesh_from_pydata(name, verts, faces + [list(range(n)), [(2 * cotes - 1) * n + j for j in reversed(range(n))]], col, mat)
+    o["sans_biseau"] = True
+    return o
 
-    Rambam, Beit HaBe'hira 4:9 : « וְכֵן סָבִיב לְכָתְלֵי הָאוּלָם מִלְּמַטָּה עַד לְמַעְלָה כָּךְ הָיוּ
-    אַמָּה אַחַת חָלָק וְרֹבֶד שָׁלֹשׁ אַמּוֹת… וְרֹבֶד הָעֶלְיוֹן הָיָה רָחְבּוֹ אַרְבַּע אַמּוֹת ». Le compte
-    ne tombe pas juste sur 94 amot de mur ; le reste va au nu du bas, qui fait socle.
-    """
-    pas = ROVAD_NU + ROVAD_H
-    n = int((z1 - z0 - ROVAD_HAUT) // pas)
-    z = z1 - ROVAD_HAUT - n * pas
-    bandes = []
-    for _ in range(n):
-        bandes.append((z + ROVAD_NU, z + pas))
-        z += pas
-    bandes.append((z1 - ROVAD_HAUT, z1))
-    return bandes
+
+def troncons(trace, coupures):
+    """Le `trace` privé des `coupures` (début, fin), abscisses curvilignes, en morceaux qui gardent leurs angles."""
+    cumuls = [0.0]
+    for (xa, ya), (xb, yb) in zip(trace, trace[1:]):
+        cumuls.append(cumuls[-1] + math.hypot(xb - xa, yb - ya))
+
+    def en(s):
+        k = min(max(i for i, c in enumerate(cumuls) if c <= s + 1e-9), len(trace) - 2)
+        t = (s - cumuls[k]) / (cumuls[k + 1] - cumuls[k])
+        return tuple(a + (b - a) * t for a, b in zip(trace[k], trace[k + 1]))
+
+    libres, bord = [], 0.0
+    for a, b in sorted(coupures):
+        libres.append((bord, a))
+        bord = max(bord, b)
+    libres.append((bord, cumuls[-1]))
+    return [[en(a), *(p for p, c in zip(trace, cumuls) if a + 1e-6 < c < b - 1e-6), en(b)] for a, b in libres if b - a > 1e-3]
 
 
 def _hors_reserve(a0, a1, zb, zh, reserve):
@@ -403,30 +426,6 @@ def _hors_reserve(a0, a1, zb, zh, reserve):
     if bord < a1:
         morceaux.append((bord, a1))
     return [(u0, u1) for u0, u1 in morceaux if u1 > u0]
-
-
-def rovadim(name, base, normale, a0, a1, z0, z1, col, mat, reserve=()):
-    """Ceinture de bandeaux en saillie sur une face de mur, de bas en haut.
-
-    Le Kessef Mishneh (sur Beit HaBe'hira 4:9) rapporte la lecture du Rambam sur
-    Middot 3:6 : le rovad sort du nu du mur « כְּגוֹן כְּצוֹצְרָא », comme un balcon ; le
-    Steinsaltz, « בְּלִיטַת בְּנִיָּה בְּגֹבַהּ שָׁלֹשׁ אַמּוֹת ». Aucune source ne chiffre la saillie :
-    ROVAD_SAILLIE est un CHOIX, calé sur le pas de 1 ama des amaltraot.
-
-    `base` : la cote du nu du mur ; `normale` : (±1, 0) ou (0, ±1), le dehors.
-    `reserve` : les (a0, a1, zb, zh) que les bandeaux contournent — la baie et les
-    amaltraot, que ce mur porte déjà.
-    """
-    nx, ny = normale
-    for k, (zb, zh) in enumerate(bandes_rovad(z0, z1)):
-        for j, (u0, u1) in enumerate(_hors_reserve(a0, a1, zb, zh, reserve)):
-            b0, b1 = sorted((base, base + (nx or ny) * ROVAD_SAILLIE))
-            nom = f"{name}_rovad_{k:02d}_{j}"
-            if nx:
-                box(nom, b0, b1, u0, u1, zb, zh, col, mat)
-            else:
-                box(nom, u0, u1, b0, b1, zb, zh, col, mat)
-
 
 
 def creneaux(name, x0, x1, y0, y1, z, col, mat=None, pas=4.0, large=2.0, haut=2.0):
@@ -452,8 +451,8 @@ def creneaux(name, x0, x1, y0, y1, z, col, mat=None, pas=4.0, large=2.0, haut=2.
 # qui déborde le plus, puis celle qui se retire.
 # CORNICHE se réfère à la crête et monte d'une demi-ama au-dessus ; SOCLE se réfère au
 # sol où le mur se pose. Aucune source ne moulure l'enceinte : CHOIX, mais dans la
-# langue que les sources donnent au Temple — le כַּרְכֹּב du Mizbea'h (Shemot 27:5 ; Zeva'him 62a), les
-# rovadim de l'Oulam (Rambam Beit HaBe'hira 4:9), l'assise en débord du Bayit
+# langue que les sources donnent au Temple — le כַּרְכֹּב du Mizbea'h (Shemot 27:5 ; Zeva'him 62a),
+# l'assise en débord du Bayit
 # (« אַפֵּיק שָׂפָה וְעַיֵּיל שָׂפָה », Baba Batra 4a).
 # CHOIX de taille pour les deux cours : gradins sous le larmier, gorge sous
 # la tablette du socle. Même enveloppe et même lit de pose du filet d'or.

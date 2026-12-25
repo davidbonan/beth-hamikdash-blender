@@ -48,6 +48,7 @@ SECTIONS = (
     "mehilat_parva",
     "bayit.oulam",
     "bayit.heikhal",
+    "bayit.facade",
     "bayit.kelim",
     "bayit.parokhot",
     "bayit.parois_d_or",

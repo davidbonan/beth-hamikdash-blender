@@ -25,6 +25,10 @@ import { AMA, APPAREIL, MARTELAGE, MIZBEACH } from "./partage.js";
 const flottant = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 const vecteur = (v) => `vec${v.length}(${v.map(flottant).join(", ")})`;
 const finitionGlsl = (f) => `Finition(${[f.pas, f.lit, f.force, f.couche, f.fin, f.strie, f.relief, f.lustre].map(flottant).join(", ")})`;
+// Un dégradé adouci entre des teintes [place, couleur], celui du ColorRamp « Ease » de Blender.
+const degradeGlsl = (teintes) => [`vec3 couleur = ${vecteur(teintes[0][1])};`,
+  ...teintes.slice(1).map(([place, couleur], k) => `couleur = mix(couleur, ${vecteur(couleur)}, smoothstep(${flottant(teintes[k][0])}, ${flottant(place)}, f));`),
+  "return couleur;"].join("\n  ");
 const maarakha = ([x, z, demiCote]) => `vec3(${flottant(x)} * AMA, ${flottant(z)} * AMA, ${flottant(demiCote)})`;
 
 // Familles : le nom de la matière exportée décide du traitement.
@@ -222,7 +226,7 @@ const FAMILLES = {
   Dallage_kotel: DALLE_KOTEL, Dallage_de_priere: DALLE_DE_PRIERE, Pierre_de_Jerusalem: MAISON,
   Pierre_kotel_herodien: KOTEL_HERODIEN, Pierre_kotel_omeyyade: KOTEL_OMEYYADE, Pierre_kotel_mamelouk: KOTEL_MAMELOUK,
   Maisons: MAISON, Pierre_colonne: TAMBOUR, Pierre_monolithe: MONOLITHE,
-  Marbre_blanc: MARBRE, Marbre_Herode: MARBRE_HERODE,
+  Marbre_blanc: MARBRE, Marbre_Herode: MARBRE_HERODE, Marbre_vagues: MARBRE_HERODE,
   Or: METAL, Or_maillon: METAL, Or_plaque: METAL, Or_mikshe: MIKSHE, Argent: METAL, Bronze: METAL, Nehoshet_matzhiv: METAL,
   Nehoshet_martele: METAL, Fer: METAL, Fer_lame: METAL, Fer_brun: METAL, Tole: METAL, Acier_blanc: METAL,
   Cedre: BOIS, Cedre_echelle_montant: BOIS, Cedre_echelle_barreau: BOIS, Chene: BOIS, Chene_sculpte: BOIS,
@@ -231,7 +235,7 @@ const FAMILLES = {
   Toile_blanche: ETOFFE, Peau: ETOFFE, Laine: ETOFFE, Avnet_kilayim: ETOFFE,
   Eau_Kiyor: EAU,
   Chaux_blanche: CHAUX, Sikra: ENDUIT, Terre_cuite: ENDUIT, Roche_shetiya: ROCHE, Roche_taillee: ROCHE, Roche_eraflee: ROCHE, Sel: ENDUIT, Ketoret: ENDUIT, Cendre: ENDUIT, Lechem_afui: ENDUIT,
-  Solet: ENDUIT, Teven: ENDUIT, Klaf: ENDUIT, Mehitza_behira: ENDUIT, Poussiere: ENDUIT, Calcite: ENDUIT, Terre_cuite_ancienne: ENDUIT,
+  Solet: ENDUIT, Teven: ENDUIT, Klaf: ENDUIT, Mehitza_behira: ENDUIT, Mehitza_claire: ENDUIT, Poussiere: ENDUIT, Calcite: ENDUIT, Terre_cuite_ancienne: ENDUIT,
   Chaux_noircie: SUIE, Braise: BRAISE, Verre_de_suspension: LUMINAIRE,
 };
 
@@ -375,11 +379,10 @@ const float PIERRE_COURTE = ${flottant(APPAREIL.longueurs[0])}, PIERRE_LONGUE = 
 // de calcaire y quadrillait la façade de traits.
 const float JOINT_MARBRE = ${flottant(APPAREIL.jointMarbre)};
 const float LISERE_MARBRE = ${flottant(APPAREIL.lisereMarbre)};
-// Hauteur d'assise, hors source : 4 amot, un CHOIX. Une assise y vaut le pas d'un rovad
-// de l'Oulam. À 2 amot la façade portait cinquante lits et se lisait en brique.
+// Hauteur d'assise, hors source : 4 amot, un CHOIX. À 2 amot la façade portait cinquante lits et se lisait en brique.
 const float ASSISE = ${flottant(APPAREIL.assise)};
-// Le bâtiment en prend deux : à 4, ses vingt-cinq lits le lisaient en carrelage.
-const float ASSISE_HERODE = ${flottant(APPAREIL.assiseHerode)};
+// Celles du bâtiment, l'assise qui sort et son lit, se comptent au-dessus de l'אוטם (Middot 4:6).
+const float ASSISE_HERODE = ${flottant(APPAREIL.assiseHerode)}, H_OTEM = ${flottant(APPAREIL.otem)};
 // « אפיק שפה ועייל שפה, כי היכי דלקבל סידא » (Soucca 51b ; Baba Batra 4a) : une assise
 // déborde, la suivante rentre, pour que l'enduit prenne. La vague est dans la teinte, pas
 // dans ce relief. Le blockout le pose en bump sur la parité de l'assise (DEBORD_ASSISE) ;
@@ -725,11 +728,11 @@ Lit litsDeLaFace(vec3 P, Appareil a){
   return l;
 }
 
-// Les assises comptées depuis le sol, comme APPAREIL_HERODE du blockout : tous les morceaux du bâtiment partagent leurs lits, et leurs marbres.
+// Les assises comptées depuis l'אוטם, comme APPAREIL_HERODE du blockout : tous les morceaux du bâtiment partagent leurs lits.
 Lit litsDuBatiment(vec3 P, Appareil a){
   Lit l;
   l.pas = a.assise * AMA;
-  l.ecart = ecart(P.y, a.assise, l.rang, l.sens);
+  l.ecart = ecart(P.y - H_OTEM * AMA, a.assise, l.rang, l.sens);
   l.num = floor(l.rang);
   return l;
 }
@@ -917,11 +920,6 @@ void appareil(vec3 P, vec3 N, Appareil a, out vec3 teinte, out vec3 pente, out f
   photo = vec4(vec3(b.tireBloc, b.tireAssise, b.tireFini) * 13.0, taille.relief);
 }
 
-// Les trois marbres de Rashi, chacun du clair au profond : une pierre passe de l'un à l'autre. Teintes : CHOIX.
-const vec3 MARMARA_CLAIR = vec3(1.00, 1.00, 1.00), MARMARA_PROFOND = vec3(0.90, 0.92, 0.94);
-const vec3 KOHLA_CLAIR = vec3(0.88, 0.95, 1.03), KOHLA_PROFOND = vec3(0.64, 0.78, 0.98);
-const vec3 SHISHA_CLAIR = vec3(0.90, 1.00, 0.88), SHISHA_PROFOND = vec3(0.64, 0.86, 0.68);
-
 // « כאדותא דימא » : dans chaque pierre la teinte roule en houle couchée le long du lit, et la pierre entière penche vers le clair ou le profond.
 float houle(vec3 P, Bloc b){
   float phase = b.tireBloc * 6.2832;
@@ -929,6 +927,15 @@ float houle(vec3 P, Bloc b){
   float onde = sin(creux * 6.2832 + phase);
   float penche = (b.dans.y - 0.5) * (b.tireFini * 2.0 - 1.0) + (b.dans.x - 0.5) * (b.tireBloc * 2.0 - 1.0) * 0.6;
   return clamp(0.45 + 0.28 * onde + 0.80 * penche + (b.tireFini - 0.5) * 0.35, 0.0, 1.0);
+}
+
+// Les trois marbres mêlés en mer, « כגלי הים… שהאבנים משונים במראיהן זו מזו » (Rashi sur Soucca 51b) : même formule que _mer() du blockout.
+const vec3 MARBRE_PROFOND = ${vecteur(APPAREIL.marbreProfond)};
+vec3 teinteDeLaMer(vec3 P, Bloc b){
+  float leLong = P.x - P.z;
+  float f = fract(P.y / (${flottant(APPAREIL.vague.hauteur)} * AMA) + (b.tireBloc - 0.5) * ${flottant(APPAREIL.vague.ecart)}
+    ${APPAREIL.vague.rives.map(([longueur, depart, hauteur]) => `+ ${flottant(hauteur)} * sin(leLong * 6.2832 / (${flottant(longueur)} * AMA) + ${flottant(depart)})`).join(" ")});
+  ${degradeGlsl([[0, [1, 1, 1]], ...APPAREIL.vague.teintes, [1, [1, 1, 1]]])}
 }
 
 void marbreHerode(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, out vec4 photo){
@@ -940,12 +947,11 @@ void marbreHerode(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rug
   Appareil a = Appareil(ASSISE_HERODE, PIERRE_COURTE, PIERRE_LONGUE, DEBORD, JOINT_MARBRE, LISERE_MARBRE);
   Bloc b = tailler(P, N, a, litsDuBatiment(P, a));
   pente = b.pente;
-  // « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca 51b), trois FROIDS selon Rashi, tirés par
-  // assise entière : mêmes écarts que MARBRES_HERODE du blockout. Les pierres d'un rang diffèrent entre elles,
-  // « שהאבנים משונים במראיהן זו מזו » (Rashi sur Soucca 51b), mais restent du même marbre.
-  float t = houle(P, b);
-  vec3 marbre = b.tireAssise < 0.3333 ? mix(MARMARA_CLAIR, MARMARA_PROFOND, t)
-              : (b.tireAssise < 0.6667 ? mix(KOHLA_CLAIR, KOHLA_PROFOND, t) : mix(SHISHA_CLAIR, SHISHA_PROFOND, t));
+#ifdef VAGUES
+  vec3 marbre = teinteDeLaMer(P, b);
+#else
+  vec3 marbre = mix(vec3(1.0), MARBRE_PROFOND, houle(P, b));
+#endif
   teinte = mix(marbre * FOND_DU_JOINT, marbre, b.creux);
   rugo = (b.tireBloc - 0.5) * 0.06;
   // Deux tirages du bloc sur chaque plan : celui de l'assise alignait la même veine sur tout le rang.
@@ -1940,6 +1946,7 @@ export function habiller(materiau, horloges, jeux) {
     + (MINERAUX.has(rendue) ? "#define TEMPERE\n" : "")
     + (jeu?.normale ? "#define NAPPE\n" : jeu ? "#define NAPPE_PLATE\n" : "")
     + (jeu?.normale && jeu.couleur ? "#define NAPPE_COULEUR\n" : "")
+    + (nom === "Marbre_vagues" ? "#define VAGUES\n" : "")
     + (parokhet ? "#define PAROKHET\n" : "")
     + (eraflee ? "#define ERAFLURE\n" : "")
     + (gravure ? "#define GRAVURE\n" : "")

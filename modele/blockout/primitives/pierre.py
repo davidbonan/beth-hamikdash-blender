@@ -1,9 +1,12 @@
+import math
+
 import bpy
 from typing import NamedTuple
 
 from .parametres import AMA, RACINE, m
 from .noeuds import _bsdf, _calc, _creuser, _grain, _neuf, _noeud, _normale, _position, _trainee
-from .appareil import (ASSISE, ASSISE_HERODE, BANCS_CALCAIRE, COULURE_ENTRETENUE, COULURE_EXPOSEE, CREUX_DALLE, FOND_DU_JOINT, JOINT,  # noqa: F401
+from .appareil import (ASSISE, ASSISE_HERODE, BANCS_CALCAIRE, COULURE_ENTRETENUE, COULURE_EXPOSEE, CREUX_DALLE, FOND_DU_JOINT, H_OTEM, JOINT,  # noqa: F401
+                       ECART_DES_PIERRES, HAUTEUR_DE_VAGUE, MARMARA, RIVES, VAGUE,
                        FINITIONS, JOINT_DALLE, JOINT_MARBRE, LISERE, LISERE_MARBRE, OMBRE_JOINT, PIERRE_LONG, ROVAD_DALLE)
 
 
@@ -426,17 +429,7 @@ def _nuer(mat, teinte, taille):
     return nue.outputs["Color"]
 
 
-# Les trois marbres d'Hérode : « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca
-# 51b). Rashi les nomme sur place (*ad loc.*) et ce sont trois FROIDS : « שישא — שיש
-# ירוק », « מרמרא — שיש לבן », « כוחלא — שיש צבוע כעין כחול » — vert, blanc, bleu.
-# Aucune source ne met de jaune sur ce bâtiment ; le troisième marbre en portait un, et
-# c'est lui qui faisait lire la façade en assises de brique.
-# C'est leur écart qui fait « כאדותא דימא » : « שהאבנים משונים במראיהן זו מזו »
-# (Rashi sur Soucca 51b). Chroma : CHOIX, franc sans tourner à la mosaïque.
-MARBRES_HERODE = ((0.94, 0.93, 0.89), (0.78, 0.86, 0.91), (0.80, 0.90, 0.74))
-# Le profond de chacun : une pierre passe du clair au profond, comme les *_PROFOND de visite/matieres.js.
-MARBRES_HERODE_PROFONDS = ((0.85, 0.86, 0.84), (0.57, 0.71, 0.87), (0.57, 0.77, 0.57))
-APPAREIL_HERODE = Appareil(ASSISE_HERODE, PIERRE_LONG, DEBORD_ASSISE, JOINT_MARBRE, LISERE_MARBRE)
+APPAREIL_HERODE = Appareil(ASSISE_HERODE, PIERRE_LONG, DEBORD_ASSISE, JOINT_MARBRE, LISERE_MARBRE, H_OTEM)
 RUGOSITE_MARBRE = 0.30
 # Le scan Marble001 que fabrique beit_hamikdash_nappes.py. Mêmes réglages que CARREAU[9] de
 # visite/matieres.js, et mêmes moyennes que le jeu `marbre` de visite/nappes.js.
@@ -446,37 +439,66 @@ COULEUR_NAPPE_MARBRE, CHROMA_NAPPE_MARBRE, RUGOSITE_NAPPE_MARBRE = 1.0, 0.35, 1.
 MOYENNE_NAPPE_MARBRE, RUGOSITE_MOYENNE_NAPPE_MARBRE = (0.7442, 0.7243, 0.6827), 0.1722
 
 
-def marbre_herode(name):
-    """Le corps du bâtiment, en assises alternées de trois marbres.
+def marbre_herode(name, marbre):
+    """Un des trois marbres du bâtiment, poli et veiné : du clair au profond d'une pierre à l'autre (`_houle`).
 
     C'est la seule surface que les sources refusent explicitement de dorer : Hérode
-    voulut la plaquer d'or et les Sages l'en dissuadèrent (*Baba Batra* 4a). Elle porte
-    donc le marbre, poli et veiné, et l'or reste où *Middot* 4:1 le met — tout
-    l'intérieur du Bayit.
-
-    Le marbre se tire par ASSISE et non par bloc — CHOIX : « בְּאַבְנֵי שֵׁישָׁא כּוּחְלָא
-    וּמַרְמְרָא » (*Soucca* 51b ; *Baba Batra* 4a) nomme les trois pierres sans dire
-    comment elles se répartissent. Par rangs entiers, elles font les vagues que les
-    Sages ont préférées à l'or ; tirées bloc à bloc, elles feraient une mosaïque. Dans
-    le rang, chaque pierre passe du clair au profond de son marbre (`_houle`).
+    voulut la plaquer d'or et les Sages l'en dissuadèrent (*Baba Batra* 4a). L'or reste
+    où *Middot* 4:1 le met — tout l'intérieur du Bayit. « בְּאַבְנֵי שֵׁישָׁא כּוּחְלָא
+    וּמַרְמְרָא » (*Soucca* 51b) nomme les trois pierres sans dire comment elles se
+    répartissent : c'est la géométrie qui les met en assises (`bayit/facade.py`).
     """
-    mat, neuf = _neuf(name, MARBRES_HERODE[0])
+    mat, neuf = _neuf(name, marbre.clair)
     if not neuf:
         return mat
     liens = mat.node_tree.links
     taille = _tailler(mat, APPAREIL_HERODE)
-    tire_assise, bloc, fini, creux = taille.tire_assise, taille.tire_bloc, taille.tire_fini, taille.creux
-    clair = _marbre_du_rang(mat, MARBRES_HERODE, tire_assise, 160)
-    profond = _marbre_du_rang(mat, MARBRES_HERODE_PROFONDS, tire_assise, -40)
     teinte = _noeud(mat, "ShaderNodeMixRGB", -500, 160)
     liens.new(_houle(mat, taille), teinte.inputs["Factor"])
-    liens.new(clair, teinte.inputs["Color1"])
-    liens.new(profond, teinte.inputs["Color2"])
+    teinte.inputs["Color1"].default_value = (*marbre.clair, 1.0)
+    teinte.inputs["Color2"].default_value = (*marbre.profond, 1.0)
+    return _polir(mat, taille, teinte.outputs["Color"])
+
+
+def marbre_en_vagues(name):
+    """Les trois marbres du bâtiment fondus en houle, crête blanche, pente verte, creux bleu : « כגלי הים שהאבנים
+    משונים במראיהן זו מזו… ונראות כאילו גלי הים הם נדים ונעים » (Rashi sur Soucca 51b). Forme de la houle : CHOIX."""
+    mat, neuf = _neuf(name, MARMARA.clair)
+    if not neuf:
+        return mat
+    taille = _tailler(mat, APPAREIL_HERODE)
+    mer = _noeud(mat, "ShaderNodeValToRGB", -500, 160)
+    mer.color_ramp.interpolation = 'EASE'
+    premier, dernier = mer.color_ramp.elements
+    premier.position, premier.color = 0.0, (*MARMARA.clair, 1.0)
+    dernier.position, dernier.color = 1.0, (*MARMARA.clair, 1.0)
+    for place, marbre in VAGUE:
+        mer.color_ramp.elements.new(place).color = (*marbre, 1.0)
+    mat.node_tree.links.new(_mer(mat, taille), mer.inputs["Factor"])
+    return _polir(mat, taille, mer.outputs["Color"])
+
+
+def _mer(mat, bloc):
+    """Où en est un point dans la vague, de 0 à 1 : la teinte fond à travers les pierres, et chacune s'y décale un peu."""
+    axes = _noeud(mat, "ShaderNodeSeparateXYZ", -1400, 500)
+    mat.node_tree.links.new(_position(mat), axes.inputs[0])
+    le_long = _calc(mat, "ADD", axes.outputs["X"], axes.outputs["Y"])
+    rives = [_calc(mat, "MULTIPLY", _calc(mat, "SINE", _calc(mat, "MULTIPLY_ADD", le_long, 2 * math.pi / m(longueur), depart)), hauteur)
+             for longueur, depart, hauteur in RIVES]
+    tirage = _calc(mat, "MULTIPLY", _calc(mat, "SUBTRACT", bloc.tire_bloc, 0.5), ECART_DES_PIERRES)
+    phase = _calc(mat, "ADD", _calc(mat, "ADD", *rives), _calc(mat, "MULTIPLY_ADD", axes.outputs["Z"], 1 / m(HAUTEUR_DE_VAGUE), tirage))
+    return _calc(mat, "FRACT", phase)
+
+
+def _polir(mat, taille, teinte):
+    """Le poli commun aux marbres : le scan recalé par bloc sur `teinte`, l'ombre du joint, la rugosité."""
+    liens = mat.node_tree.links
+    bloc, fini, creux = taille.tire_bloc, taille.tire_fini, taille.creux
     photo, ecart_rugosite = _nappe_par_bloc(mat, bloc, fini)
     marbre = _noeud(mat, "ShaderNodeMixRGB", -340, 320)
     marbre.blend_type = "MULTIPLY"
     marbre.inputs["Factor"].default_value = 1.0
-    liens.new(teinte.outputs["Color"], marbre.inputs["Color1"])
+    liens.new(teinte, marbre.inputs["Color1"])
     liens.new(photo, marbre.inputs["Color2"])
     liens.new(_ombre_du_joint(mat, marbre.outputs["Color"], creux),
               _bsdf(mat).inputs["Base Color"])
@@ -485,20 +507,6 @@ def marbre_herode(name):
                     _calc(mat, "MULTIPLY_ADD", _calc(mat, "SUBTRACT", bloc, 0.5), 0.06, RUGOSITE_MARBRE)),
               _bsdf(mat).inputs["Roughness"])
     return mat
-
-
-def _marbre_du_rang(mat, marbres, tire_assise, y):
-    """Le marbre que l'assise tire parmi les trois `marbres`."""
-    choix = _noeud(mat, "ShaderNodeValToRGB", -680, y)
-    rampe = choix.color_ramp
-    rampe.interpolation = 'CONSTANT'
-    rampe.elements[0].position = 0.0
-    rampe.elements[0].color = (*marbres[0], 1.0)
-    rampe.elements[1].position = 1.0 / 3.0
-    rampe.elements[1].color = (*marbres[1], 1.0)
-    rampe.elements.new(2.0 / 3.0).color = (*marbres[2], 1.0)
-    mat.node_tree.links.new(tire_assise, choix.inputs["Factor"])
-    return choix.outputs["Color"]
 
 
 def _houle(mat, bloc):

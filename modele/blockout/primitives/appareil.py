@@ -1,6 +1,7 @@
 """L'appareil de la pierre de taille, du marbre et du dallage, en amot : le blockout le trace, la visite aussi.
 
 Pur Python, sans bpy : modele/beit_hamikdash_partage.py le recopie dans visite/partage.js. Ne le chiffrer qu'ici."""
+from typing import NamedTuple
 
 
 # Appareil : le Temple est bâti d'אַבְנֵי גָזִית, et le Tanakh les mesure —
@@ -11,14 +12,11 @@ Pur Python, sans bpy : modele/beit_hamikdash_partage.py le recopie dans visite/p
 # les précédait lisait en brique — quarante rangs sur la façade au lieu de dix blocs.
 # La HAUTEUR d'assise n'est dans aucune source : c'est un CHOIX. Le pas valait 2,5 pour
 # l'enceinte et 2 pour le bâtiment — cinquante lits sur les 100 amot de la façade,
-# l'échelle d'un mur de brique. À 4, une assise vaut le pas d'un rovad de l'Oulam (1 de
-# nu + 3 de saillie, Rambam Beit HaBe'hira 4:9) : le haut de chaque bandeau tombe sur un
-# lit au lieu de battre contre lui. Le bâtiment prend le double : à 4, ses vingt-cinq
-# lits le lisaient en carrelage ; à 8, un bandeau sur deux tombe encore sur un lit, et
-# aucun lit ne traverse une saillie.
+# l'échelle d'un mur de brique. L'enceinte en prend 4 ; le bâtiment 5, une assise en débord et une en retrait.
 PIERRE_LONG = (8.0, 10.0)   # Melakhim I 7:10 — l'assise tire l'une ou l'autre
 ASSISE = 4.0                # CHOIX : hauteur d'assise, hors source
-ASSISE_HERODE = 8.0         # CHOIX : le bâtiment, deux pas de rovad
+ASSISE_HERODE = 5.0         # CHOIX : une assise blanche et le lit de couleur qui la porte, dix-sept entre l'אֹטֶם et le plafond
+H_OTEM = 6.0                # Middot 4:6 : les assises du bâtiment se comptent au-dessus
 # La face est SCIÉE, pas rustiquée : « אֲבָנִים יְקָרֹת כְּמִדּוֹת גָּזִית מְגֹרָרוֹת בַּמְּגֵרָה
 # מִבַּיִת וּמִחוּץ » (Melakhim I 7:9). Tout le relief tient donc au joint et au liseré qui
 # le borde, jamais à un bossage éclaté. Largeur du liseré : CHOIX. À 0,35 ama il faisait
@@ -31,6 +29,27 @@ LISERE = 0.25
 # joint du calcaire, ses blocs quadrillaient la façade de traits.
 JOINT_MARBRE = 0.02
 LISERE_MARBRE = 0.0
+
+
+# Les trois marbres d'Hérode : « בְּאַבְנֵי כּוּחְלָא, שִׁישָׁא וּמַרְמְרָא » (Baba Batra 4a ; Soucca
+# 51b). Rashi les nomme sur place (*ad loc.*) et ce sont trois FROIDS : « שישא — שיש
+# ירוק », « מרמרא — שיש לבן », « כוחלא — שיש צבוע כעין כחול » — vert, blanc, bleu.
+# Aucune source ne met de jaune sur ce bâtiment ; le troisième marbre en portait un, et
+# c'est lui qui faisait lire la façade en assises de brique.
+# C'est leur écart qui fait « כאדותא דימא » : « שהאבנים משונים במראיהן זו מזו »
+# (Rashi sur Soucca 51b). Le blanc fait la crête de la vague, le vert et le bleu son creux ; valeurs : CHOIX.
+class Marbre(NamedTuple):
+    clair: tuple[float, float, float]
+    profond: tuple[float, float, float]
+
+
+MARMARA = Marbre((0.93, 0.91, 0.86), (0.84, 0.83, 0.79))
+SHISHA, KOUHLA = (0.62, 0.74, 0.65), (0.52, 0.64, 0.77)
+# La vague, du bas au haut : la place de chaque teinte entre deux crêtes blanches.
+VAGUE = ((0.16, MARMARA.clair), (0.42, SHISHA), (0.68, KOUHLA))
+HAUTEUR_DE_VAGUE = 30.0       # amot d'une crête à l'autre
+RIVES = ((74.0, 0.6, 0.17), (29.0, 2.1, 0.06))     # (longueur en amot, départ, hauteur en vagues) des deux ondulations
+ECART_DES_PIERRES = 0.26      # en vagues, d'une pierre à sa voisine
 
 
 # Le sol va en RANGÉES, pas en carreaux. « כָּל שׁוּרָה וְשׁוּרָה שֶׁל אַבְנֵי הָרִצְפָּה קְרוּיָה

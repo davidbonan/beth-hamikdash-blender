@@ -488,8 +488,10 @@
       "zone": "oulam",
       "prefixes": [
         "Ulam_facade",
-        "Ulam_flanc",
         "Ulam_plafond",
+        "Ulam_toit",
+        "Ulam_fenetre",
+        "Ulam_mezouza",
         "Ulam_klonas",
         "Maltera"
       ],
@@ -509,7 +511,8 @@
       "nom": "Ouverture de l'Oulam",
       "zone": "oulam",
       "prefixes": [
-        "Ulam_or_est"
+        "Ulam_or_est",
+        "Ulam_rideau"
       ]
     },
     {
@@ -605,9 +608,7 @@
         "Corps_toit_",
         "Ta_toit_",
         "Pispassin_",
-        "Klonas_aliyah",
-        "Ulam_plancher_",
-        "Ulam_masse"
+        "Klonas_aliyah"
       ],
       "lieu": true
     },

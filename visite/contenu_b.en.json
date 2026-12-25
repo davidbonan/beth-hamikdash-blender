@@ -2,7 +2,7 @@
   "batiment": {
     "nom": "The Beit (the Building)",
     "translit": "Beit",
-    "resume": "The Building itself — Ulam, Heikhal and Kodesh HaKodashim under one roof. Seen from the front, from the east, it is a square block 100 amot wide and 100 high, roughly 48 by 48 meters. But the body that stands behind the vestibule is only 70 amot wide: “narrow behind and wide in front, like a lion.” The Ulam therefore overhangs by 15 amot on each side, and these two overhangs were called Beit HaChalifot: the knives were stored there. The exterior is not gilded: it is the stone itself, white, green and blue marble in alternating courses, one projecting, one recessed.",
+    "resume": "The Building itself — Ulam, Heikhal and Kodesh HaKodashim under one roof. Seen from the front, from the east, it is a square block 100 amot wide and 100 high, roughly 48 by 48 meters. But the body that stands behind the vestibule is only 70 amot wide: “narrow behind and wide in front, like a lion.” The Ulam therefore overhangs by 15 amot on each side, and these two overhangs were called Beit HaChalifot: the knives were stored there. The exterior is not gilded: it is the stone itself, white, green and blue marble, one course projecting, one recessed, whose tints rise in waves like the sea.",
     "cotes": [
       "façade 100 amot wide × 100 high (≈ 48 × 48 m)",
       "rear body 70 amot wide",
@@ -57,12 +57,12 @@
   "oulam": {
     "nom": "Ulam",
     "translit": "Ulam",
-    "resume": "The vestibule, the first room of the Building as one comes from the courtyard. It is very wide and shallow: only 11 amot from east to west, but 90 from north to south between its walls (100 overall), since it overhangs the body of the Temple by 15 amot on each side. Its façade is banded, not flat: rovadim, horizontal projecting ledges, gird it from bottom to top — one ama of bare wall, then a projecting band three amot high, the topmost one four amot high. No column, no pilaster, no pediment: all the articulation given by the sources is horizontal.",
+    "resume": "The vestibule, the first room of the Building as one comes from the courtyard. It is very wide and shallow: only 11 amot from east to west, but 90 from north to south between its walls (100 overall), since it overhangs the body of the Temple by 15 amot on each side. Its façade is built of alternating marble courses, one projecting, one set back, as the Gemara describes the whole Building. A tall window opens on each side of the entrance between two carved date palms, wide outside and narrow inside, and the jambs of the entrance carry capitals of palm leaves. A base six amot high carries the wall; above the beams it rises bare to the roof, and the white, green and blue of its marbles ripple across it like the waves of the sea. Inside, the hall rises in a single volume up to the roof.",
     "cotes": [
       "11 amot deep (east-west) × 100 wide",
       "wall of the Ulam 5 amot",
       "overhang of 15 amot on each side (Beit HaChalifot)",
-      "rovadim: 1 ama bare, band 3 amot high, the upper rovad 4 amot"
+      "courses of 5 amot, every other one projecting by 0.3 (tour's choice)"
     ],
     "sources": [
       {
@@ -86,12 +86,17 @@
         "citation": "עֳבִי כֹּתֶל הָאוּלָם חָמֵשׁ אַמּוֹת"
       },
       {
-        "oeuvre": "Rambam Beit HaBe'hira",
-        "ref": "4:9",
-        "citation": "וְכֵן סָבִיב לְכָתְלֵי הָאוּלָם מִלְּמַטָּה עַד לְמַעְלָה… אַמָּה אַחַת חָלָק וְרֹבֶד שָׁלֹשׁ אַמּוֹת… וְרֹבֶד הָעֶלְיוֹן הָיָה רָחְבּוֹ אַרְבַּע"
+        "oeuvre": "Baba Batra",
+        "ref": "4a",
+        "citation": "אַפֵּיק שָׂפָה וְעַיֵּיל שָׂפָה"
+      },
+      {
+        "oeuvre": "Ye'hezkel",
+        "ref": "41:26",
+        "citation": "וְחַלּוֹנִים אֲטֻמוֹת וְתִמֹרִים מִפּוֹ וּמִפּוֹ אֶל־כִּתְפוֹת הָאוּלָם"
       }
     ],
-    "note": "Adopted: no column or pilaster on the façade; no source places any in front of it (Middot 3:7-8 and 4:6-7, Rambam). Tour's choice: Yakhin and Boaz, columns of the First Temple set up “לְאֻלָם הַהֵיכָל” (I Kings 7:21) and broken by the Chaldeans (II Kings 25:13), are brought back inside the Ulam, on either side of the opening, as Radak, Ralbag and Metzudat David read it. The tour's reading: the Rambam (Beit HaBechirah 4:9) alternates “מִלְּמַטָּה עַד לְמַעְלָה” one bare ama and a rovad of three amot, of which he gives the “רֹחַב” (width); the tour takes these three amot as the height of the band. Tour's choice: the projection of the bands, which no source gives, set at one ama."
+    "note": "Adopted: no column in front of the façade; set aside: Malbim (I Kings 7:21), who sets up Yakhin and Boaz there. Tour's choice: Yakhin and Boaz, columns of the First Temple set up “לְאֻלָם הַהֵיכָל” (I Kings 7:21) and broken by the Chaldeans (II Kings 25:13), are brought back inside the Ulam, on either side of the opening, as Radak, Ralbag and Metzudat David read it. Set aside: the rovadim with which the Rambam (Beit HaBechirah 4:9) girds the walls of the Ulam; Rabbeinu Shemaya, Bartenura and Tiferet Yisrael read in the same mishnah (Middot 3:6) the landings of the stairway. Adopted: a hall higher than the Heikhal, with no floor above it (Tiferet Yisrael, Middot 3:8). The base projects one ama from the wall (Malbim, Ezekiel 41:8), and the head of the wall steps out one tefach (Metzudat David, I Kings 7:9). Set aside: raising on the Ulam the square piers that Rashi, without being sure, reads in the “אתיקים” of Ezekiel (41:15); he places them elsewhere, Radak sees chambers there and Malbim an upper storey. Tour's choice: the shape of the wave, whose tint melts from one stone into the next, and the projection of the courses; the number, place and measurements of the windows and capitals, the exact height of the ceiling. Tour's choice: the gold of the back wall, from floor to ceiling, after “וַיְצַפֵּהוּ מִפְּנִימָה זָהָב טָהוֹר” (II Chronicles 3:4, First Temple), which Malbim takes to mean the Ulam; Rashi and Metzudat David take it to mean the Heikhal alone."
   },
   "douze_marches_oulam": {
     "nom": "The Twelve Steps of the Ulam",
@@ -129,7 +134,7 @@
   "petah_oulam": {
     "nom": "Opening of the Ulam",
     "translit": "Petach HaUlam",
-    "resume": "The opening of the Ulam: 40 amot high by 20 wide, and without a door — the Ulam had none. According to Ketubot 106a and the Rambam (Klei HaMikdash 7:17), a curtain nonetheless hung at this entrance. Above the opening run five gall-oak beams, the maltera'ot, of increasing length, separated from one another by courses of stone; Bartenura describes them as painted and ornamented. Through this opening passes the gaze of the Kohen who, from the top of the Mount of Olives, sees the entrance of the Heikhal over the eastern wall, lower than the others.",
+    "resume": "The opening of the Ulam: 40 amot high by 20 wide, and without a door — the Ulam had none. According to Ketubot 106a and the Rambam (Klei HaMikdash 7:17), a curtain nonetheless hung at this entrance; it is shown here open, in two halves. Above the opening run five gall-oak beams, the maltera'ot, of increasing length, each projecting beyond the one below, separated from one another by courses of stone; Bartenura describes them as painted and ornamented. Through this opening passes the gaze of the Kohen who, from the top of the Mount of Olives, sees the entrance of the Heikhal over the eastern wall, lower than the others.",
     "cotes": [
       "opening 40 amot high × 20 wide",
       "five gall-oak beams (maltera'ot) of increasing length",
@@ -167,7 +172,7 @@
         "citation": "וְאַחַת עַל פֶּתַח הָאוּלָם"
       }
     ],
-    "note": "Tour's choice: the curtain at the entrance is not shown, so that the interior can be seen from the courtyard."
+    "note": "Adopted: the beams project one beyond the other (Rambam, Middot 3:7). Set aside: their ends buried in the wall (Tosfot Yom Tov, Tiferet Yisrael). Tour's choice: the curtain is drawn to the sides, so that the interior can be seen from the courtyard; its pattern is taken from the parokhot of the Devir; the height of the beams, their palmettes, and their projection, 0.65 ama more for each."
   },
   "gefen_zahav": {
     "nom": "Gefen Zahav (the Golden Vine)",
@@ -455,7 +460,7 @@
         "citation": "והקרוב אצלי כי האולם לבדו היה לו זה הגבה, ובו היו העליות"
       }
     ],
-    "note": "Adopted: the upper floor is above the Heikhal and the Kodesh HaKodashim, where Middot 4:5 describes it and where Rashi puts the upper stories of the First Temple (on II Chronicles 3:4). Set aside: Radak's reading (ibid.), which places them in the Ulam, while noting that the Sages also put upper stories above the Heikhal; above the Ulam, the tour leaves the building solid. Adopted: the empty beit dilfa of the Rambam (Beit HaBechirah 4:3), “פָּנוּי שֶׁיִּכָּנֵס בּוֹ הַדֶּלֶף”. Set aside: Bartenura (Middot 4:6), for whom these are the upper beams, two amot thick. Tour's choice: two hatches of two amot on the axis — no source gives their number or position."
+    "note": "Adopted: the upper floor is above the Heikhal and the Kodesh HaKodashim, where Middot 4:5 describes it and where Rashi puts the upper stories of the First Temple (on II Chronicles 3:4). Set aside: Radak's reading (ibid.), which places them in the Ulam, while noting that the Sages also put upper stories above the Heikhal; the hall of the Ulam itself rises up to the roof. Adopted: the empty beit dilfa of the Rambam (Beit HaBechirah 4:3), “פָּנוּי שֶׁיִּכָּנֵס בּוֹ הַדֶּלֶף”. Set aside: Bartenura (Middot 4:6), for whom these are the upper beams, two amot thick. Tour's choice: two hatches of two amot on the axis — no source gives their number or position."
   },
   "kaleh_orev": {
     "nom": "Kaleh Orev",

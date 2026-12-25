@@ -285,13 +285,13 @@ const marchesNikanor = EMPRISES.get("quinze_marches");
 const origineNikanor = new THREE.Vector3(marchesNikanor.min.x, marchesNikanor.min.y,
   (marchesNikanor.min.z + marchesNikanor.max.z) / 2);
 const materiauxHeikhal = [];
-// Le mur oriental du Heikhal a six amot, et derrière lui l'Oulam onze sur soixante-dix, sous le même plafond à quarante amot (Middot 4:6-7) :
+// Le mur oriental du Heikhal a six amot, et derrière lui l'Oulam onze sur soixante-dix (Middot 4:6-7). Le Heikhal plafonne à 40 amot, l'Oulam à 85 :
 // l'emprise du Heikhal monte au toit, par-dessus la salle d'en haut, et finit à la face de l'Oulam.
 const MUR_DU_HEIKHAL = 6 * AMA;
 const sousLePlafond = salleDuHeikhal.clone();
 sousLePlafond.max.y = (6 + 40) * AMA;
 sousLePlafond.max.x -= MUR_DU_HEIKHAL;
-const oulam = new THREE.Box3(new THREE.Vector3(salleDuHeikhal.max.x, 6 * AMA, -35 * AMA), new THREE.Vector3(salleDuHeikhal.max.x + 11 * AMA, (6 + 40) * AMA, 35 * AMA));
+const oulam = new THREE.Box3(new THREE.Vector3(salleDuHeikhal.max.x, 6 * AMA, -35 * AMA), new THREE.Vector3(salleDuHeikhal.max.x + 11 * AMA, (6 + 85) * AMA, 35 * AMA));
 // L'Oulam d'abord : l'emprise de l'Azara le contient.
 const sondes = new Map([["oulam", boiteDeLOulam(oulam)], ...boitesDesSondes(EMPRISES, SOLS_DES_COURS)]);
 const materiauxDesCours = new Map([...sondes.keys()].map((cour) => [cour, []]));
