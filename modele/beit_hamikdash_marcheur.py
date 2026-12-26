@@ -55,12 +55,16 @@ def main():
     eclaircir_la_peau(corps)
     enregistrer(h, "pas", DUREE_DU_PAS, pas)
     enregistrer(h, "attente", DUREE_DE_L_ATTENTE, attente)
-    # Les pieds à l'origine : la visite le pose là où marche le visiteur.
-    h.rig.location.z = -h.sol
+    exporter([h], DOSSIER / "marcheur.glb")
+
+
+def exporter(marcheurs, glb):
     bpy.ops.object.select_all(action="DESELECT")
-    for objet in (h.rig, *h.rig.children):
-        objet.select_set(True)
-    glb = DOSSIER / "marcheur.glb"
+    for h in marcheurs:
+        # Les pieds à l'origine : la visite pose chacun là où il marche.
+        h.rig.location.z = -h.sol
+        for objet in (h.rig, *h.rig.children):
+            objet.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=str(glb), export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
         export_cameras=False, export_lights=False, export_extras=False, export_image_format="WEBP", export_image_quality=82,

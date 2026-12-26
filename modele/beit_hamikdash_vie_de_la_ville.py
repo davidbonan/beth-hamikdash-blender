@@ -109,6 +109,16 @@ def sur_la_facade(p, facade, retrait=0.0):
     return p[0] + d[0] * (t - retrait), p[1] + d[1] * (t - retrait)
 
 
+def au_milieu(p, gauche, droite):
+    (ax, az), (bx, bz) = sur_la_facade(p, gauche), sur_la_facade(p, droite)
+    return (ax + bx) / 2, (az + bz) / 2
+
+
+def lisser(ligne, rayon=3):
+    voisins = [ligne[max(0, i - rayon):i + rayon + 1] for i in range(len(ligne))]
+    return [tuple(sum(c) / len(v) for c in zip(*v)) for v in voisins]
+
+
 def cm(*metres):
     return [round(100 * v) for v in metres]
 
@@ -144,9 +154,9 @@ def animer(vie, marche, ligne, grille, ville, tirer):
     for s, p, gauche, droite in sonder(ligne, grille):
         if reserve(p) or not dans(p, ville):
             continue
-        marchable.append(p)
         facades_ = [gauche, droite]
         fermee = gauche[0] and droite[0]
+        marchable.append(au_milieu(p, gauche, droite) if fermee else p)
         large = gauche[0][0] + droite[0][0] if fermee else math.inf
         droites = fermee and all(abs(f[0][1][0] * f[1][0] + f[0][1][1] * f[1][1]) > 0.94 for f in facades_)
         if s >= prochains["lanterne"] and facades_[cote][0] and vie.libre("lanternes", p, 7.0):
@@ -176,7 +186,7 @@ def animer(vie, marche, ligne, grille, ville, tirer):
                 vie.contre("pots", p, facade, 0.28, tirer)
             prochains["pot"] = s + tirer.uniform(5, 20)
     if longueur(marchable) > 45 and len(marchable) > 40:
-        vie.places["passants"].append([c for p in marchable[2:-2:3] for c in cm(*p)])
+        vie.places["passants"].append([c for p in lisser(marchable)[2:-2:3] for c in cm(*p)])
 
 
 def main():

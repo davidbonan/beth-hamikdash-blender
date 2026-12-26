@@ -287,5 +287,5 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
       m.visible = oeil.distanceTo(center) - radius < PORTEE_DES_ACCESSOIRES;
     }
   }
-  return { groupe, solides, suivre };
+  return { groupe, solides, suivre, solEn, trajets: rues?.trajets ?? [] };
 }

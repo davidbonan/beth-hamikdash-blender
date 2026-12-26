@@ -106,7 +106,7 @@ const REPOS_VIVANT = tactile ? { definitions: [3, 2.5, 2], antiCrenelage: 2, viv
 // Brutes, les cartes de lumière prennent 370 Mo : de trop sur un téléphone, dont la définition monte au repos.
 const LUMIERE_LOURDE = { cote: tactile ? Infinity : null, brute: Infinity };
 const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
-  habillageEssentiel: false, ville: { accessoires: true, feuilles: true, ombre: 4096, sol: 2048 },
+  habillageEssentiel: false, ville: { accessoires: true, passants: 12, feuilles: true, ombre: 4096, sol: 2048 },
   textures: { decor: Infinity, lumiere: LUMIERE_LOURDE, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
               irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 2048, portee: 40, penombre: true, lointaine: 2048 }, occlusion: { prises: 12, definition: 0.5 },
@@ -118,14 +118,14 @@ const LOURD = { etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, defin
 // `preProfondeur` : à 390 × 844 elle coûte plus de géométrie qu'elle n'épargne de pixels (50 → 39 ms mesurés sans elle).
 // `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
 const LEGER = { dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
-  habillageEssentiel: false, ville: { accessoires: true, feuilles: true, ombre: 2048, sol: 1024 },
+  habillageEssentiel: false, ville: { accessoires: true, passants: 5, feuilles: true, ombre: 2048, sol: 1024 },
   textures: { decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
   halo: { force: 0.08, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 12 }, sanctuaire: { ombre: true, carte: 256 }, feux: { ombre: false, carte: 256 }, figurants: { presents: true, ombre: false },
   fumee: { pas: 16, octaves: 2 }, feuDeLAutel: { flammes: 12, fumee: 18, octaves: 2 }, reflets: null, sondes: true, lueurs: { escarbilles: 120, poussieres: 350, rais: 1500, faisceaux: 20 } };
 
 // `lueurs` : l'étalonnage de cinéma, avec le nombre des escarbilles de l'autel, ceux des poussières du Heikhal et des rais de soleil, et les prises du jour de sa porte ; nul, l'image reste neutre.
-// `ville` : les cuves et les merlons des toits, les arbres à feuilles de près, et les côtés de la carte d'ombre de toute la ville et de celle de son sol ; nul, pas de ville.
+// `ville` : les cuves, les merlons des toits et ce qui vit dans les rues, combien de passants à la fois, les arbres à feuilles de près, et les côtés de la carte d'ombre de toute la ville et de celle de son sol ; nul, pas de ville.
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.
 // Ville sans détail ni ombre, nappes en 512, parokhet en 1024 : c'est le pic du chargement qu'iOS juge, et ce qui l'abaisse en perdant le moins.
 const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 0.55], echelleDepart: 0.7, repos: null, ville: { accessoires: false, feuilles: false, ombre: null, sol: 1024 },

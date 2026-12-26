@@ -15,6 +15,7 @@ HAUTEUR_DE_LA_BLOUSE = 0.28
 ARETE = 0.022
 # m : sous elle, la jambe nue garde sa maille.
 PIED_NU = 0.2
+CHROMA_D_UNE_LAINE_PASSEE = 0.5
 PART_DE_LA_CHROMA, CLARTE_DE_LA_PEAU = 0.60, 1.15
 
 
@@ -40,12 +41,21 @@ def image_de_couleur(objet):
 
 
 def eclaircir_la_peau(objet):
+    _attenuer(objet, _est_peau, PART_DE_LA_CHROMA, CLARTE_DE_LA_PEAU)
+
+
+# Une laine teinte à la garance ou à l'indigo passe au soleil : le générateur la rend neuve.
+def passer_la_teinture(objet):
+    _attenuer(objet, lambda pixels: ~_est_peau(pixels), CHROMA_D_UNE_LAINE_PASSEE, 1.0)
+
+
+def _attenuer(objet, choisir, chroma, eclat):
     image = image_de_couleur(objet)
     pixels = _pixels(image)
-    peau = _est_peau(pixels)
-    rvb = pixels[..., :3][peau]
+    choisis = choisir(pixels)
+    rvb = pixels[..., :3][choisis]
     clarte = (rvb @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[:, None]
-    pixels[..., :3][peau] = np.clip((clarte + (rvb - clarte) * PART_DE_LA_CHROMA) * CLARTE_DE_LA_PEAU, 0.0, 1.0)
+    pixels[..., :3][choisis] = np.clip((clarte + (rvb - clarte) * chroma) * eclat, 0.0, 1.0)
     image.pixels.foreach_set(pixels.ravel())
     image.update()
     image.pack()

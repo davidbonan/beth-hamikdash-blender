@@ -27,6 +27,7 @@ import { parcours } from "./parcours.js";
 import { recherche } from "./recherche.js";
 import { AMA, OEIL, marcheur } from "./marche.js";
 import { compagnonDeMarche } from "./compagnon.js";
+import { passantsDeLaVille } from "./passants.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
 import { veillerAuxPannes } from "./pannes.js";
 import { confier, lireConfie, oublierConfie } from "./memoire.js";
@@ -462,15 +463,15 @@ troupes.charger(TROUPE_LIBRE);
 // Ses habits ne sortent pas du Mikdash, et l'on n'entre dans le Heikhal que pour servir (Yoma 69a ; Rambam, Biat Mikdash 2:2-4) :
 // passé l'Oulam, dont l'emprise tient tout le bâtiment, le visiteur continue par ses propres yeux.
 const SANS_COMPAGNON = EMPRISES.get("oulam");
+async function preparerUnMarcheur(figure) {
+  dallage.confierMobiles(maillagesDe(figure));
+  await rendu.compiler(figure);
+  await rendu.amorcer(figure);
+}
 const compagnon = CINEMA ? null : compagnonDeMarche({
   camera, tete, marche, murs, scene,
   descendre: () => chargeur.loadAsync("./marcheur.glb"),
-  async preparer(figure) {
-    const maillages = maillagesDe(figure);
-    dallage.confierMobiles(maillages);
-    await rendu.compiler(figure);
-    await rendu.amorcer(figure);
-  },
+  preparer: preparerUnMarcheur,
   accompagne: () => film === null && !SANS_COMPAGNON.containsPoint(tete.position) && EMPRISES.get("mur_har_habayit").containsPoint(tete.position),
 });
 const boutonCompagnon = $("#compagnon");
@@ -489,7 +490,7 @@ addEventListener("keydown", (e) => {
 const ombresMobilesPres = (point) => troupes.ombresPres(point) || (compagnon?.visible ?? false);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
-let ville = null;
+let ville = null, passants = null;
 async function poserLaVille(batie) {
   await Promise.all([rendu.compiler(batie.groupe), construireArbres(batie.solides)]);
   await rendu.amorcer(batie.groupe);
@@ -497,6 +498,7 @@ async function poserLaVille(batie) {
   murs.push(...batie.solides);
   scene.add(batie.groupe);
   ville = batie;
+  if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeur.loadAsync("./passants.glb") });
 }
 if (PROFIL.ville) batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
 
@@ -912,6 +914,7 @@ function avancer(dt) {
   const filme = film !== null;
   if (filme) suivreLeFilm(dt); else conduire(dt);
   compagnon?.suivre(dt);
+  passants?.(dt, tete.position);
   depuisLeReleve += dt;
   if (++image % IMAGES_ENTRE_RELEVES === 0) {
     releverLeLieu();
