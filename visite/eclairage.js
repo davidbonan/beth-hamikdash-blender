@@ -326,9 +326,8 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     ombreLointaineTracee = true;
   }
 
-  function suivreSoleil(oeil, ombresMobilesPres) {
+  function suivreSoleil(oeil) {
     if (!ombreLointaineTracee) tracerLOmbreLointaine();
-    if (ombresMobilesPres(ANCRE_OMBRE)) soleil.shadow.needsUpdate = true;
     if (oeil.distanceToSquared(ANCRE_OMBRE) < PAS_OMBRE * PAS_OMBRE) return;
     ANCRE_OMBRE.copy(oeil);
     soleil.target.position.copy(calerSurLesTexels(oeil, directionDeLAstre));

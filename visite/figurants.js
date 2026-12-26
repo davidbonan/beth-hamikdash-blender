@@ -61,7 +61,7 @@ export async function plafonnerLesFigurants(racine) {
   return textures;
 }
 
-export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir, obstacles,
+export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, accueillir, quitter, obstacles,
   distributions, conceptDe }) {
   const troupes = {};
   const chargements = {};
@@ -238,7 +238,7 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
     melangeur.uncacheRoot(troupe);
     const maillages = [];
     troupe.traverse((o) => { if (o.isMesh && o.material !== PRISE) maillages.push(o); });
-    detail.oublier(maillages);
+    quitter(maillages);
     rendreLaMemoire(maillages);
   }
 

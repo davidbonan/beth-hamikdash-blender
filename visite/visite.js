@@ -26,6 +26,7 @@ import { cinema } from "./cinema.js";
 import { parcours } from "./parcours.js";
 import { recherche } from "./recherche.js";
 import { AMA, OEIL, marcheur } from "./marche.js";
+import { ombresMobiles } from "./ombres_mobiles.js";
 import { compagnonDeMarche } from "./compagnon.js";
 import { passantsDeLaVille } from "./passants.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
@@ -202,6 +203,7 @@ const dallage = refleterLesDallages(renderer, scene, camera, {
   caches: [ciel],
 });
 const detail = niveauxDeDetail(scene, camera);
+const ombresQuiBougent = ombresMobiles({ renderer, scene, soleil, tuilesMobiles: detail.tuilesMobiles, troupePres: (point) => troupes.ombresPres(point) });
 // Le film veut chaque image au plein détail, sans qu'un allègement arrivé en cours de prise ne la change.
 function maillagesDe(racine) {
   const maillages = [];
@@ -217,7 +219,12 @@ function alleger(racine) {
 function accueillirTroupe(troupe) {
   const maillages = maillagesDe(troupe);
   dallage.confierMobiles(maillages);
+  ombresQuiBougent.confier(maillages);
   if (!CINEMA) detail.confierMobiles(maillages);
+}
+function quitterLaTroupe(maillages) {
+  detail.oublier(maillages);
+  ombresQuiBougent.oublier(maillages);
 }
 
 // La résolution suit ce que la machine tient. Baisser la définition d'un tiers coûte
@@ -468,7 +475,7 @@ else if (!brut) {
 }
 
 // Les figurants descendent après le Temple : la visite s'ouvre sans les attendre, et on les traverse.
-const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir: accueillirTroupe, obstacles,
+const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, accueillir: accueillirTroupe, quitter: quitterLaTroupe, obstacles,
   distributions: figurants, conceptDe });
 troupes.charger(TROUPE_LIBRE);
 
@@ -477,7 +484,9 @@ troupes.charger(TROUPE_LIBRE);
 const SANS_COMPAGNON = EMPRISES.get("oulam");
 async function preparerUnMarcheur(figure) {
   await plafonnerLesFigurants(figure);
-  dallage.confierMobiles(maillagesDe(figure));
+  const maillages = maillagesDe(figure);
+  dallage.confierMobiles(maillages);
+  ombresQuiBougent.confier(maillages);
   await rendu.compiler(figure);
   await rendu.amorcer(figure);
 }
@@ -508,7 +517,6 @@ boutonCompagnon.onclick = () => { boutonCompagnon.blur(); basculerLeCompagnon();
 addEventListener("keydown", (e) => {
   if (compagnon && e.code === "KeyV" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.target.closest("input, select, [role=dialog]")) basculerLeCompagnon();
 });
-const ombresMobilesPres = (point) => troupes.ombresPres(point) || (compagnon?.visible ?? false);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 let ville = null, passants = null, accueillirLaVille = null;
@@ -743,7 +751,8 @@ function dessiner(dt) {
   for (const u of horloges) u.value += dt;
   eclairage.vaciller(dt);
   troupes.animer(dt);
-  eclairage.suivreSoleil(camera.position, ombresMobilesPres);
+  eclairage.suivreSoleil(camera.position);
+  ombresQuiBougent.demander(camera.position);
   ciel.position.copy(camera.position);
   detail.choisir(HAUTEUR_IMAGE.value);
   ville?.suivre(camera.position, soleil);

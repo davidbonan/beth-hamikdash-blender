@@ -272,6 +272,7 @@ export function niveauxDeDetail(scene, camera) {
     niveler(admis) {
       for (const t of tuiles) poser(t, admis, true);
     },
+    tuilesMobiles: () => tuiles.filter(({ suivie }) => suivie).map(({ maille }) => maille),
     // Les tuiles qui ne bougent pas, sous cette racine : celles qu'une visibilité précalculée peut désigner.
     fixesSous(racine) {
       const dessous = new Set();
