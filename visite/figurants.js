@@ -34,6 +34,32 @@ const MARGE_GESTE = 0.35;
 const MARGE_OBJET = 0.12;
 const HAUTEUR_FLAMME_TORCHE = 0.3;
 
+function texturesDe(racine) {
+  const textures = new Set();
+  racine.traverse((o) => {
+    if (o.isMesh) for (const valeur of Object.values(o.material)) if (valeur?.isTexture) textures.add(valeur);
+  });
+  return [...textures];
+}
+
+function cartesDouces(racine) {
+  const cartes = new Set();
+  racine.traverse((o) => {
+    if (!o.isMesh) return;
+    cartes.add(o.material.lumiereCuite);
+    if (estGenere(o.material)) cartes.add(o.material.normalMap);
+    if (estGenere(o.material) || estPrisEnPose(o.material)) cartes.add(o.material.roughnessMap).add(o.material.metalnessMap);
+  });
+  return cartes;
+}
+
+// Un figurant se lit sur quelques centaines de pixels au plus : le profil léger ramène ses textures à cette mesure.
+export async function plafonnerLesFigurants(racine) {
+  const textures = texturesDe(racine), douces = cartesDouces(racine);
+  await Promise.all(textures.map((t) => plafonner(t, douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants)));
+  return textures;
+}
+
 export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir, obstacles,
   distributions, conceptDe }) {
   const troupes = {};
@@ -131,25 +157,6 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
     }
   }
 
-  function texturesDe(racine) {
-    const textures = new Set();
-    racine.traverse((o) => {
-      if (o.isMesh) for (const valeur of Object.values(o.material)) if (valeur?.isTexture) textures.add(valeur);
-    });
-    return [...textures];
-  }
-
-  function cartesDouces(racine) {
-    const cartes = new Set();
-    racine.traverse((o) => {
-      if (!o.isMesh) return;
-      cartes.add(o.material.lumiereCuite);
-      if (estGenere(o.material)) cartes.add(o.material.normalMap);
-      if (estGenere(o.material) || estPrisEnPose(o.material)) cartes.add(o.material.roughnessMap).add(o.material.metalnessMap);
-    });
-    return cartes;
-  }
-
   // Envoyées d'un bloc à la première image de la troupe, ses textures figeaient la marche : une par image, avant qu'elle n'entre.
   async function envoyerTextures(textures) {
     for (const texture of textures) {
@@ -175,10 +182,7 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
     poserLesDoubles(troupe, doubles);
     await Promise.all(troupe.children.filter(({ name }) => lumiere[name])
       .map((figurant) => eclairerParSonLieu(figurant, lumiere[figurant.name], cartes[figurant.name])));
-    const textures = texturesDe(troupe);
-    // Un figurant se lit sur quelques centaines de pixels au plus : le profil léger ramène ses textures à cette mesure.
-    const douces = cartesDouces(troupe);
-    await Promise.all(textures.map((t) => plafonner(t, douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants)));
+    const textures = await plafonnerLesFigurants(troupe);
     const melangeur = new THREE.AnimationMixer(troupe);
     for (const clip of animations) melangeur.clipAction(clip).play();
     animerLesDoubles(melangeur, animations, doubles);

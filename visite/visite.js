@@ -33,7 +33,7 @@ import { veillerAuxPannes } from "./pannes.js";
 import { confier, lireConfie, oublierConfie } from "./memoire.js";
 import { laisserPeindre, parTranches } from "./fil.js";
 import { ecranDeChargement } from "./chargement.js";
-import { TROUPES, TROUPE_LIBRE, troupesDeFigurants } from "./figurants.js";
+import { TROUPES, TROUPE_LIBRE, plafonnerLesFigurants, troupesDeFigurants } from "./figurants.js";
 import { eclairerLeTemple } from "./eclairage.js";
 import { fetesDuTemple } from "./fete.js";
 import { designation } from "./designation.js";
@@ -464,6 +464,7 @@ troupes.charger(TROUPE_LIBRE);
 // passé l'Oulam, dont l'emprise tient tout le bâtiment, le visiteur continue par ses propres yeux.
 const SANS_COMPAGNON = EMPRISES.get("oulam");
 async function preparerUnMarcheur(figure) {
+  await plafonnerLesFigurants(figure);
   dallage.confierMobiles(maillagesDe(figure));
   await rendu.compiler(figure);
   await rendu.amorcer(figure);

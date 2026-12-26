@@ -98,7 +98,8 @@ class Maille {
     geometrie.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.positions), 3));
     geometrie.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(this.normales), 4, true));
     geometrie.setAttribute("teinte", new THREE.BufferAttribute(new Uint8Array(this.teintes), 4, true));
-    geometrie.setIndex(new THREE.BufferAttribute(new Uint32Array(this.index), 1));
+    const Rang = this.positions.length / 3 > 65535 ? Uint32Array : Uint16Array;
+    geometrie.setIndex(new THREE.BufferAttribute(new Rang(this.index), 1));
     geometrie.computeBoundingSphere();
     return geometrie;
   }
