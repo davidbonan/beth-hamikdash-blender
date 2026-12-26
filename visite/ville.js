@@ -25,9 +25,6 @@ async function lire(adresse) {
   return { entete, mots: new Int16Array(octets, 4 + longueur) };
 }
 
-// Les rayons ne lisent que les positions, les normales et l'index : le reste s'oublie une fois sur la carte graphique.
-const pourLaCarteSeule = (attribut) => attribut.onUpload(function oublier() { this.array = null; });
-
 class Maille {
   positions = []; normales = []; murs = []; reperes = []; index = [];
 
@@ -45,8 +42,8 @@ class Maille {
     const geometrie = new THREE.BufferGeometry();
     geometrie.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.positions), 3));
     geometrie.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(this.normales), 4, true));
-    geometrie.setAttribute("mur", pourLaCarteSeule(new THREE.BufferAttribute(new Int16Array(this.murs), 4)));
-    geometrie.setAttribute("repere", pourLaCarteSeule(new THREE.BufferAttribute(new Uint16Array(this.reperes), 2)));
+    geometrie.setAttribute("mur", new THREE.BufferAttribute(new Int16Array(this.murs), 4));
+    geometrie.setAttribute("repere", new THREE.BufferAttribute(new Uint16Array(this.reperes), 2));
     geometrie.setIndex(new THREE.BufferAttribute(new Uint32Array(this.index), 1));
     geometrie.computeBoundingSphere();
     return geometrie;
