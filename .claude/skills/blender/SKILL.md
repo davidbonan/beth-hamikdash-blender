@@ -21,7 +21,7 @@ Corollaire : le .blend sur le disque date du dernier **export** —
 blockout seul, en headless, jette sa géométrie en quittant. Pour reconstruire *et*
 sauvegarder, il faut donc chaîner blockout, caméras et export dans la même instance.
 
-## Les quinze scripts
+## Les scripts
 
 | Script | Ce qu'il fait | Écrit |
 |---|---|---|
@@ -49,7 +49,8 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_keruvim.py` | les deux keruvim de la kaporet, corps MakeHuman agenouillés et ailes plumées, que le blockout lit | `modele/keruvim.blend` |
 | `modele/beit_hamikdash_parokhet.py` | le motif tissé des Parokhot en carte (R = bombé, G/B = face du tissage, alpha = figure), composé des figures de `modele/tissages/` (guides + gpt-image-2, comme les gravures), que la matière du blockout et la visite lisent | `visite/matieres/parokhet_2048.webp`, `parokhet.json` |
 | `modele/beit_hamikdash_gravures.py` | les figures des parois (keruv, palmette, timora, fleuron, bouton) : atlas de modelé et silhouettes composés des tuiles taillées de `modele/gravures/`, que le blockout lit pour poser chaque figure sur sa paroi | `visite/matieres/gravures_3072.webp`, `gravures.json` |
-| `modele/beit_hamikdash_plan.py` | dessine le plan de la visite à plat : polygones par catégorie, coupes, vieille ville | `visite/plan.json` |
+| `modele/beit_hamikdash_plan.py` | dessine le plan de la visite à plat : polygones par catégorie, coupes | `visite/plan.json` |
+| `modele/beit_hamikdash_plan_de_la_ville.py` | `python3 …`, sans Blender : la vieille ville sur le plan, ses rues et leurs noms, depuis `modele/pays/` (`beit_hamikdash_pays.py -- --noms` les retire d'OpenStreetMap) | `visite/plan_de_la_ville.json` |
 
 Les trois du milieu sont pilotés par le skill **camera**, qui les chaîne dans une
 seule commande. Ce qui suit sert quand on veut les lancer soi-même.

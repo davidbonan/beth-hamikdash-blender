@@ -20,6 +20,8 @@ scène, et vit dans le blockout.
   souterrains aussi.
 - `rues.json` : les rues et leur largeur, les places, la verdure et les arbres d'OSM ; `-- --rues` ne
   retire que lui. beit_hamikdash_sol_de_la_ville.py en peint le sol et y plante les arbres.
+- `noms_des_rues.json` : les rues et les places qui ont un nom, en français, en hébreu et en anglais ; `-- --noms` ne
+  retire que lui. beit_hamikdash_plan_de_la_ville.py les écrit sur le plan de la visite.
 
 Données : © OpenStreetMap contributors (ODbL) ; relief, Mapzen Terrain Tiles (SRTM et
 autres, voir leur attribution). ffmpeg sur le PATH pour décoder les tuiles.
@@ -31,6 +33,7 @@ import struct
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -276,6 +279,34 @@ def _largeur(etiquettes, defaut):
         return defaut
 
 
+def _sous_terre(etiquettes):
+    return etiquettes.get("tunnel", "no") not in ("no", "building_passage") or etiquettes.get("layer", "0").startswith("-")
+
+
+def _si_ecrit(nom, alphabet):
+    return nom if any(unicodedata.name(c, "").startswith(alphabet) for c in nom) else None
+
+
+def noms_des_rues():
+    """OpenStreetMap ne donne le nom français que de quelques rues : les autres prennent leur transcription anglaise.
+    Un nom que personne n'a transcrit reste vide dans cette langue, et la carte s'en passe."""
+    cles = "|".join([*CHAUSSEES, *PAVEES])
+    elements = overpass(f'[out:json][timeout:180];(way["highway"~"^({cles})$"]["name"]({bbox()});'
+                        f'way["place"="square"]["name"]({bbox()}););out geom;')
+    sortie = []
+    for e in sorted(elements, key=lambda e: e["id"]):
+        t = e["tags"]
+        if _sous_terre(t):
+            continue
+        latin = t.get("name:en") or t.get("name:fr") or _si_ecrit(t["name"], "LATIN")
+        genre = t.get("highway")
+        sortie.append({"nom": {"fr": t.get("name:fr", latin), "he": t.get("name:he") or _si_ecrit(t["name"], "HEBREW"), "en": latin},
+                       "largeur": _largeur(t, CHAUSSEES.get(genre) or PAVEES.get(genre, 5)),
+                       "trace": anneau(e["geometry"])})
+    (DOSSIER / "noms_des_rues.json").write_text(json.dumps(sortie, ensure_ascii=False, separators=(",", ":")))
+    print(f"{len(sortie)} rues nommées")
+
+
 def rues():
     cles = "|".join([*CHAUSSEES, *PAVEES])
     verdures = "".join(f'way["{cle}"="{valeur}"]({bbox()});' for cle, valeur in VERDURES)
@@ -287,7 +318,7 @@ def rues():
         if e["type"] == "node":
             sortie["arbres"].append(anneau([e])[0])
             continue
-        if t.get("tunnel", "no") not in ("no", "building_passage") or t.get("layer", "0").startswith("-"):
+        if _sous_terre(t):
             continue
         trace, genre = anneau(e["geometry"]), t.get("highway")
         ferme = trace[0] == trace[-1] and len(trace) > 3
@@ -308,6 +339,8 @@ def main():
     DOSSIER.mkdir(exist_ok=True)
     if "--rues" in sys.argv:
         return rues()
+    if "--noms" in sys.argv:
+        return noms_des_rues()
     pays = {"rocher": {"lat": ROCHER[0], "lon": ROCHER[1], "osm": "n12696348577"},
             "repere": "mètres : x vers l'est, y vers le nord depuis le rocher, z altitude",
             "relief": relief()}
@@ -320,6 +353,7 @@ def main():
     print(f"relief {pays['relief']['n']}², {len(liste)} bâtiments, "
           f"{len(pays['murailles'])} tronçons de muraille")
     rues()
+    noms_des_rues()
 
 
 if __name__ == "__main__":

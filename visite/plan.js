@@ -2,6 +2,7 @@ import { nomDeZone } from "./fiche.js";
 import { ecrire, langue, libelle, texte } from "./langue.js";
 import { gestesDuPlan } from "./gestes_du_plan.js";
 import { allerA } from "./aller_a.js";
+import { nomsDesRues, rueEn } from "./rues_du_plan.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const TAILLE_ETIQUETTE = 13;   // px
@@ -12,7 +13,7 @@ const HAUTEUR_ETAGE = 10;      // mètres : un lieu qui commence plus haut, au-d
 const FENETRE_MINI = 60;       // mètres : ce que la minicarte montre autour du visiteur
 const VUE_OUVERTURE = 150;     // mètres : ce que le plan montre autour du visiteur à l'ouverture
 const PART_ECHELLE = 0.25;     // de la largeur visible, ce que la barre d'échelle du plan couvre au plus
-const LONGUEURS_ECHELLE = [100, 50, 25, 20, 10, 5, 2, 1]; // amot
+const LONGUEURS_ECHELLE = [2000, 1000, 500, 200, 100, 50, 25, 20, 10, 5, 2, 1]; // amot
 const PX_PAR_AMA_MAX = 20;     // au zoom le plus serré
 // Zoomé sur un bâtiment qui a sa coupe, le plan y entre ; il en ressort un peu plus loin, pour ne pas battre au seuil.
 const PART_BASCULE = 0.8;
@@ -94,9 +95,16 @@ function couches(liste, classe) {
   return groupe;
 }
 
+// Par tuile, pour que le navigateur ne peigne que celles du champ ; chaque nature sur toute la ville avant la suivante, sinon une rue s'arrêtait sous la tuile voisine.
 function fondDeVille(ville) {
   const groupe = noeud("g", { class: "ville" });
-  groupe.append(noeud("path", { d: ville.batiments, class: "batiments" }), noeud("path", { d: ville.murailles, class: "murailles" }));
+  const aplats = (classe) => ville.tuiles.filter((t) => t[classe]).map((t) => noeud("path", { d: t[classe], class: classe }));
+  const rues = ville.tuiles.flatMap((t) => Object.entries(t.rues ?? {})).map(([cle, d]) => {
+    const [genre, largeur] = cle.split(" ");
+    return noeud("path", { d, class: genre, "stroke-width": largeur });
+  });
+  groupe.append(...aplats("verdures"), ...rues.filter((r) => r.classList.contains("pavees")), ...aplats("places"),
+    ...rues.filter((r) => r.classList.contains("chaussees")), ...aplats("batiments"), noeud("path", { d: ville.murailles, class: "murailles" }));
   return groupe;
 }
 
@@ -124,7 +132,7 @@ function visiteurDessine() {
   return visiteur;
 }
 
-export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
+export function plan({ dessin, ville, emprises, lieux, entrees, concepts, ama,
   piedsAuPoint, piedsDeLElement, capDuTrajet, allerAuPoint, allerVers, allerElement }) {
   const bouton = document.querySelector("#minicarte .disque");
   const fenetre = document.querySelector("#plan");
@@ -157,12 +165,13 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
   let epingle = null;
   let etiquetage = null;
   // Dessinés une fois : changer de niveau ne fait que les replacer.
-  const ville = fondDeVille(dessin.ville);
+  const fondVille = fondDeVille(ville);
+  const rues = nomsDesRues(ville.rues, repere.versCarte);
   const deSurfaceDessine = couches(dessin.couches, "surface");
   const coupesDessinees = new Map(niveaux.filter((n) => n.coupe).map((n) => [n, couches(n.coupe.couches, n.souterraine ? "coupe souterraine" : "coupe")]));
 
   const gestes = gestesDuPlan(entier, {
-    bornes: repere.cadre(dessin.min, dessin.max),
+    bornes: repere.cadre(ville.min, ville.max),
     echelleMax: PX_PAR_AMA_MAX / ama,
     quandBouge: suivreLaVue,
     quandVise: (x, z) => viser(...repere.versLeMonde(x, z)),
@@ -177,7 +186,7 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
   // Une coupe souterraine ne montre que ses tunnels : le plan de surface, pâli, les situe.
   function dessinerMini(voulu) {
     const fond = noeud("g", { class: voulu.souterraine ? "pale" : "" });
-    fond.append(ville.cloneNode(true), deSurfaceDessine.cloneNode(true));
+    fond.append(fondVille.cloneNode(true), deSurfaceDessine.cloneNode(true));
     mini.replaceChildren(repere.monde(fond, ...(voulu.souterraine ? [coupesDessinees.get(voulu).cloneNode(true)] : []), visiteurDessine()));
     mini.dataset.niveau = voulu.id;
   }
@@ -194,7 +203,7 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
   function afficherNiveau(voulu) {
     niveau = voulu;
     const dessous = noeud("g", { class: voulu.souterraine ? "pale" : "" });
-    dessous.append(ville, deSurfaceDessine);
+    dessous.append(fondVille, deSurfaceDessine);
     const fond = noeud("g", { class: "fonds" });
     fond.append(dessous, ...(voulu.coupe ? [coupesDessinees.get(voulu)] : []));
     // Du plus grand au plus petit : à chaque échelle, les grands lieux se nomment d'abord.
@@ -207,7 +216,7 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
     const marque = noeud("g", { class: "epingle", visibility: "hidden" });
     marque.append(noeud("circle", { class: "pied", r: RAYON_PIED }), noeud("path", { class: "apercu", d: FLECHE }),
       noeud("path", { class: "tete", d: EPINGLE, transform: `translate(0 ${-RAYON_PIED})` }));
-    entier.replaceChildren(repere.monde(fond), etiquettes, repere.monde(visiteur), marque);
+    entier.replaceChildren(repere.monde(fond, ...(voulu.souterraine ? [] : [rues.calque])), etiquettes, repere.monde(visiteur), marque);
     for (const b of choixNiveau.children) b.setAttribute("aria-pressed", String(b.dataset.niveau === voulu.id));
     nommer();
   }
@@ -221,6 +230,7 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
 
   function nommer() {
     for (const t of entier.querySelectorAll("text[data-lieu]")) t.textContent = nomDe(t.dataset.lieu);
+    rues.nommer();
   }
 
   // Un nom ne s'écrit que dans un lieu assez large et libre d'un nom déjà posé, à l'échelle affichée.
@@ -236,6 +246,9 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
       t.classList.toggle("tue", tue);
       if (!tue) poses.push(cadre);
     }
+    const { x, z } = gestes.vue;
+    const l = entier.clientWidth / echelle, h = entier.clientHeight / echelle;
+    rues.placer({ echelle, champ: { x: x - l / 2, y: z - h / 2, l, h }, poses, croise });
   }
 
   // La plus longue barre ronde en amot qui tienne, dite aussi en mètres : le plan est à l'échelle du Temple.
@@ -493,5 +506,5 @@ export function plan({ dessin, emprises, lieux, entrees, concepts, ama,
   });
   addEventListener("resize", () => { if (ouvert()) gestes.regler(gestes.vue); });
 
-  return { suivre, rafraichir, ouvert, ouvrir, viser, choisir: choisirDestination, get epingle() { return epingle; }, get niveau() { return niveau.id; } };
+  return { suivre, rafraichir, rueEn: (x, z) => rueEn(ville.rues, x, z), ouvert, ouvrir, viser, choisir: choisirDestination, get epingle() { return epingle; }, get niveau() { return niveau.id; } };
 }

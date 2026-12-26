@@ -35,7 +35,7 @@ PENTE_MAX = 0.25             # composante verticale de la normale au-delà de la
 BAS_DU_MONDE = -200.0
 # En mètres, dans le repère du glb : x vers l'est, z vers le sud. `releve` : le cadre du relevé ; les rayons ne
 # tombent que dans `zones_relevees`, le Temple et la place du Kotel, puis la bande du kevesh de la para jusqu'au lieu
-# de la sereifa ; `bornes` : jusqu'où la carte se déplace, la ville autour.
+# de la sereifa ; `bornes` : ce que le Temple et ses abords en occupent ; la ville va plus loin (beit_hamikdash_plan_de_la_ville.py).
 RELEVE = dict(x=(-345.0, 830.0), z=(-300.0, 400.0))
 ZONES_RELEVEES = [dict(x=(-345.0, 170.0), z=(-300.0, 400.0)), dict(x=(170.0, 830.0), z=(-20.0, 20.0))]
 BORNES = dict(x=(-420.0, 900.0), z=(-360.0, 460.0))
@@ -480,21 +480,6 @@ def niveau_de_batiment(scene, niveau, surface):
                 couches=coupe_de_batiment(scene, niveau, surface))
 
 
-def ville():
-    """Les bâtiments d'OpenStreetMap et les murailles, dans les bornes de la carte."""
-    def dedans(points):
-        return any(BORNES["x"][0] <= x <= BORNES["x"][1] and BORNES["z"][0] <= z <= BORNES["z"][1] for x, z in points)
-    batiments = []
-    for b in json.loads((PAYS_DOSSIER / "batiments.json").read_text()):
-        anneau = [vers_la_visite(*p) for p in b["anneau"]]
-        if dedans(anneau):
-            batiments.append(anneau)
-    murailles = [[vers_la_visite(*p) for p in trace] for trace in PAYS_DONNEES["murailles"]]
-    murailles = [m for m in murailles if dedans(m)]
-    trait = "".join("M" + "L".join(f"{x:.1f} {z:.1f}" for x, z in m) for m in murailles)
-    return dict(batiments=chemin(batiments), murailles=trait)
-
-
 def main():
     debut = time.time()
     scene = scene_a_plat()
@@ -503,7 +488,7 @@ def main():
     niveaux = [niveau_souterrain(scene, n) if n.get("souterraine") else niveau_de_batiment(scene, n, surface)
                for n in NIVEAUX]
     plan = dict(min=[BORNES["x"][0], BORNES["z"][0]], max=[BORNES["x"][1], BORNES["z"][1]],
-                nord=nord_geographique(), ville=ville(), couches=couches, niveaux=niveaux, etiquettes=points_d_etiquette(faces, scene.lieux))
+                nord=nord_geographique(), couches=couches, niveaux=niveaux, etiquettes=points_d_etiquette(faces, scene.lieux))
     SORTIE.write_text(json.dumps(plan, ensure_ascii=False, separators=(",", ":")))
     print(f"plan · {SORTIE.stat().st_size // 1024} Ko en {time.time() - debut:.0f} s")
 

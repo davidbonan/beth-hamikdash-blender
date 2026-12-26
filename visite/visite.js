@@ -89,8 +89,8 @@ installerLangue(textes);
 // Encadrée par l'accueil, la scène marche seule et se tait : ni barre, ni fiche, ni initiation.
 const CINEMA = new URLSearchParams(location.search).has("cinema");
 document.documentElement.classList.toggle("cinema", CINEMA);
-const [reperes, DESSIN_DU_PLAN, haltesCinema, { parcours: PARCOURS }, ...distributions] =
-  await Promise.all([json("./reperes.json"), json("./plan.json"), CINEMA ? json("./cinema.json") : null,
+const [reperes, DESSIN_DU_PLAN, PLAN_DE_LA_VILLE, haltesCinema, { parcours: PARCOURS }, ...distributions] =
+  await Promise.all([json("./reperes.json"), json("./plan.json"), json("./plan_de_la_ville.json"), CINEMA ? json("./cinema.json") : null,
     json("./parcours.json"), ...Object.values(TROUPES).map((t) => json(t.json))]);
 const figurants = Object.fromEntries(Object.keys(TROUPES).map((nom, i) => [nom, distributions[i]]));
 // Ce que la scène du Temple cadre d'elle-même, avant que les troupes n'y ajoutent leurs figurants.
@@ -633,7 +633,7 @@ function partir(action) {
 }
 
 const planMiddot = plan({
-  dessin: DESSIN_DU_PLAN, emprises: EMPRISES, lieux: LIEUX, concepts: CONCEPTS, ama: AMA,
+  dessin: DESSIN_DU_PLAN, ville: PLAN_DE_LA_VILLE, emprises: EMPRISES, lieux: LIEUX, concepts: CONCEPTS, ama: AMA,
   entrees: reperes.entrees.map((e) => ({ ...e, position: vues.piedsDe(e) })),
   piedsAuPoint: vues.piedsAuPoint, piedsDeLElement: vues.piedsDeLElement, capDuTrajet: vues.capDuTrajet,
   allerAuPoint: (pieds) => partir(() => vues.allerAuPoint(pieds)),
@@ -847,7 +847,7 @@ function afficherPosition() {
   position.textContent = brut
     ? `${(camera.position.x / AMA).toFixed(0)} · ` +
       `${(-camera.position.z / AMA).toFixed(0)} · ${(marche.piedsY / AMA).toFixed(0)} ${texte("amot")}`
-    : (lieuPresent ? CONCEPTS.get(lieuPresent).nom : texte("plan_court"));
+    : (lieuPresent ? CONCEPTS.get(lieuPresent).nom : planMiddot.rueEn(camera.position.x, camera.position.z) ?? texte("plan_court"));
   planMiddot.suivre(camera.position, camera.getWorldDirection(direction), lieuPresent);
 }
 

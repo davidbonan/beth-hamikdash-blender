@@ -993,6 +993,10 @@
     pointer-events: none; font-size: 12px; line-height: 1.2; color: #f3efe6; font-variant-numeric: tabular-nums;
     border: 1px solid var(--plan-bord); border-radius: 6px; background: var(--plan-panneau); backdrop-filter: blur(4px);
   }
+  #plan .credit {
+    position: absolute; bottom: calc(4px + var(--marge-bas)); left: calc(14px + var(--marge-gauche));
+    font-size: 10px; line-height: 1.2; color: #5a5246; text-decoration: none;
+  }
   #plan .echelle i { display: block; height: 5px; border: 1.5px solid #f3efe6; border-top: 0; }
   #plan .echelle p { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 5px; margin: 0; }
   #plan .echelle span { white-space: nowrap; }
@@ -1000,6 +1004,16 @@
   #plan .echelle .metres { color: var(--trait); }
   /* Les teintes du plan, par catégorie : `modele/beit_hamikdash_plan.py` les nomme. */
   .ville .batiments { fill: #e4e1da; stroke: #d6d2c9; stroke-width: .5px; vector-effect: non-scaling-stroke; }
+  .ville .verdures { fill: #dfe8d2; }
+  .ville .places { fill: #fbfaf6; }
+  .ville .chaussees, .ville .pavees { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .ville .chaussees { stroke: #fff; }
+  .ville .pavees { stroke: #faf6ec; }
+  .noms-des-rues path { fill: none; }
+  .noms-des-rues text {
+    fill: #5a5246; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  }
+  .noms-des-rues .tue { display: none; }
   .ville .murailles { fill: none; stroke: #cdbfa3; stroke-width: 3; stroke-linejoin: round; }
   .surface .esplanade { fill: #efe7d5; }
   .surface .place { fill: #e8e6e1; }
@@ -1357,6 +1371,7 @@
       <button class="fermer" type="button" title="Fermer" aria-label="Fermer" data-titre="fermer">×</button>
     </div>
     <div class="echelle"><i></i><p><span class="amot"></span><span class="metres"></span></p></div>
+    <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
   </div>
 </div>
 
