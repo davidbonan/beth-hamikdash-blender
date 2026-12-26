@@ -160,6 +160,8 @@ def composer(*groupes):
 LATERAL = Vector((0.0, 1.0, 0.0))
 DOIGTS = ("index", "middle", "ring", "pinky")
 APPUI = 0.62
+APPUI_DE_COURSE = 0.36
+RETRAIT_DE_COURSE = 0.06     # m : le pied se pose presque sous le corps, et pousse loin derrière
 # Part de la flexion d'un doigt à chaque phalange, et d'un doigt à l'autre : la main détendue plie plus vers l'auriculaire.
 PHALANGES = (0.8, 1.15, 0.75)
 CASCADE = {"index": 0.85, "middle": 1.0, "ring": 1.1, "pinky": 1.2}
@@ -480,6 +482,45 @@ def marche(acteur, phase, foulee, sol=None, levee=0.075):
                     bras_ballant(acteur, "l", avance=-0.15 * c, ecart=0.025),
                     bras_ballant(acteur, "r", avance=0.15 * c, ecart=0.025),
                     doigts(acteur, "l"), doigts(acteur, "r"))
+
+
+# Un pied au sol ou aucun : l'appui est court, et le bassin culmine entre deux appuis au lieu d'y descendre.
+def jambes_de_course(acteur, phase, foulee, levee=0.24):
+    portee = foulee * APPUI_DE_COURSE
+    regles = []
+    for cote, decal in (("l", 0.0), ("r", 0.5)):
+        p = (phase + decal) % 1.0
+        if p < APPUI_DE_COURSE:
+            u = p / APPUI_DE_COURSE
+            avance, hauteur = portee * (0.5 - u), 0.0
+            tangage = 0.75 * lisse((u - 0.45) / 0.55)
+        else:
+            u = (p - APPUI_DE_COURSE) / (1.0 - APPUI_DE_COURSE)
+            avance = portee * (lisse(u) - 0.5)
+            hauteur = levee * math.sin(math.pi * u ** 0.8)
+            tangage = 0.75 + 0.35 * lisse(u / 0.3) if u < 0.3 else 1.10 * (1.0 - lisse((u - 0.3) / 0.6))
+        regles.append(pied(acteur, cote, DEVANT * (avance - RETRAIT_DE_COURSE) + HAUT * hauteur, tangage, "balle"))
+    c = math.cos(TOUR * phase)
+    envol = -math.cos(2.0 * TOUR * (phase - APPUI_DE_COURSE / 2.0))
+    regles.append(bassin(HAUT * (0.035 * envol - 0.055), lacet=-0.10 * c, tangage=0.06, roulis=0.03 * c))
+    regles.append(buste(flexion=0.13, torsion=0.20 * c))
+    regles.append(tete(flexion=-0.12, lacet=-0.08 * c))
+    return composer(*regles)
+
+
+# `elan` va de -1, le coude tiré en arrière, à 1, le poing devant la poitrine.
+def bras_de_course(acteur, cote, elan):
+    s = 1.0 if cote == "l" else -1.0
+    poing = (acteur.epaule[cote] + DEVANT * (0.19 + 0.15 * elan) + HAUT * (-0.27 + 0.09 * elan)
+             + GAUCHE * (s * (0.05 - 0.05 * elan)))
+    return bras(acteur, cote, acteur.au("spine_03", poing))
+
+
+def course(acteur, phase, foulee):
+    c = math.cos(TOUR * phase)
+    return composer(jambes_de_course(acteur, phase, foulee),
+                    bras_de_course(acteur, "l", -c), bras_de_course(acteur, "r", c),
+                    doigts(acteur, "l", flexion=0.9, pouce=0.5), doigts(acteur, "r", flexion=0.9, pouce=0.5))
 
 
 def debout(acteur, horloge, t, graine=0.0, regard=0.10):

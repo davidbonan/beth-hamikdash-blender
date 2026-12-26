@@ -22,6 +22,10 @@ MAIN = 0.17
 # Bras écartés, la manche ample qui pend suit le bras dont elle est plus près que du tronc ; entre les deux, sur cette bande, elle se partage.
 BANDE = 0.04
 PONT = 0.006
+# Au-dessus de la cheville, une coupe plus large que ce rayon est une robe longue, non une jambe nue.
+RAYON_DU_MOLLET = 0.06
+# Jusqu'à cette distance de l'axe du mollet, la robe le suit : il la pousse au lieu de la percer.
+ROBE_POUSSEE = 0.19
 COTE_DES_TEXTURES = 1024
 DU_BRAS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
 
@@ -165,6 +169,34 @@ def _adoucir(valeurs, voisins, passes):
     return valeurs
 
 
+# Le générateur ne met pas les jambes sur les os : leur axe se lit dans la maille, à la cheville.
+def _axes_des_mollets(h, co):
+    axes = {}
+    z = co[:, 2] - h.sol
+    for cote, s in (("l", 1.0), ("r", -1.0)):
+        coupe = co[(co[:, 0] * s > 0.0) & (z > 0.10) & (z < 0.16)][:, :2]
+        if not len(coupe):
+            return {}
+        axe = (coupe.min(0) + coupe.max(0)) / 2
+        if np.linalg.norm(coupe - axe, axis=1).max() > RAYON_DU_MOLLET:
+            return {}
+        axes[cote] = axe
+    return axes
+
+
+# Pesée comme la jupe, la jambe nue restait au bassin et se cassait à la cheville.
+def _suivre_les_mollets(h, axes, p, jupe):
+    genou = h.rig.data.bones["calf_l"].head_local.z
+    if not axes or not h.sol + 0.12 <= p[2] < genou:
+        return jupe
+    ecart = min(float(np.linalg.norm(p[:2] - axe)) for axe in axes.values())
+    suit = G.lisse((ROBE_POUSSEE - ecart) / (ROBE_POUSSEE - RAYON_DU_MOLLET)) * G.lisse((genou - p[2]) / 0.25)
+    # La robe passe d'une jambe à l'autre en fondu ; une jambe n'est que d'un côté.
+    gauche = float(p[0] > 0.0) if ecart < RAYON_DU_MOLLET else G.lisse((p[0] / 0.09 + 1.0) / 2.0)
+    mollets = {"calf_l": suit * gauche, "calf_r": suit * (1.0 - gauche)}
+    return _normaliser({g: (1.0 - suit) * jupe.get(g, 0.0) + mollets.get(g, 0.0) for g in set(jupe) | set(mollets)})
+
+
 def _poids(h, co, aretes, matrices):
     os_deformants = {b.name for b in h.rig.data.bones if b.use_deform}
     pose = peau_posee(h, matrices)
@@ -183,13 +215,14 @@ def _poids(h, co, aretes, matrices):
     voisins = _voisins(co, aretes)
     du_bras = [G.lisse((arbres["tronc"].find(p)[2] - arbres["bras"].find(p)[2]) / BANDE + 0.5) for p in co]
     du_bras = _adoucir(np.minimum(du_bras, _tissu_du_bras(co, voisins, matrices, h)), voisins, 4)
+    axes = _axes_des_mollets(h, co)
     poids = []
     for p, bras in zip(co, du_bras):
         j = indices["corps"][arbres["corps"].find(p)[1]]
         if h.tete_[j] or h.cou[j] or p[2] < h.sol + 0.12:
             poids.append(proches("corps", p))
             continue
-        buste = poids_de(h, "buste", Vector(p)) if bras < 1.0 else {}
+        buste = _suivre_les_mollets(h, axes, p, poids_de(h, "buste", Vector(p))) if bras < 1.0 else {}
         membre = proches("bras", p) if bras > 0.0 else {}
         poids.append(_normaliser({g: bras * membre.get(g, 0.0) + (1.0 - bras) * buste.get(g, 0.0)
                                   for g in set(membre) | set(buste)}))

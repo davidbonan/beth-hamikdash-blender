@@ -1,4 +1,4 @@
-"""Blender -b --python-exit-code 1 -P modele/beit_hamikdash_marcheur.py — écrit visite/marcheur.glb : le cohen que le visiteur accompagne, qui marche et qui se tient."""
+"""Blender -b --python-exit-code 1 -P modele/beit_hamikdash_marcheur.py — écrit visite/marcheur.glb : le cohen que le visiteur accompagne, qui marche, qui court et qui se tient."""
 import pathlib
 import sys
 
@@ -15,9 +15,11 @@ from figurants.genere import passer_son_tour  # noqa: E402
 from figurants.mise_en_scene import IMAGES  # noqa: E402
 
 COHEN = Gabarit(1.72, age=0.58)
-# m, s : leur rapport est VITESSE_DU_PAS dans visite/compagnon.js.
+# m : FOULEES dans visite/compagnon.js.
 FOULEE = 1.5
+FOULEE_DE_COURSE = 2.4
 DUREE_DU_PAS = 1.2
+DUREE_DE_LA_COURSE = 0.8
 DUREE_DE_L_ATTENTE = 12.0
 
 
@@ -39,6 +41,10 @@ def pas(acteur, horloge, t):
     return G.marche(acteur, t / horloge.duree % 1.0, FOULEE)
 
 
+def course(acteur, horloge, t):
+    return G.course(acteur, t / horloge.duree % 1.0, FOULEE_DE_COURSE)
+
+
 def attente(acteur, horloge, t):
     return G.composer(G.debout(acteur, horloge, t), *(regle for cote in "lr" for regle in (
         G.bras_ballant(acteur, cote, ecart=0.025), G.doigts(acteur, cote))))
@@ -54,6 +60,7 @@ def main():
     plisser_la_robe(h, corps)
     eclaircir_la_peau(corps)
     enregistrer(h, "pas", DUREE_DU_PAS, pas)
+    enregistrer(h, "course", DUREE_DE_LA_COURSE, course)
     enregistrer(h, "attente", DUREE_DE_L_ATTENTE, attente)
     exporter([h], DOSSIER / "marcheur.glb")
 
