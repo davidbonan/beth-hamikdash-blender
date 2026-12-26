@@ -52,7 +52,7 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_plan.py` | dessine le plan de la visite à plat : polygones par catégorie, coupes | `visite/plan.json` |
 | `modele/beit_hamikdash_plan_de_la_ville.py` | `python3 …`, sans Blender : la vieille ville sur le plan, ses rues et leurs noms, depuis `modele/pays/` (`beit_hamikdash_pays.py -- --noms` les retire d'OpenStreetMap) | `visite/plan_de_la_ville.json` |
 | `modele/beit_hamikdash_vie_de_la_ville.py` | `python3 …`, ~5 s : étals, linge, lanternes, arcs et chemins des passants, entre les façades d'OSM ; à relancer si `modele/pays/` change | `visite/vie_de_la_ville.json` |
-| `modele/beit_hamikdash_marcheur.py` | le cohen de la vue à la 3ᵉ personne : pas et attente, ~8 s | `visite/marcheur.glb` |
+| `modele/beit_hamikdash_marcheur.py` | le cohen de la vue à la 3ᵉ personne : pas, course et attente, ~8 s | `visite/marcheur.glb` |
 | `modele/beit_hamikdash_passants.py` | les passants de la vieille ville, tous juifs, ~10 s | `visite/passants.glb` |
 | `modele/beit_hamikdash_sondes_du_sol.py` | sous le verrou de cuisson, ~2 min 30 : la lumière que le marcheur reçoit en chaque point du Har HaBayit ; après une retouche de lumière ou du décor | `visite/lumiere_du_sol.json` |
 
