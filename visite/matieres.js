@@ -372,6 +372,8 @@ float empreinteMax(){ return regard.pixel / regard.incidence; }
 // la nappe se moyenne — ce qui est exactement ce qu'on veut d'elle.
 
 const float AMA = ${flottant(AMA)};
+// Le cœur du mur ouest et des murs nord et sud des cours : au-delà, le parement ne voit plus la cour.
+const vec2 MILIEU_DU_MUR = vec2(189.5, 70.0) * AMA;
 const float JOINT = ${flottant(APPAREIL.joint)};     // largeur du joint entre deux blocs, en amot : un trait fin, pas une rainure
 const float LISERE = ${flottant(APPAREIL.lisere)};     // liseré ciselé qui le borde
 const float PIERRE_COURTE = ${flottant(APPAREIL.longueurs[0])}, PIERRE_LONGUE = ${flottant(APPAREIL.longueurs[1])};
@@ -2078,7 +2080,8 @@ export function habiller(materiau, horloges, jeux) {
             #if defined(PIERRE_DE_COUR) && FAMILLE != 13
               // La pierre à l'abri reçoit davantage de lumière réfléchie par
               // les parements. Laisser au dallage sa réponse propre.
-              rebond = mix(vec3(1.06, 1.01, 0.79), vec3(1.16, 1.12, 0.96), mPartDuCiel);
+              bool mDehors = abs(vMonde.z) > MILIEU_DU_MUR.y || vMonde.x < -MILIEU_DU_MUR.x;
+              if (!mDehors) rebond = mix(vec3(1.06, 1.01, 0.79), vec3(1.16, 1.12, 0.96), mPartDuCiel);
             #endif
             mCuite *= mix(vec3(1.0), rebond, smoothstep(0.25, 0.55, mPartDuCiel) * uCalcaire);
           #endif

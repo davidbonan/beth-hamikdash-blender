@@ -239,6 +239,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     rendu.eclairerLAir(astreDu(voulu), lumieres.astre.couleur, rayonsDu(voulu));
     rendu.eclairerLeFeu(astreDu(voulu), lumieres.astre, lumieres.cuite);
     rendu.teinterLaLumiereCuite(lumieres.chaleurCuite);
+    rendu.lueurs.regler({ nuit: lumieres.lueurs });
   }
 
   function eclairerAu(voulu) {
@@ -321,6 +322,12 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     soleil.shadow.needsUpdate = true;
   }
 
+  // L'emprise du Heikhal compte ses cellules : sa nef a la largeur et la hauteur du Kodesh HaKodashim (Middot 4:6-7).
+  function nefDuHeikhal() {
+    const { min, max } = emprises.get("kodesh_hakodashim");
+    return new THREE.Box3(new THREE.Vector3(max.x, min.y, min.z), new THREE.Vector3(emprises.get("portes_heikhal").max.x, max.y, max.z));
+  }
+
   // Three ne refait pas seul les environnements après une perte de contexte.
   function refaireLesReflets() {
     for (const m of Object.keys(reflets)) {
@@ -334,6 +341,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   allumerMenora(reperes.flammes);
   allumerLesSalles(reperes.lueurs);
   eclairerKodeshHakodashim(reperes.arche, reperes.braises);
+  rendu.lueurs.dorerLaSalle(nefDuHeikhal(), emprises.get("portes_heikhal"));
 
   return {
     passerAu, vaciller, suivreSoleil, refaireLesReflets,

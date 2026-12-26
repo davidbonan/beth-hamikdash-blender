@@ -55,6 +55,18 @@ export const OMBRE_LOINTAINE = {
   uPenteProche: { value: new THREE.Matrix3() },
 };
 
+// Hors de la carte, rien ne porte d'ombre : l'air y est au soleil.
+const BIAIS_DANS_L_AIR = 0.4 / COURSE_LOINTAINE;
+export const AU_SOLEIL = /* glsl */`
+    #include <packing>
+    uniform sampler2D uCarteLointaine;
+    uniform mat4 uOmbreLointaine;
+    float auSoleil(vec3 p){
+      vec3 coord = (uOmbreLointaine * vec4(p, 1.0)).xyz;
+      if (any(lessThan(coord, vec3(0.0))) || any(greaterThan(coord, vec3(1.0)))) return 1.0;
+      return step(coord.z - ${BIAIS_DANS_L_AIR.toFixed(6)}, unpackRGBAToDepth(texture2D(uCarteLointaine, coord.xy)));
+    }`;
+
 export function porterAuLoin(maillage) {
   maillage.layers.enable(CALQUE_LOINTAIN);
 }

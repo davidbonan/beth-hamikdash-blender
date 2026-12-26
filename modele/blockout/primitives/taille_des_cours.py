@@ -27,24 +27,35 @@ class Pierres:
         self.axes = axes
         self.sommets, self.faces, self.uv = [], [], []
 
-    def assise(self, bornes, profil):
-        u0, u1, v0, v1, bas, haut = bornes
-        graine = alea(self.nom, len(self.faces))
-        largeur, profondeur = profil
-        rive = min(largeur * (0.65 + 0.35 * graine), (u1 - u0) / 4, (v1 - v0) / 4)
+    def dalle(self, bornes, profil):
+        bas, haut = bornes[-2:]
         # CHOIX : le fond des deux chanfreins se rejoint. Pas de jour entre
         # les blocs ni de déplacement du niveau de marche.
-        fond = haut - profondeur
+        self._bloc(bornes, profil[0], ((bas, 0), (haut - profil[1], 0), (haut, 1)))
+
+    def assise(self, bornes, profil):
+        """Un mur se voit de la cour et du dehors : la pierre est taillée sur ses deux faces."""
+        bas, haut = bornes[-2:]
+        creux = profil[1]
+        self._bloc(bornes, profil[0], ((bas, 1), (bas + creux, 0), (haut - creux, 0), (haut, 1)))
+
+    def _bloc(self, bornes, largeur, niveaux):
+        """`niveaux` : du dos à la face, la profondeur et le champ, 1 au nu de la pierre, 0 au fond du joint."""
+        u0, u1, v0, v1 = bornes[:4]
+        graine = alea(self.nom, len(self.faces))
+        rive = min(largeur * (0.65 + 0.35 * graine), (u1 - u0) / 4, (v1 - v0) / 4)
         depart = len(self.sommets)
-        for z, retrait, champ in ((bas, 0, 0), (fond, 0, 0), (haut, rive, 1)):
+        for z, champ in niveaux:
+            retrait = rive * champ
             for u, v in ((u0 + retrait, v0 + retrait), (u1 - retrait, v0 + retrait),
                          (u1 - retrait, v1 - retrait), (u0 + retrait, v1 - retrait)):
                 point = (u, v, z)
                 self.sommets.append(tuple(point[abs(i)-1] * (1 if i > 0 else -1) for i in self.axes))
                 self.uv.append((champ, graine))
+        dernier = depart + 4 * (len(niveaux) - 1)
         self.faces.append(tuple(depart + i for i in (3, 2, 1, 0)))
-        self.faces.append(tuple(depart + i for i in (8, 9, 10, 11)))
-        for base in (depart, depart + 4):
+        self.faces.append(tuple(dernier + i for i in range(4)))
+        for base in range(depart, dernier, 4):
             for i in range(4):
                 a, b = base + i, base + (i + 1) % 4
                 self.faces.append((a, b, b + 4, a + 4))
@@ -55,7 +66,7 @@ class Pierres:
 
 
 def parement(nom, pan, col):
-    """Face extérieure de la chambre, portes réservées dans le même appareil."""
+    """Mur taillé sur ses deux faces, portes réservées dans le même appareil."""
     (x0, x1, y0, y1, z0, z1), cote, baie = pan
     # Repères directs (longueur, verticale, normale sortante).
     axes, debut, fin, dos, face = {
@@ -95,5 +106,5 @@ def daller(nom, terrasse, col):
             for vide in vides:
                 blocs = [reste for bloc in blocs for reste in _retrancher(bloc, vide)]
             for bloc in blocs:
-                sol.assise(bloc, (JOINT_DALLE, CREUX_DALLE))
+                sol.dalle(bloc, (JOINT_DALLE, CREUX_DALLE))
     sol.poser(col, dalle_posee())

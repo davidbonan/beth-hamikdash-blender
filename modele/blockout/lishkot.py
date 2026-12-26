@@ -11,11 +11,11 @@ from .primitives.matieres import (MAT_AVNET, MAT_BRONZE, MAT_CEDRE, MAT_CEDRE_LA
 from .primitives.volumes import (alea, box, cone, cyl, cyl_between, empty, graver, lampe, mesh_from_pydata,
                                  ner_sur_tablette, plaque, prism, revolution, sphere, tore)
 from .primitives.gravures import petur_tzitz
-from .primitives.ouvrages import (ECART_LISHKA, LISHKA_CORNICHE, LISHKA_DEBORD, LISHKA_PAREMENT, LISHKA_SOCLE,
+from .primitives.ouvrages import (ECART_LISHKA, LISHKA_CORNICHE, LISHKA_DEBORD, LISHKA_PAREMENT,
                                   MESIBA_PORTE, PORTE_LISHKA, PORTE_SHAAR, VANTAIL_EP, Porte, aliyah, dalle_percee,
                                   dalle_trouee, escalier, escalier_a_vis, kippa, lishka, maake, medura,
                                   moulure, paroi_percee, puits_de_mesiba, table_de_service, terrasse_de_porte,
-                                  vantail)
+                                  vantail, vantaux_replies)
 from .azara import (AX1, AXE_MUR_N, AY0, AY1, GAZIT_X0, GAZIT_X1, GOLA_X0, GOLA_X1, H_PISHPESH, MOKED_X0,
                     MOKED_X1, NORD_INT, NORD_Y0, NORD_Y1, PISHPESHIM, PORTE_MAYIM, PORTE_MOKED, PORTE_NITZOTZ,
                     POURTOUR_Y1, SAILLIE, SAILLIE_INT, T, X_DOUKHAN)
@@ -46,7 +46,7 @@ MK_X0, MK_X1 = MOKED_X0 + LISHKA_PAREMENT, MOKED_X1 - LISHKA_PAREMENT
 MK_Y0, MK_Y1 = NORD_Y0 + LISHKA_PAREMENT, NORD_Y1 - LISHKA_PAREMENT
 KIPPA_CLE = KIPPA_NAISSANCE + KIPPA_RAYON
 lishka("Beit_HaMoked", MOKED_X0, MOKED_X1, NORD_Y0, NORD_Y1, Z_EZN, KIPPA_NAISSANCE, "80_Lishkot",
-       [Porte("N", *PORTE_SHAAR, Z_AZ), Porte("S", *PORTE_SHAAR, Z_AZ, metal=MAT_OR())],
+       [Porte("N", *PORTE_SHAAR, Z_AZ, vantaux=False), Porte("S", *PORTE_SHAAR, Z_AZ, metal=MAT_OR(), vantaux=False)],
        tremies=[(MK_X0, MK_X1, MK_Y0, MK_Y1)])
 kippa("Beit_HaMoked_kippa", MK_X0, MK_X1, MK_Y0, MK_Y1, KIPPA_NAISSANCE - LISHKA_CORNICHE, KIPPA_NAISSANCE,
       KIPPA_RAYON, "80_Lishkot")
@@ -67,12 +67,16 @@ box("Beit_HaMoked_S_pishpash", VANTAIL_O[0] + 0.05, VANTAIL_O[1] - 0.05, PISHPAS
     PISHPASH[2] + 0.02, PISHPASH[3] - 0.02, "80_Lishkot", MAT_OR())
 tore("Beit_HaMoked_S_pishpash_tabaat", VANTAIL_O[1] + 0.02, PISHPASH[1] - 0.4, Z_AZ + 2.4, 0.18, 0.035,
      "80_Lishkot", MAT_FER(), rotation=(0, math.pi / 2, 0))
+# Celui du 'Heil est un שער lui aussi (Middot 1:7), donc d'or (2:3). Rabattus dans la salle, ses vantaux
+# masqueraient les portes des deux kitonot du nord : ils se plient dans l'embrasure. CHOIX.
+vantaux_replies("Beit_HaMoked_N_vantail", ("x", NORD_Y1, 1), Porte("N", *PORTE_SHAAR, Z_AZ, PORTE_MOKED), LISHKA_PAREMENT,
+                "80_Lishkot", MAT_OR())
 # CHOIX : la terrasse du 'Heil s'arrête au socle, la volée longe donc la façade vers l'ouest et y revient passé l'angle.
 PERRON_L = 4
 PERRON_Y = (POURTOUR_Y1, POURTOUR_Y1 + PERRON_L)
 PERRON_X0, PERRON_X1 = PORTE_MOKED - 5, PORTE_MOKED + 5
 PERRON_PIED = PERRON_X0 - (Z_AZ - Z_EZN)
-box("Beit_HaMoked_perron_seuil", PERRON_X0, PERRON_X1, NORD_Y1, POURTOUR_Y1, Z_EZN + LISHKA_SOCLE, Z_AZ, "80_Lishkot")
+box("Beit_HaMoked_perron_seuil", PERRON_X0, PERRON_X1, NORD_Y1, POURTOUR_Y1, Z_EZN, Z_AZ, "80_Lishkot")
 box("Beit_HaMoked_perron_palier", PERRON_X0, PERRON_X1, *PERRON_Y, Z_EZN, Z_AZ, "80_Lishkot")
 escalier("Beit_HaMoked_escalier", PERRON_PIED, PERRON_X0, *PERRON_Y, Z_EZN, Z_AZ, "-x", "80_Lishkot")
 box("Beit_HaMoked_perron_assise", PERRON_PIED - PERRON_L, PERRON_X1, *PERRON_Y, Z_HAR, Z_EZN, "80_Lishkot")

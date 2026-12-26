@@ -703,11 +703,13 @@ function accorderExposition(dt) {
 }
 // L'air ne rend que le ciel : sous un toit il n'a rien à rendre, et son voile couvrait le cèdre des lishkot.
 // Les faisceaux des fenêtres, flous à la taille de la carte d'ombre, voilaient d'une fumée les salles qui vivent à leurs lampes.
-let faisceaux = 1;
+let faisceaux = 1, cielOuvert = 1;
 function accorderAir(part) {
   brume.density += (AIR_DEHORS * (1 - oeilAdapte.fermeture) - brume.density) * part;
   faisceaux += ((SANS_ADAPTATION.has(lieuPresent) ? 0 : 1) - faisceaux) * part;
+  cielOuvert += (1 - oeilAdapte.fermeture - cielOuvert) * part;
   rendu.ouvrirLAir(faisceaux);
+  rendu.lueurs.regler({ dedans: 1 - faisceaux, cielOuvert });
 }
 
 function releverLeLieu() {
@@ -975,6 +977,7 @@ window.__focale = (mm) => {
 window.__echelle = (voulue) => { echelle = voulue; redimensionner(); dessiner(0); };
 // Une mesure de rythme se prend sans repos : l'image posée ne se retrace plus.
 window.__repos = (permis) => { reposPermis = permis; };
+window.__lueurs = (force) => { rendu.lueurs.regler({ force }); dessiner(0); };
 window.__reflets = (voulus) => { dallage.allumer(voulus); dessiner(0); };
 window.__etat = () => {
   const e = new THREE.Euler(0, 0, 0, "YXZ").setFromQuaternion(camera.quaternion);

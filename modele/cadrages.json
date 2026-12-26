@@ -511,6 +511,32 @@
       ],
       "focale": 20,
       "moment": "aube"
+    },
+    {
+      "id": "feu_avant_l_aube",
+      "position": [-3.0, 1.55, 11.0],
+      "cible": [-15.4, 6.0, 4.0],
+      "focale": 28,
+      "moment": "avant_l_aube"
+    },
+    {
+      "id": "nikanor_avant_l_aube",
+      "position": [13.0, 0.5, -1.6],
+      "cible": [-28.0, 5.5, 1.0],
+      "focale": 38,
+      "moment": "avant_l_aube"
+    },
+    {
+      "id": "heikhal_vers_la_porte",
+      "position": [-56.0, 4.5, 1.0],
+      "cible": [-45.8, 7.0, -0.5],
+      "focale": 28
+    },
+    {
+      "id": "feu_jour",
+      "position": [-3.0, 1.55, 11.0],
+      "cible": [-15.4, 6.0, 4.0],
+      "focale": 28
     }
   ],
   "trajets": [
@@ -742,6 +768,18 @@
         {
           "secondes": 2
         }
+      ]
+    },
+    {
+      "id": "approche_du_feu",
+      "note": "avant l'aube, vers le Mizbea'h puis en lui tournant le dos : le coût des lueurs du feu, et qu'elles ne sautent pas en sortant du champ",
+      "depart": [3.0, 1.55, 11.0],
+      "cible": [-15.4, 6.0, 4.0],
+      "focale": 24,
+      "moment": "avant_l_aube",
+      "etapes": [
+        { "vers": [-6.5, 1.55, 11.0], "secondes": 4 },
+        { "cible": [-6.5, 3.0, -15.0], "secondes": 3 }
       ]
     }
   ]

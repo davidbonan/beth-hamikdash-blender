@@ -30,7 +30,7 @@ $BLENDER -b -P .claude/skills/realisme/mesurer.py -- render/realisme/<a> render/
 | `clarte.json` | `mesurer.py` : par cadrage et par zone, L* p5 / médiane / p95, part écrêtée, contraste local |
 
 `--seulement id,id` restreint cadrages et trajets ; Blender prend aussi `--seulement` et `--echantillons`.
-`--format LxH@densité` : un cadre de téléphone dans Chromium. `--contributions` : chaque cadrage aussi en `<id>__soleil_seul`, `__sans_<apport>`, `__seul_<apport>`, `__sans_corrections`, à exposition figée (apports de `window.__contributions` dans `visite.js`). `--parts apport=dose,…` : toute la visite avec ces doses, relatives aux valeurs du moteur (1 = inchangé).
+`--format LxH@densité` : un cadre de téléphone dans Chromium. `--lueurs` : avec l'étalonnage et les lueurs de cinéma, coupés par défaut. `--contributions` : chaque cadrage aussi en `<id>__soleil_seul`, `__sans_<apport>`, `__seul_<apport>`, `__sans_corrections`, à exposition figée (apports de `window.__contributions` dans `visite.js`). `--parts apport=dose,…` : toute la visite avec ces doses, relatives aux valeurs du moteur (1 = inchangé).
 Blender : `--soleil hauteur[,azimut]` essaie une autre heure ; `--ciel <panorama.hdr>` remplace le ciel par un panorama de `render/realisme/ciels/` (`modele/references/telecharger.py`), son soleil devenant la lampe. La visite n'en sait rien.
 
 ## Lire les chiffres

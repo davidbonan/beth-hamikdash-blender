@@ -7,9 +7,9 @@ from .primitives.volumes import (BALUSTRE, FENTES_GZIR, alea, box, colonne_canne
                                  piece_tournee, plage, prism, revolution, tube_between)
 from .primitives.gravures import bandeau_fleurons
 from .primitives.taille_des_cours import parement
-from .primitives.ouvrages import (BANDEAU, CORNICHE, ENCADREMENT_SHAAR, FILET_OR, PILASTRE_CHAPITEAU,
+from .primitives.ouvrages import (BANDEAU, BANDEAU_CHAMBRE, CORNICHE, ENCADREMENT_SHAAR, FILET_OR, PILASTRE_CHAPITEAU, Porte,
                                   SAILLIE_BANDEAU, SAILLIE_MOULURE, SOCLE, battants, ceinture, moulure,
-                                  pilastre, poseur, shaar)
+                                  pilastre, poseur, shaar, vantaux_replies)
 from .har_habayit import HX1, MUR_HAR
 from .mehilot_haaron.trace import RITZPA_MESHUNA, Z_TETE
 
@@ -53,8 +53,6 @@ CADRE_LISHKA_EN = 2.5
 CRETE_LISHKA_EN = Z_EZN + H_LISHKA_EN + max(zh for _, zh, _ in CORNICHE)
 # CHOIX de taille : deux listels encadrent un bandeau en retrait. La saillie
 # maximale et les niveaux restent ceux du bandeau de l'enceinte.
-BANDEAU_CHAMBRE = ((0, 0.18, 0.74), (0.18, 0.38, 1), (0.38, 1.10, 0.74),
-                   (1.10, 1.30, 1), (1.30, 1.70, 0.40))
 PAREMENT_LIBRE_LISHKA_EN = (Z_EZN + max(zh for _, zh, _ in SOCLE), SOUS_CORNICHE_LISHKA_EN - PILASTRE_CHAPITEAU)
 Z_BANDEAU_LISHKA_EN = (sum(PAREMENT_LIBRE_LISHKA_EN) - max(zh for _, zh, _ in BANDEAU_CHAMBRE)) / 2
 
@@ -92,6 +90,7 @@ for nm, xa, ya, cour in (("Nezirim_SE", EX1 - 40, -67.5, "N"), ("Etzim_NE", EX1 
             # il ne reçoit qu'un cadre de pierre.
             shaar(f"{nom}_cadre", parois[side], (a + b) / 2, Z_EZN, SOUS_CORNICHE_LISHKA_EN, e,
                   "10_EzratNashim", MAT_PIERRE(), largeur=6, hauteur=12, cadre=CADRE_LISHKA_EN)
+            vantaux_replies(f"{nom}_vantail", parois[side], Porte(side, 6, 12, Z_EZN, (a + b) / 2), e, "10_EzratNashim")
     ceinture(f"Lishkat_{nm}_couronnement", xa, xb, ya, yb, e,
              Z_EZN + H_LISHKA_EN, CORNICHE, "10_EzratNashim",
              filet=MAT_OR() if FILET_OR else None)

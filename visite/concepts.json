@@ -816,7 +816,7 @@
       "prefixes": [
         "Beit_HaMoked_S_cadre",
         "Beit_HaMoked_N_cadre",
-        "Beit_HaMoked_S_vantail",
+        "Beit_HaMoked_S_vantail", "Beit_HaMoked_N_vantail",
         "Beit_HaMoked_S_pishpash"
       ]
     },

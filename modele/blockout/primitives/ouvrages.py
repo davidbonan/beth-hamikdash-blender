@@ -2,7 +2,7 @@ import bpy
 import math
 from typing import NamedTuple
 
-from .matieres import MAT_CEDRE, MAT_MARBRE_HERODE, braise
+from .matieres import MAT_BRONZE, MAT_CEDRE, MAT_MARBRE_HERODE, MAT_OR, braise
 from .parametres import m
 from .volumes import _lisser, box, braises, cyl, mesh_from_pydata, morceau_de_mur, piece_tournee, plage, prism, tore
 from .gravures import largeur_gravure, timora
@@ -13,13 +13,13 @@ from .gravures import largeur_gravure, timora
 # soleil de l'aube y est à 12° au-dessus de l'horizon et à 15° de l'axe de la caméra,
 # donc dans son dos : les faces est que le plan regarde sont éclairées de face, un
 # ressaut vertical n'y creuse aucune ombre — seul un débord horizontal en jette, et
-# 1,5 ama de saillie sous un soleil de 12° font 7 amot d'ombre sur le mur. D'où trois
-# lignes horizontales plutôt que des pilastres, et des baies assez profondes pour
-# rester noires de face.
-LISHKA_DEBORD = 1.5       # saillie du socle, du bandeau et de la corniche
-LISHKA_SOCLE = 4
-LISHKA_CORNICHE = 4
-LISHKA_BANDEAU = 2
+# 1,5 ama de saillie sous un soleil de 12° font 7 amot d'ombre sur le mur. D'où le socle
+# et la corniche en fort débord, et des baies assez profondes pour rester noires de face.
+# De près, trois boîtes en saillie se lisaient en gros œuvre : leurs profils, les pilastres
+# et l'encadrement des fenêtres sont ceux des deux cours. CHOIX (Rambam, Beit HaBe'hira 1:11).
+LISHKA_DEBORD = 1.5       # saillie du socle et de la corniche
+LISHKA_CORNICHE = 4       # épaisseur du toit, du plafond à la crête
+LISHKA_LINTEAU = 3        # ce qu'une baie laisse au moins de mur sous le plafond
 LISHKA_PAREMENT = 2       # profondeur d'embrasure : en deçà, la baie n'est pas noire
 # Middot 2:3 : « כָּל הַפְּתָחִים וְהַשְּׁעָרִים… גָּבְהָן עֶשְׂרִים אַמָּה וְרָחְבָּן עֶשֶׂר ». Le Rambam
 # (Beit HaBe'hira 5:5) ne rapporte la cote qu'aux **portes de l'Azara** — et c'est la
@@ -114,13 +114,15 @@ def couches_middot(name, x0, x1, y0, y1, zbas, col, tremies=()):
 
 class Porte(NamedTuple):
     """Baie d'une lishka. `seuil` : le sol qu'elle dessert ; `centre` : sa cote le long de
-    la face, le milieu du mur par défaut ; `metal` : ce dont un שער a été changé."""
+    la face, le milieu du mur par défaut ; `metal` : ce dont un שער a été changé ; `vantaux` : ceux de cèdre,
+    que n'a pas un שער, puisque Middot 2:3 les dit tous changés en or."""
     face: str
     largeur: float
     hauteur: float
     seuil: float
     centre: float | None = None
     metal: bpy.types.Material | None = None
+    vantaux: bool = True
 
 
 def _bandes(x0, x1, y0, y1, dedans, dehors, adossee):
@@ -140,77 +142,134 @@ def _bandes(x0, x1, y0, y1, dedans, dehors, adossee):
     return bandes
 
 
+def travees_de(a0, a1):
+    return max(2, round((a1 - a0) / 12))
+
+
 def fenetres_hautes(a0, a1, zb, zh, portes):
-    """Une baie de LISHKA_BAIE toutes les douze amot environ entre `a0` et `a1`, sauf au droit des `portes`."""
-    n = max(2, round((a1 - a0) / 12))
+    """Une baie de LISHKA_BAIE au milieu de chaque travée entre `a0` et `a1`, sauf au droit des `portes`."""
+    n = travees_de(a0, a1)
     centres = (a0 + (a1 - a0) * (k + 0.5) / n for k in range(n)) if zh - zb >= 2 else ()
     return [(c - LISHKA_BAIE / 2, c + LISHKA_BAIE / 2, zb, zh) for c in centres
             if not any(c + LISHKA_BAIE / 2 > b0 and c - LISHKA_BAIE / 2 < b1 for b0, b1, _, _ in portes)]
 
 
+def le_long(face, bornes):
+    """L'intervalle que `bornes` (x0, x1, y0, y1) occupe le long de `face`."""
+    return bornes[:2] if face in "SN" else bornes[2:4]
+
+
+def parois_de(x0, x1, y0, y1):
+    """Les quatre faces d'un corps, comme `shaar` et `poseur` les prennent."""
+    return {"S": ("x", y0, -1), "N": ("x", y1, 1), "O": ("y", x0, -1), "E": ("y", x1, 1)}
+
+
+def ceinture_de_corps(name, emprise, z, profil, col, mat=None, saillie=LISHKA_DEBORD, adossee=None, baies=None, filet=None):
+    """La moulure de `ceinture`, mais autour d'un corps couvert : au-dehors seulement, et pas sur la face `adossee`."""
+    baies = baies or {}
+
+    def poser(suffixe, dedans, dehors, zb, zh, matiere):
+        for face, bornes in _bandes(*emprise, dedans, dehors, adossee).items():
+            reserve = [(u0, u1, zb, zh) for u0, u1 in baies.get(face, ())]
+            for j, (u0, u1) in enumerate(_hors_reserve(*le_long(face, bornes), zb, zh, reserve)):
+                plan = (u0, u1, *bornes[2:]) if face in "SN" else (*bornes[:2], u0, u1)
+                box(f"{name}_{suffixe}{face}{j}", *plan, zb, zh, col, matiere)
+
+    for i, (zb, zh, part) in enumerate(profil):
+        poser(f"{i}_", 0, saillie * part, z + zb, z + zh, mat)
+    if filet is None:
+        return
+    zb, zh, part = max(profil, key=lambda membre: membre[2])
+    milieu, moitie, nu = z + (zb + zh) / 2, (zh - zb) * FILET_PART / 2, saillie * part
+    poser("filet_", FILET_EPAISSEUR - nu, nu + FILET_EPAISSEUR, milieu - moitie, milieu + moitie, filet)
+
+
+FENETRE_CADRE = 0.4       # CHOIX : largeur du cadre d'une fenêtre haute
+
+
+def encadrer_la_fenetre(name, paroi, baie, col, mat=None):
+    """Appui, jambages et linteau à larmier en saillie autour de `baie` (u0, u1, zb, zh)."""
+    u0, u1, zb, zh = baie
+    c = FENETRE_CADRE
+    pose = poseur(name, paroi, col, mat)
+    pose("appui", u0 - c - 0.05, u1 + c + 0.05, zb - 0.35, zb, 0, 0.45)
+    pose("jambage_0", u0 - c, u0, zb, zh, 0, 0.2)
+    pose("jambage_1", u1, u1 + c, zb, zh, 0, 0.2)
+    pose("linteau", u0 - c, u1 + c, zh, zh + 0.45, 0, 0.26)
+    pose("larmier", u0 - c - 0.05, u1 + c + 0.05, zh + 0.45, zh + 0.65, 0, 0.45)
+
+
+PILASTRE_MIN = 1.2        # en deçà, un pilastre se lit en baguette
+TRAVEE_MIN = 7            # en deçà, un pilastre de plus se lit en palissade
+
+def pilastres_de_face(name, paroi, travee, hauteur, col, mat=None, reserve=(), bague=None):
+    """Un pilastre à chaque angle de la face et un entre deux travées ; celui d'angle se resserre
+    contre l'encadrement d'une porte, et disparaît sous PILASTRE_MIN."""
+    a0, a1 = travee
+    libre = min([a1 - a0] + [d for r0, r1 in reserve for d in (r0 - a0, a1 - r1)])
+    angle = min(2.5, libre - 0.6)
+    if angle >= PILASTRE_MIN:
+        for k, u in enumerate((a0 + angle / 2, a1 - angle / 2)):
+            pilastre(f"{name}_angle_{k}", paroi, u, *hauteur, col, mat, largeur=angle, bague=bague)
+    n = travees_de(a0, a1)
+    if (a1 - a0) / n < TRAVEE_MIN:
+        return
+    for k in range(1, n):
+        u = a0 + (a1 - a0) * k / n
+        if not any(u + 1.9 > r0 and u - 1.9 < r1 for r0, r1 in reserve):
+            pilastre(f"{name}_{k}", paroi, u, *hauteur, col, mat, bague=bague)
+
+
 def lishka(name, x0, x1, y0, y1, z0, z1, col, portes, adossee=None, mat=None, tremies=(), fenetres=None):
-    """Chambre du pourtour, creuse : socle, murs percés de baies, bandeau, corniche qui la couvre.
+    """Chambre du pourtour, creuse : murs percés de baies, toit, et la modénature des cours —
+    socle, pilastres, bandeau au-dessus des portes, corniche.
 
-    Posée en boîte nue, une lishka ne se lit pas : à 750 amot elle n'a ni pied, ni
-    sommet, ni ombre sur elle-même, et le styliseur en fait un rocher. Les trois
-    lignes en saillie donnent l'assise et le couronnement, les baies l'échelle.
-
-    `portes` : des `Porte`. Chacune s'ouvre à son seuil, et le socle s'ouvre avec elle
+    `portes` : des `Porte`. Chacune s'ouvre à son seuil, et le socle s'interrompt devant elle
     quand ce seuil est plus bas que lui. Le sol intérieur n'est pas bâti ici : il dépend
     de ce que la chambre enjambe. `adossee` : la face collée à un mur d'enceinte, qui lui
-    sert de mur — ni parement, ni socle, ni saillie. `tremies` : ce que la corniche laisse
-    ouvert, le puits d'une mesiba qui monte au-dessus d'elle. `fenetres` : {face: [(u0, u1, zb, zh)]},
+    sert de mur — ni parement, ni socle, ni saillie. `tremies` : ce que le toit laisse
+    ouvert, le puits d'une mesiba qui monte au-dessus de lui. `fenetres` : {face: [(u0, u1, zb, zh)]},
     les baies de ces faces à la place des fenêtres hautes qu'elles auraient reçues.
     """
-    zs, zc = z0 + LISHKA_SOCLE, z1 - LISHKA_CORNICHE
-    d = LISHKA_PAREMENT
-    portes = [p._replace(hauteur=min(p.hauteur, zc - p.seuil - LISHKA_BANDEAU - 1)) for p in portes]
-    z_bandeau = max((p.seuil + p.hauteur for p in portes), default=zs + PORTE_LISHKA[1]) + 1
-    murs = _bandes(x0, x1, y0, y1, d, 0, adossee)
+    emprise, parois = (x0, x1, y0, y1), parois_de(x0, x1, y0, y1)
+    plafond, d = z1 - LISHKA_CORNICHE, LISHKA_PAREMENT
+    murs = _bandes(*emprise, d, 0, adossee)
+    dorure = MAT_OR() if FILET_OR and col == "80_Lishkot" else None
+    portes = [p._replace(hauteur=min(p.hauteur, plafond - p.seuil - LISHKA_LINTEAU),
+                         centre=sum(le_long(p.face, murs[p.face])) / 2 if p.centre is None else p.centre)
+              for p in portes]
+    z_bandeau = max((p.seuil + p.hauteur for p in portes), default=z0 + PORTE_LISHKA[1]) + PORTE_COURONNEMENT
+    haut_bandeau, sous_corniche = z_bandeau + BANDEAU_CHAMBRE[-1][1], z1 + CORNICHE_LISHKA[0][0]
+    z_baies = [haut_bandeau + (plafond - haut_bandeau) * part for part in (0.25, 0.75)]
 
-    def le_long(face, bornes):
-        return (bornes[0], bornes[1]) if face in "SN" else (bornes[2], bornes[3])
-
-    def centre(porte):
-        if porte.centre is not None:
-            return porte.centre
-        return sum(le_long(porte.face, murs[porte.face])) / 2
-
-    for face, bornes in _bandes(x0, x1, y0, y1, d, LISHKA_DEBORD, adossee).items():
-        passages = [(centre(p) - p.largeur / 2, centre(p) + p.largeur / 2, p.seuil, zs)
-                    for p in portes if p.face == face and p.seuil < zs]
-        paroi_percee(f"{name}_socle_{face}", *bornes, z0, zs, col, mat, passages)
-    pourtour = _bandes(x0, x1, y0, y1, 0, LISHKA_DEBORD, adossee)
-    for face, bornes in pourtour.items():
-        box(f"{name}_bandeau_{face}", *bornes, z_bandeau, z_bandeau + LISHKA_BANDEAU, col, mat)
-    enveloppe = [plus(b[i] for b in pourtour.values())
-                 for plus, i in ((min, 0), (max, 1), (min, 2), (max, 3))]
-    dalle_percee(f"{name}_corniche", *enveloppe, zc, z1, col, mat, tremies)
-
-    haut_bandeau = z_bandeau + LISHKA_BANDEAU
-    z_baie0 = haut_bandeau + (zc - haut_bandeau) * 0.25
-    z_baie1 = haut_bandeau + (zc - haut_bandeau) * 0.75
+    dalle_percee(f"{name}_toit", *emprise, plafond, z1, col, mat, tremies)
+    cadres = {}
     for face, bornes in murs.items():
-        a0, a1 = le_long(face, bornes)
         baies = []
-        for p in portes:
-            if p.face != face:
-                continue
-            c = centre(p)
-            baies.append((c - p.largeur / 2, c + p.largeur / 2, max(p.seuil, zs), p.seuil + p.hauteur))
-            # Le cadre s'arrête sous le bandeau, qui lui sert de corniche et court sur toute
-            # la façade. Plus étroit que celui d'un שער de l'Azara : sur une face de vingt
-            # amot, un chambranle de trois mangerait le trumeau.
-            shaar(f"{name}_{face}_cadre",
-                  {"S": ("x", y0, -1), "N": ("x", y1, 1),
-                   "O": ("y", x0, -1), "E": ("y", x1, 1)}[face],
-                  c, p.seuil, min(z_bandeau, p.seuil + p.hauteur + 1), d, col, mat,
-                  metal=p.metal, largeur=p.largeur, hauteur=p.hauteur, cadre=min(2.0, p.largeur / 4))
-        if fenetres is not None and face in fenetres:
-            baies += fenetres[face]
-        else:
-            baies += fenetres_hautes(a0, a1, z_baie0, z_baie1, baies)
-        paroi_percee(f"{name}_{face}", *bornes, zs, zc, col, mat, baies)
+        for p in (p for p in portes if p.face == face):
+            baies.append((p.centre - p.largeur / 2, p.centre + p.largeur / 2, p.seuil, p.seuil + p.hauteur))
+            cadre = min(2.0, p.largeur / 4)
+            # Plus étroit que celui d'un שער de l'Azara : sur une face de vingt amot, un chambranle de trois mangerait le trumeau.
+            shaar(f"{name}_{face}_cadre", parois[face], p.centre, p.seuil, p.seuil + p.hauteur + PORTE_COURONNEMENT, d,
+                  col, mat, metal=p.metal, largeur=p.largeur, hauteur=p.hauteur, cadre=cadre)
+            if p.vantaux:
+                vantaux_replies(f"{name}_{face}_vantail", parois[face], p, d, col)
+            cote = p.largeur / 2 + cadre + CHAMBRANLE_LISERE
+            cadres.setdefault(face, []).append((p.centre - cote, p.centre + cote, p.seuil))
+        fenetres_de_face = (fenetres[face] if fenetres is not None and face in fenetres
+                            else fenetres_hautes(*le_long(face, bornes), *z_baies, baies))
+        for k, fenetre in enumerate(fenetres_de_face):
+            encadrer_la_fenetre(f"{name}_{face}_fenetre_{k}", parois[face], fenetre, col, mat)
+        paroi_percee(f"{name}_{face}", *bornes, z0, plafond, col, mat, baies + fenetres_de_face)
+        pilastres_de_face(f"{name}_{face}_pilastre", parois[face], le_long(face, emprise),
+                          (z0, sous_corniche), col, mat,
+                          [(u0 - 0.4, u1 + 0.4) for u0, u1, _ in cadres.get(face, ())]
+                          + [(u0 - FENETRE_CADRE, u1 + FENETRE_CADRE) for u0, u1, _, _ in fenetres_de_face], bague=dorure)
+    haut_socle = z0 + SOCLE[-1][1]
+    ceinture_de_corps(f"{name}_socle", emprise, z0, SOCLE, col, mat, adossee=adossee,
+                      baies={f: [(u0, u1) for u0, u1, seuil in c if seuil < haut_socle] for f, c in cadres.items()})
+    ceinture_de_corps(f"{name}_bandeau", emprise, z_bandeau, BANDEAU_CHAMBRE, col, mat, SAILLIE_BANDEAU, adossee)
+    ceinture_de_corps(f"{name}_corniche", emprise, z1, CORNICHE_LISHKA, col, mat, adossee=adossee, filet=dorure)
 
 
 DEGRE = 0.5   # « רוּם מַעֲלָה חֲצִי אַמָּה וְשִׁלְחָהּ חֲצִי אַמָּה » (Middot 2:3)
@@ -276,12 +335,25 @@ def terrasse_de_porte(name, x0, x1, y0, y1, z, chambre, col, mat=None, tremies=(
     la mesiba de la cage débouche sur la terrasse.
     """
     dalle_percee(f"{name}_terrasse", x0, x1, y0, y1, z, z + 1, col, mat, tremies)
-    bords = [("ouest", x0, x0 + 1, y0, y1), ("est", x1 - 1, x1, y0, y1)]
-    for cote, b0, b1 in (("sud", y0, y0 + 1), ("nord", y1 - 1, y1)):
-        bords += [(f"{cote}_O", x0 + 1, chambre[0], b0, b1),
-                  (f"{cote}_E", chambre[1], x1 - 1, b0, b1)]
-    for suffixe, a, b, c, e in bords:
-        box(f"{name}_garde_{suffixe}", a, b, c, e, z + 1, z + 3, col, mat)
+    garde_corps(f"{name}_garde", (x0, x1, y0, y1), (z + 1, z + 3), 1, col, mat, chambre)
+
+
+CHAPERON = ((-0.52, -0.38, 0.45), (-0.38, 0.0, 1.0))     # CHOIX : depuis la crête du garde-corps
+SAILLIE_CHAPERON = 0.28
+
+
+def garde_corps(name, emprise, hauteur, epaisseur, col, mat=None, chambre=None):
+    """Muret et chaperon débordant sur le pourtour d'un toit ; il s'arrête contre la `chambre`, l'intervalle en x
+    d'un corps posé en travers : deux parois coplanaires clignoteraient."""
+    bas, haut = hauteur
+    niveaux = [("mur", bas, haut + CHAPERON[0][0], 0)]
+    niveaux += [(f"chaperon_{i}", haut + zb, haut + zh, SAILLIE_CHAPERON * part) for i, (zb, zh, part) in enumerate(CHAPERON)]
+    for suffixe, zb, zh, d in niveaux:
+        for face, bornes in _bandes(*emprise, epaisseur + d, d, None).items():
+            coupes = [(*chambre, zb, zh)] if chambre and face in "SN" else []
+            for j, (u0, u1) in enumerate(_hors_reserve(*le_long(face, bornes), zb, zh, coupes)):
+                plan = (u0, u1, *bornes[2:]) if face in "SN" else (*bornes[:2], u0, u1)
+                box(f"{name}_{suffixe}_{face}{j}", *plan, zb, zh, col, mat)
 
 
 def aliyah(name, x0, x1, y0, y1, z0, h, col, fenetre, portes, mat=None):
@@ -295,10 +367,23 @@ def aliyah(name, x0, x1, y0, y1, z0, h, col, fenetre, portes, mat=None):
     baies = {fenetre[0]: [(fenetre[1], fenetre[2], z0 + 3, z0 + 7)]}
     for face, u0, u1 in portes:
         baies.setdefault(face, []).append((u0, u1, z0, z0 + 8))
-    box(f"{name}_toit", x0, x1, y0, y1, z0 + h - 1, z0 + h, col, mat)
+    emprise, parois = (x0, x1, y0, y1), parois_de(x0, x1, y0, y1)
+    dorure = MAT_OR() if FILET_OR else None
+    box(f"{name}_toit", *emprise, z0 + h - 1, z0 + h, col, mat)
     for cote, bornes in (("ouest", (x0, x0 + 1, y0, y1)), ("est", (x1 - 1, x1, y0, y1)),
                          ("sud", (x0, x1, y0, y0 + 1)), ("nord", (x0, x1, y1 - 1, y1))):
         paroi_percee(f"{name}_mur_{cote}", *bornes, z0, z0 + h, col, mat, baies.get(cote, []))
+        paroi = parois[cote[0].upper()]
+        for k, baie in enumerate(baies.get(cote, [])):
+            encadrer_la_fenetre(f"{name}_{cote}_baie_{k}", paroi, baie, col, mat)
+        a0, a1 = le_long(cote[0].upper(), emprise)
+        libre = min([a1 - a0] + [d for u0, u1, _, _ in baies.get(cote, []) for d in (u0 - a0, a1 - u1)])
+        angle = min(1.4, libre - FENETRE_CADRE - 0.4)
+        if angle >= 0.6:
+            for k, u in enumerate((a0 + angle / 2, a1 - angle / 2)):
+                pilastre(f"{name}_{cote}_pilastre_{k}", paroi, u, z0, z0 + h + CORNICHE_LISHKA[0][0], col, mat,
+                         largeur=angle, saillie=0.4, bague=dorure)
+    ceinture_de_corps(f"{name}_corniche", emprise, z0 + h, CORNICHE_LISHKA, col, mat, ALIYAH_DEBORD, filet=dorure)
 
 
 def maake(name, x0, x1, y0, y1, z, col, mat=None):
@@ -309,12 +394,7 @@ def maake(name, x0, x1, y0, y1, z, col, mat=None):
     3 amot est un CHOIX de lisibilité : c'est le décrochement qui, au-dessus de la
     corniche en saillie, donne au toit sa silhouette en gradin.
     """
-    for suffixe, a, b, c, e in (("S", x0, x1, y0, y0 + MAAKE_EP),
-                                ("N", x0, x1, y1 - MAAKE_EP, y1),
-                                ("O", x0, x0 + MAAKE_EP, y0 + MAAKE_EP, y1 - MAAKE_EP),
-                                ("E", x1 - MAAKE_EP, x1, y0 + MAAKE_EP, y1 - MAAKE_EP)):
-        box(f"{name}_maake_{suffixe}", a, b, c, e, z, z + MAAKE_H, col, mat)
-
+    garde_corps(f"{name}_maake", (x0, x1, y0, y1), (z, z + MAAKE_H), MAAKE_EP, col, mat)
 
 
 def kippa(name, x0, x1, y0, y1, z0, z1, rayon, col, mat=None, epaisseur=1.5, segments=48):
@@ -461,6 +541,11 @@ CORNICHE = ((-2.20, -1.98, 0.34), (-1.98, -1.77, 0.54), (-1.77, -1.55, 0.72),
 SOCLE = ((0.00, 0.32, 1.00), (0.32, 1.54, 0.84), (1.54, 1.69, 0.72),
          (1.69, 1.90, 1.00), (1.90, 2.14, 0.66), (2.14, 2.60, 0.42))
 BANDEAU = ((0.00, 1.30, 1.00), (1.30, 1.70, 0.40))
+# Les chambres : leur bandeau est plus mince, et leur corniche tient sous la crête, que leur toit et son garde-corps prolongent.
+BANDEAU_CHAMBRE = ((0, 0.18, 0.74), (0.18, 0.38, 1), (0.38, 1.10, 0.74), (1.10, 1.30, 1), (1.30, 1.70, 0.40))
+CORNICHE_LISHKA = tuple((zb - CORNICHE[-1][1], zh - CORNICHE[-1][1], part) for zb, zh, part in CORNICHE)
+PORTE_COURONNEMENT = 2.0  # CHOIX : de la baie d'une chambre à son bandeau, le linteau et sa corniche
+ALIYAH_DEBORD = 0.9       # CHOIX : saillie de la corniche d'une chambre haute
 # La saillie est calée sur celle des lishkot de l'Azara (LISHKA_DEBORD), et pour la même
 # raison : c'est la mesure au-dessous de laquelle une moulure cesse de jeter une ombre.
 # À 0,75 ama, la corniche se lisait encore en filet sale au sommet d'un mur de dix-sept
@@ -710,6 +795,33 @@ def battants(nom, axe, centre, d0, d1, z0, h, col, mat, garniture=None, largeur=
         vantail(f"{nom}_{cote_nom}", (autre, cote, sens), a0, a1, z0, h, col, mat, garniture, gond=d0)
 
 
+TEFAH_DE_MEZUZA = 0.3     # ce que le vantail laisse nu du jambage, au-dehors
+
+
+def vantaux_replies(nom, paroi, porte, epaisseur, col, mat=None, garniture=None):
+    """Les vantaux ouverts d'une `porte`, de cèdre à un פתח de chambre, dans l'épaisseur de son mur : « כָּל הַפְּתָחִים… הָיוּ לָהֶן דְּלָתוֹת » (Middot 2:3).
+
+    Un vantail plus long que le mur n'est épais buterait, rabattu, dans les degrés ou le mobilier : il se plie en deux,
+    comme « שְׁנֵי צְלָעִים הַדֶּלֶת הָאַחַת גְּלִילִים » (Melakhim I 6:34). Bois, pli, clous de bronze : CHOIX.
+    """
+    mat, garniture = mat or MAT_CEDRE(), garniture or mat or MAT_BRONZE()
+    axe, cote, sens = paroi
+    plis = 1 if porte.largeur / 2 <= epaisseur else 2
+    pli = porte.largeur / 2 / plis
+    retrait = TEFAH_DE_MEZUZA if pli <= epaisseur else epaisseur - pli
+    dehors, dedans = cote - sens * retrait, cote - sens * (retrait + pli)
+    a0, a1 = sorted((dehors, dedans))
+    for bout, vers in (("0", 1), ("1", -1)):
+        jambage = porte.centre - vers * porte.largeur / 2
+        if plis == 2:
+            d0, d1 = sorted((jambage, jambage + vers * VANTAIL_EP))
+            bornes = (d0, d1, a0, a1) if axe == "x" else (a0, a1, d0, d1)
+            box(f"{nom}_{bout}_pli", *bornes, porte.seuil, porte.seuil + porte.hauteur, col, mat)
+            jambage += vers * (VANTAIL_EP + 0.03)
+        vantail(f"{nom}_{bout}", ("y" if axe == "x" else "x", jambage, vers), a0, a1, porte.seuil, porte.hauteur, col,
+                mat, garniture, gond=dehors)
+
+
 # Encadrement d'un שער. Ce que les sources donnent à une porte du Temple, et rien de
 # plus : un LINTEAU — « כָּל הַשְּׁעָרִים שֶׁהָיוּ שָׁם הָיוּ לָהֶן שְׁקוֹפוֹת » (Middot 2:3), et c'est
 # la michna qui exclut l'arc, pas une règle de style ; l'OR sur toute la baie — « כָּל
@@ -871,7 +983,7 @@ def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
     for face, sortie in (("O", -1), ("E", 1)):
         timora(f"{nom}_timora_{face}", jambage, centre + sortie * (interieur + cadre / 2),
                z0 + (hauteur - palmier) / 2, palmier, col, metal or mat)
-        if nom.startswith(("Azara_porte_", "Nikanor_ouest", "Lishkat_")) and hauteur >= 12 and cadre >= 2.5:
+        if nom.startswith(("Azara_porte_", "Nikanor_ouest", "Lishkat_", "Beit_")) and hauteur >= 12 and cadre >= 2:
             bord = CHAMBRANLE_FILET if metal else 0
             a, b = sorted(centre + sortie * (interieur + d) for d in (bord, cadre - bord))
             habiller_jambage(poseur(f"{nom}_{face}", paroi, col, mat), (a, b, nu),
@@ -896,20 +1008,20 @@ def shaar(nom, paroi, centre, z0, sommet, ebrasement, col, mat=None, metal=None,
 # lishkot) : c'est le chapiteau, en débord, qui le fait lire de loin.
 PILASTRE_CHAPITEAU = 1.2
 
-def pilastre(nom, paroi, u, z0, z1, col, mat=None, largeur=2.5, saillie=0.9):
-    """`paroi` : (axe, cote de la face, sens de la saillie), comme pour `shaar`."""
+def pilastre(nom, paroi, u, z0, z1, col, mat=None, largeur=2.5, saillie=0.9, bague=None):
+    """`paroi` : (axe, cote de la face, sens de la saillie), comme pour `shaar`. `bague` : la matière de l'astragale."""
     axe, cote, sens = paroi
 
-    def pose(suffixe, demi, zb, zh, d):
+    def pose(suffixe, demi, zb, zh, d, matiere=mat):
         if axe == "x":
-            box(f"{nom}_{suffixe}", u - demi, u + demi, cote, cote + sens * d, zb, zh, col, mat)
+            box(f"{nom}_{suffixe}", u - demi, u + demi, cote, cote + sens * d, zb, zh, col, matiere)
         else:
-            box(f"{nom}_{suffixe}", cote, cote + sens * d, u - demi, u + demi, zb, zh, col, mat)
+            box(f"{nom}_{suffixe}", cote, cote + sens * d, u - demi, u + demi, zb, zh, col, matiere)
 
     pied_chapiteau = z1 - PILASTRE_CHAPITEAU
     pose("fut", largeur / 2, z0, pied_chapiteau, saillie)
-    pose("astragale", largeur / 2 + 0.15, pied_chapiteau, pied_chapiteau + 0.3, saillie + 0.15)
-    if col in ("10_EzratNashim", "20_Azara"):
+    pose("astragale", largeur / 2 + 0.15, pied_chapiteau, pied_chapiteau + 0.3, saillie + 0.15, bague or mat)
+    if col in ("10_EzratNashim", "20_Azara", "80_Lishkot"):
         # CHOIX : un col en retrait et une échine sous le tailloir, dans
         # l'emprise du chapiteau déjà réservée près des baies.
         pose("col", largeur / 2 + 0.06, pied_chapiteau + 0.3, z1 - 0.62, saillie + 0.06)
@@ -924,7 +1036,7 @@ def pilastre(nom, paroi, u, z0, z1, col, mat=None, largeur=2.5, saillie=0.9):
 DEGAGEMENT_PILASTRE = 1.0
 
 def ordre_de_pilastres(nom, paroi, travee, hauteur, col, reserve=(), mat=None,
-                       pas=10.0, largeur=2.5, saillie=0.9):
+                       pas=10.0, largeur=2.5, saillie=0.9, bague=None):
     """Pilastres au pas le plus proche de `pas` sur `travee` = (u0, u1), les deux bouts
     compris, sauf ceux qui empiètent sur un intervalle de `reserve` — une porte avec son
     cadre, un corps bâti, ce qui se dresse contre le mur. `hauteur` = (z0, z1)."""
@@ -935,7 +1047,7 @@ def ordre_de_pilastres(nom, paroi, travee, hauteur, col, reserve=(), mat=None,
         u = u0 + (u1 - u0) * i / n
         if any(u + demi > r0 and u - demi < r1 for r0, r1 in reserve):
             continue
-        pilastre(f"{nom}_{i:03d}", paroi, u, *hauteur, col, mat, largeur=largeur, saillie=saillie)
+        pilastre(f"{nom}_{i:03d}", paroi, u, *hauteur, col, mat, largeur=largeur, saillie=saillie, bague=bague)
 
 
 # Le pied d'une table de service, en (rayon, part de sa hauteur) : tore d'assise, panse, col, tailloir.

@@ -25,6 +25,7 @@ const profil = drapeau('--profil') ?? 'haute'
 const seulement = drapeau('--seulement')?.split(',')
 const appareil = drapeau('--appareil') ?? 'chromium'
 const filmes = drapeau('--film')?.split(',') ?? []
+const avecLueurs = options.includes('--lueurs') && !!options.splice(options.indexOf('--lueurs'), 1)
 const enParts = options.includes('--contributions') && !!options.splice(options.indexOf('--contributions'), 1)
 // `--parts chaleur=0,releve=0` : la visite entière, cadrages et trajets, avec ces apports dosés (window.__contributions).
 const partsFixees = Object.fromEntries((drapeau('--parts') ?? '').split(',').filter(Boolean).map((p) => p.split('=')).map(([k, v]) => [k, +v]))
@@ -34,7 +35,7 @@ const [LARGEUR, HAUTEUR] = largeur ? [+largeur, +hauteur] : format
 const DENSITE = densite ? +densite : 1
 const [url, dossier] = options
 if (!url || !dossier || !['chromium', 'simulateur'].includes(appareil)) {
-  console.error('usage: node banc.mjs <url de la visite sondée> <dossier> [--profil haute|basse|minimale|sobre] [--seulement id,id] [--appareil chromium|simulateur] [--format LxH[@densité]] [--film trajet,trajet] [--contributions] [--parts apport=dose,…]')
+  console.error('usage: node banc.mjs <url de la visite sondée> <dossier> [--profil haute|basse|minimale|sobre] [--seulement id,id] [--appareil chromium|simulateur] [--format LxH[@densité]] [--film trajet,trajet] [--contributions] [--lueurs] [--parts apport=dose,…]')
   process.exit(2)
 }
 const retenu = (id) => !seulement || seulement.includes(id)
@@ -256,6 +257,8 @@ async function capturerLesParts(id) {
   await ecran.executer((parts) => window.__contributions(parts), partsFixees)
 }
 
+// Neutre par défaut : la référence Cycles et les relevés d'avant n'ont pas l'étalonnage de cinéma.
+if (!avecLueurs) await ecran.executer(() => window.__lueurs?.(0))
 if (Object.keys(partsFixees).length) await ecran.executer((parts) => window.__contributions(parts), partsFixees)
 
 const releves = []
@@ -405,7 +408,7 @@ const memoire = await ecran.executer(() => window.__rythme?.at(-1)?.totalMo ?? n
 const parPoste = await ecran.executer(memoireParPoste)
 const { chargement } = ecran
 const servi = await empreintesServies(new URL('.', adresse))
-const mesures = { protocole: PROTOCOLE, date: new Date().toISOString(), url: adresse.href, ...revision(), servi, profil, parts: partsFixees, appareil: ecran.nom,
+const mesures = { protocole: PROTOCOLE, date: new Date().toISOString(), url: adresse.href, ...revision(), servi, profil, lueurs: avecLueurs, parts: partsFixees, appareil: ecran.nom,
   navigateur: ecran.navigateur, materiel: ecran.materiel, gpu, format: appareil === 'chromium' ? [LARGEUR, HAUTEUR, DENSITE] : null,
   chargement, memoireGpuMo: memoire, memoireParPoste: parPoste, cadrages: releves, trajets: parcourus }
 writeFileSync(`${dossier}/mesures.json`, JSON.stringify(mesures, null, 2))

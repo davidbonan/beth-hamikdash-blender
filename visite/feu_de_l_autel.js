@@ -11,6 +11,9 @@ const MARGE_COLONNE = 1.25 + COLONNE.ondulation;
 // Ce que le feu fait de son lit, en parts du demi-côté : la hauteur des flammes, et d'où part la fumée.
 const FLAMMES = { hauteur: 1.0, socle: 0.5, debord: 1.1, depart: 0.6 };
 
+// L'air que le feu rougit : une sphère autour de la grande ma'arakha, où il s'éteint vers le bord pour laisser son bleu au ciel.
+const AIR_ROUGI = { portee: 10, coeur: 0.9, densite: 0.03 };
+
 const hauteurDesFlammes = (demi) => FLAMMES.hauteur * demi + FLAMMES.socle;
 const demiCote = (lit) => (lit.max.x - lit.min.x + lit.max.z - lit.min.z) / 4;
 const rayonDeLaColonne = (demi, montee) => COLONNE.col * demi + COLONNE.evasement * montee;
@@ -43,14 +46,20 @@ export function empriseDuFeu(lits) {
 
 const nombre = (valeur) => valeur.toFixed(4);
 
+/** L'air rougi par la grande ma'arakha, pour savoir si l'œil le voit. */
+export function empriseDeLAirRougi(lits) {
+  const taille = 2 * AIR_ROUGI.portee;
+  return new THREE.Box3().setFromCenterAndSize(lits[0].getCenter(new THREE.Vector3()), new THREE.Vector3(taille, taille, taille));
+}
+
 export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
   uniforms: { uTanFov: { value: 0 }, uAspect: { value: 1 }, uMonde: { value: new THREE.Matrix4() }, uTemps: { value: 0 },
               uFoyers: { value: foyersDuFeu([]) },
-              uVersLAstre: { value: new THREE.Vector3(0, 1, 0) }, uAstre: { value: new THREE.Color() }, uPartDuCiel: { value: 1 } },
+              uVersLAstre: { value: new THREE.Vector3(0, 1, 0) }, uAstre: { value: new THREE.Color() }, uPartDuCiel: { value: 1 }, uAirRougi: { value: 0 } },
   defines: { PAS_FLAMMES: PROFIL.feuDeLAutel.flammes, PAS_FUMEE: PROFIL.feuDeLAutel.fumee, OCTAVES: PROFIL.feuDeLAutel.octaves },
   fragmentShader: /* glsl */`
     ${DISTANCE_LUE}
-    uniform float uTanFov, uAspect, uTemps, uPartDuCiel;
+    uniform float uTanFov, uAspect, uTemps, uPartDuCiel, uAirRougi;
     uniform mat4 uMonde;
     uniform vec4 uFoyers[${FOYERS_MAX}];
     uniform vec3 uVersLAstre, uAstre;
@@ -60,6 +69,7 @@ export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
     // Par mètre traversé : la fumée au col de la colonne, la flamme à son plus vif, et ce que la flamme arrête.
     const float DENSITE_FUMEE = 1.1, ECLAT_FLAMME = 1.7, OPACITE_FLAMME = 2.2;
     const vec3 ALBEDO_FUMEE = vec3(0.80, 0.79, 0.78), ALBEDO_SUIE = vec3(0.34, 0.31, 0.29);
+    const vec3 COULEUR_DE_L_AIR = vec3(1.0, 0.36, 0.08);
     const vec3 CIEL_SUR_LA_FUMEE = vec3(0.16, 0.19, 0.25), LUEUR_DU_FEU = vec3(0.30, 0.12, 0.03);
 
     float hachage(vec3 p){
@@ -215,6 +225,22 @@ export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
       return rendu;
     }
 
+    // L'intégrale en 1/r² le long du rayon, exacte entre l'entrée et la sortie de la sphère : aucun pas à marcher.
+    vec3 airRougi(vec3 o, vec3 d, float portee){
+      const float R = ${nombre(AIR_ROUGI.portee)};
+      vec3 versLeFeu = uFoyers[0].xyz + vec3(0.0, 0.5 * hauteurDesFlammes(uFoyers[0].w), 0.0) - o;
+      float b = dot(versLeFeu, d), ecart = length(versLeFeu - d * b);
+      if (ecart >= R) return vec3(0.0);
+      float demiCorde = sqrt(R * R - ecart * ecart), h = max(${nombre(AIR_ROUGI.coeur)}, ecart);
+      float entree = max(b - demiCorde, 0.0), sortie = min(b + demiCorde, portee);
+      if (sortie <= entree) return vec3(0.0);
+      float recu = (atan((sortie - b) / h) - atan((entree - b) / h)) / h;
+      vec3 p = o + d * clamp(b, entree, sortie);
+      float volutes = 0.35 + 1.3 * fbm(p * 0.32 + vec3(0.0, -uTemps * 0.35, uTemps * 0.05));
+      float bord = 1.0 - ecart * ecart / (R * R);
+      return COULEUR_DE_L_AIR * (${nombre(AIR_ROUGI.densite)} * uAirRougi * recu * volutes * bord * bord);
+    }
+
     void main(){
       float z = distanceLue(vUv);
       vec3 dirVue = normalize(vec3((vUv * 2.0 - 1.0) * uTanFov * vec2(uAspect, 1.0), -1.0));
@@ -228,5 +254,6 @@ export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
       vec4 feu = flammes(o, d, inv, portee, hasard, entreeDesFlammes);
       vec4 panache = colonne(o, d, inv, portee, hasard, entreeDeLaColonne);
       gl_FragColor = entreeDesFlammes < entreeDeLaColonne ? poser(feu, panache) : poser(panache, feu);
+      if (uAirRougi > 0.0) gl_FragColor.rgb += airRougi(o, d, portee);
     }`,
 };

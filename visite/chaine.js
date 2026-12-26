@@ -25,11 +25,14 @@
  * s'en déduit en mètres, la normale de ses voisins, et le décor n'est pas tracé une seconde fois.
  */
 import * as THREE from "three";
-import { FEU_DE_L_AUTEL, empriseDuFeu, foyersDuFeu } from "./feu_de_l_autel.js";
+import { FEU_DE_L_AUTEL, empriseDeLAirRougi, empriseDuFeu, foyersDuFeu } from "./feu_de_l_autel.js";
 import { parTranches } from "./fil.js";
+import { JourDeLaPorte } from "./jour_de_la_porte.js";
+import { ETALONNAGES, lueursDeCinema } from "./lueurs.js";
 import { COURBE_DE_L_ECRAN, EXPOSITION, EXPOSITION_DEHORS, TEINTE_CUITE } from "./matieres.js";
+import { PasseDesNuees } from "./nuee.js";
 import { ombreDeContact } from "./ombre_de_contact.js";
-import { OMBRE_LOINTAINE, profondeurLointaine } from "./ombres.js";
+import { AU_SOLEIL, OMBRE_LOINTAINE, profondeurLointaine } from "./ombres.js";
 import { DISTANCE_LUE, POSITION_LUE, PROFONDEUR_DE_LA_SCENE } from "./profondeur_de_la_scene.js";
 import { PROFIL } from "./qualite.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -330,27 +333,18 @@ const PLAFOND_RAYONS = 0.45;
 const ECLAT_HORS_CHAMP = 0.12;
 // La poussière des cours tient au sol : entière jusqu'au dallage de l'Azara, elle a perdu les deux tiers de sa densité dix mètres plus haut.
 const SOL_DE_L_AIR = 0, EPAISSEUR_DE_L_AIR = 10;
-const BIAIS_RAYONS = 0.4 / 700;
 const RAYONS = PROFIL.rayons && {
   uniforms: { uCarteLointaine: { value: null }, uOmbreLointaine: { value: new THREE.Matrix4() },
               uMonde: { value: new THREE.Matrix4() }, uVersLAstre: { value: new THREE.Vector3() },
               uTanFov: { value: 0 }, uAspect: { value: 1 }, uDensite: { value: 0 } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
-    #include <packing>
     ${DISTANCE_LUE}
-    uniform sampler2D uCarteLointaine;
-    uniform mat4 uOmbreLointaine, uMonde;
+    ${AU_SOLEIL}
+    uniform mat4 uMonde;
     uniform vec3 uVersLAstre;
     uniform float uTanFov, uAspect, uDensite;
     varying vec2 vUv;
-
-    // Hors de la carte, rien ne porte d'ombre : l'air y est au soleil.
-    float auSoleil(vec3 p){
-      vec3 coord = (uOmbreLointaine * vec4(p, 1.0)).xyz;
-      if (any(lessThan(coord, vec3(0.0))) || any(greaterThan(coord, vec3(1.0)))) return 1.0;
-      return step(coord.z - ${BIAIS_RAYONS.toFixed(6)}, unpackRGBAToDepth(texture2D(uCarteLointaine, coord.xy)));
-    }
 
     void main(){
       float z = distanceLue(vUv);
@@ -398,15 +392,21 @@ const AIR_ECLAIRE = {
 // La SORTIE : le linéaire de la scène passé par la courbe de l'écran, puis en sRGB. Elle tient la place de
 // l'OutputPass de three, qui ne connaît pas encore cette courbe ; l'exposition est celle que l'œil adapté tient à jour.
 const SORTIE = new THREE.ShaderMaterial({
-  uniforms: { tDiffuse: { value: null }, uExposition: EXPOSITION },
+  uniforms: { tDiffuse: { value: null }, uExposition: EXPOSITION, tJour: { value: null }, uJour: { value: new THREE.Vector3() }, uPasDuJour: { value: new THREE.Vector2() } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
+    uniform sampler2D tJour;
+    uniform vec3 uJour;
+    uniform vec2 uPasDuJour;
     uniform float uExposition;
     varying vec2 vUv;
     ${COURBE_DE_L_ECRAN}
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
+      if (uJour.r > 0.0) c.rgb += uJour * 0.25
+        * (texture2D(tJour, vUv + uPasDuJour * vec2(-1.0, -1.0)) + texture2D(tJour, vUv + uPasDuJour * vec2(1.0, -1.0))
+         + texture2D(tJour, vUv + uPasDuJour * vec2(-1.0, 1.0)) + texture2D(tJour, vUv + uPasDuJour)).rgb;
       gl_FragColor = sRGBTransferOETF(vec4(courbeDeLEcran(c.rgb * uExposition), c.a));
     }`,
 });
@@ -471,16 +471,16 @@ const FLOU_DE_BOUGE = BOUGE && {
 // capteur le mettent, jamais dans les blancs.
 const ETALONNAGE = {
   uniforms: { tDiffuse: { value: null }, uTemps: { value: 0 },
-              uFroid: { value: new THREE.Color(0.94, 0.97, 1.06) },
-              uChaud: { value: new THREE.Color(1.00, 1.00, 0.99) },
-              uContraste: { value: 0.25 }, uNettete: { value: 0.25 }, uReleve: { value: 0.45 },
+              uFroid: { value: ETALONNAGES.neutre.froid.clone() },
+              uChaud: { value: ETALONNAGES.neutre.chaud.clone() },
+              uContraste: { value: ETALONNAGES.neutre.contraste }, uNettete: { value: 0.25 }, uReleve: { value: 0.45 },
               uPas: { value: new THREE.Vector2() },
-              uVignette: { value: 0.12 }, uGrain: { value: 0.010 } },
+              uSaturation: { value: ETALONNAGES.neutre.saturation }, uVignette: { value: ETALONNAGES.neutre.vignette }, uGrain: { value: 0.010 } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform vec3 uFroid, uChaud;
-    uniform float uTemps, uContraste, uNettete, uReleve, uVignette, uGrain;
+    uniform float uTemps, uContraste, uNettete, uReleve, uSaturation, uVignette, uGrain;
     uniform vec2 uPas;
     varying vec2 vUv;
     void main(){
@@ -497,6 +497,7 @@ const ETALONNAGE = {
       // La courbe creuse le jour, pas le noir des salles, qu'elle assombrissait d'un tiers.
       c = mix(c, c * c * (3.0 - 2.0 * c), uContraste * smoothstep(0.15, 0.45, clair));
       clair = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = max(vec3(0.0), mix(vec3(clair), c, uSaturation));
       c *= mix(uFroid, uChaud, smoothstep(0.12, 0.88, clair));
 
       vec2 d = vUv - 0.5;
@@ -701,6 +702,9 @@ export function chaine(renderer, scene, camera) {
     voileDuFeu.enabled = false;
     composeur.addPass(voileDuFeu);
   }
+  // Après le voile du feu, avant le halo : un grain brille devant la fumée, et déborde comme une flamme.
+  const nuees = PROFIL.lueurs && new PasseDesNuees(camera);
+  if (nuees) composeur.addPass(nuees);
   // Avant le halo : une haute lumière traînée déborde en traînée, comme sur la pellicule.
   const bouge = FLOU_DE_BOUGE && new ShaderPass(FLOU_DE_BOUGE);
   if (bouge) composeur.addPass(bouge);
@@ -718,6 +722,11 @@ export function chaine(renderer, scene, camera) {
   const halo = PROFIL.halo && new UnrealBloomPass(
     new THREE.Vector2(1, 1), PROFIL.halo.force, PROFIL.halo.rayon, PROFIL.halo.seuil);
   if (halo) composeur.addPass(halo);
+  const jourDeLaPorte = PROFIL.lueurs && new JourDeLaPorte(PROFIL.lueurs.faisceaux);
+  if (jourDeLaPorte) {
+    SORTIE.uniforms.tJour.value = jourDeLaPorte.cible.texture;
+    composeur.addPass(jourDeLaPorte);
+  }
   // Après le halo : les faisceaux sont déjà de la lumière diffusée, il les étalerait une seconde fois.
   const rayons = RAYONS && new ShaderPass(RAYONS);
   const airEclaire = rayons && new ShaderPass(AIR_ECLAIRE);
@@ -739,6 +748,7 @@ export function chaine(renderer, scene, camera) {
   const etalonnage = new ShaderPass(ETALONNAGE);
   if (PROFIL.etalonnage) etalonnage.uniforms.uReleve.value = PROFIL.etalonnage.releve;
   composeur.addPass(etalonnage);
+  const lueurs = lueursDeCinema({ nuees, jourDeLaPorte, feu, tFeu: cibleFeu?.texture, halo, airEclaire, etalonnage, sortie: SORTIE });
   for (const passe of [passeAO, composition, contact, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
@@ -754,6 +764,7 @@ export function chaine(renderer, scene, camera) {
     halo?.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
     arretes.material.uniforms.resolution.value.set(1 / composeur.renderTarget1.width, 1 / composeur.renderTarget1.height);
     etalonnage.uniforms.uPas.value.set(1 / composeur.renderTarget1.width, 1 / composeur.renderTarget1.height);
+    if (jourDeLaPorte) SORTIE.uniforms.uPasDuJour.value.set(1 / jourDeLaPorte.cible.width, 1 / jourDeLaPorte.cible.height);
     if (passeAO) {
       cibleAO.setSize(Math.round(l * definition * PROFIL.occlusion.definition), Math.round(h * definition * PROFIL.occlusion.definition));
       composition.uniforms.uPas.value.set(1 / cibleAO.width, 1 / cibleAO.height);
@@ -785,7 +796,7 @@ export function chaine(renderer, scene, camera) {
     if (!rayons) return;
     eclatDeLAir = eclat;
     allumerLAir();
-    airEclaire.uniforms.uTeinte.value.set(teinte);
+    lueurs.eclairerLAir(versLAstre, teinte, eclat);
     rayons.uniforms.uVersLAstre.value.copy(versLAstre);
     rayons.uniforms.uDensite.value = PROFIL.rayons.densite * eclat;
   }
@@ -819,11 +830,13 @@ export function chaine(renderer, scene, camera) {
   }
 
   /** Les lits de braises de l'autel (Box3, en mètres), le plus étendu d'abord : c'est lui qui porte la colonne de fumée. */
-  let empriseDuFeuDeLAutel = null;
+  let empriseDuFeuDeLAutel = null, airRougi = null;
   function embraser(lits) {
     if (!feu || !lits.length) return;
     feu.uniforms.uFoyers.value = foyersDuFeu(lits);
     empriseDuFeuDeLAutel = empriseDuFeu(lits);
+    airRougi = empriseDeLAirRougi(lits);
+    lueurs.embraser(feu.uniforms.uFoyers.value[0]);
   }
 
   function teinterLaLumiereCuite(chaleurCuite = [1, 1, 1]) {
@@ -842,7 +855,7 @@ export function chaine(renderer, scene, camera) {
     vueProjetee.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(boite);
   const pieceEnfumeeVue = () => pieceEnfumee !== null && pieceEnfumee.distanceToPoint(camera.position) < RECUL_FUMEE && dansLeChamp(pieceEnfumee);
   const feuDeLAutelVu = () => empriseDuFeuDeLAutel !== null && empriseDuFeuDeLAutel.distanceToPoint(camera.position) < RECUL_FEU
-    && dansLeChamp(empriseDuFeuDeLAutel);
+    && (dansLeChamp(empriseDuFeuDeLAutel) || (feu.uniforms.uAirRougi.value > 0 && dansLeChamp(airRougi)));
 
   function rendreLaScene() {
     const autoClear = renderer.autoClear;
@@ -871,7 +884,10 @@ export function chaine(renderer, scene, camera) {
     vueAvant.copy(vueCourante);
   }
 
+  // L'heure de la scène avance du pas reçu, pas de l'horloge : une capture image par image y garde sa cadence.
+  let heure = 0;
   function rendre(dt) {
+    heure += dt;
     voile.enabled = pieceEnfumeeVue();
     if (feu) voileDuFeu.enabled = feuDeLAutelVu();
     const eclaire = rayons && airEclaire.enabled;
@@ -879,8 +895,9 @@ export function chaine(renderer, scene, camera) {
     suivreLeChamp();
     PROFONDEUR_DE_LA_SCENE.uProche.value = camera.near;
     PROFONDEUR_DE_LA_SCENE.uLoin.value = camera.far;
-    etalonnage.uniforms.uTemps.value = performance.now() * 0.001;
+    etalonnage.uniforms.uTemps.value = heure;
     fumee.uniforms.uTemps.value = etalonnage.uniforms.uTemps.value;
+    lueurs.suivre(heure, camera);
     fumee.uniforms.uMonde.value.copy(camera.matrixWorld);
 
     // Les matrices se font une fois : sans ça three recalcule celles de toute la scène à chaque passe.
@@ -912,6 +929,7 @@ export function chaine(renderer, scene, camera) {
     renderer.setRenderTarget(cibleScene);
     renderer.compile(objets, camera, scene);
     compilerPleinEcran(passesEnTampon());
+    if (nuees) renderer.compile(nuees.scene, camera);
     if (prePasse) compilerSous(objets, () => prePasse.materiau);
     compilerOmbres(objets);
     compilerSous(objets, profondeurLointaine, SANS_LAMPES);
@@ -928,7 +946,7 @@ export function chaine(renderer, scene, camera) {
 
   function passesEnTampon() {
     const halos = halo ? [halo.materialHighPassFilter, ...halo.separableBlurMaterials, halo.compositeMaterial, halo.blendMaterial] : [];
-    return [passeAO, composition, contact, bouge, fumee, voile, feu, voileDuFeu, rayons, airEclaire, arretes].filter(Boolean).map((passe) => passe.material).concat(PHOTOMETRIE, halos);
+    return [passeAO, composition, contact, bouge, fumee, voile, feu, voileDuFeu, rayons, airEclaire, arretes, jourDeLaPorte].filter(Boolean).map((passe) => passe.material).concat(PHOTOMETRIE, halos);
   }
 
   // Des doubles vêtus de la matière de la passe : three déduit du maillage ses variantes, squelette compris, et une tuile ne se laisse pas rhabiller.
@@ -958,8 +976,8 @@ export function chaine(renderer, scene, camera) {
 
   const reglages = () => ({
     occlusion: composition ? composition.uniforms.uPart.value : null,
-    etalonnage: Object.fromEntries(["uContraste", "uNettete", "uReleve", "uVignette", "uGrain"].map((u) => [u, etalonnage.uniforms[u].value])),
+    etalonnage: Object.fromEntries(["uContraste", "uNettete", "uReleve", "uSaturation", "uVignette", "uGrain"].map((u) => [u, etalonnage.uniforms[u].value])),
   });
 
-  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, get luminance() { return photometre.luminance; } };
+  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, get luminance() { return photometre.luminance; } };
 }

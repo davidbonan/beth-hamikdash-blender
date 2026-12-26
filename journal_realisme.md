@@ -654,6 +654,14 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - Visibilité : le masque conserve les tuiles vues depuis les six cellules adjacentes. Aux trois positions reproduites, cinq erreurs deviennent une (76 pixels de sol du Har HaBayit). Échantillon aléatoire distinct : 4 erreurs sur 173 434 tuiles masquées, 23 pixels au maximum.
 - WebGL : avertissements de copie du tampon de lecture du photomètre avec `STREAM_READ` ; aucun dans les journaux haute et basse avec `STREAM_COPY`. Nikanor : deux pas synchronisés au-delà de 100 ms sur le premier essai, aucun au second (p95 21,7 ms, max 26,3 ms). Aucune saccade sur les deux séries de 600 images.
 
+### Cinquième passe — mur extérieur de l'Azara, chambres et dorures
+
+- **Mur extérieur** : ses pierres n'étaient taillées que côté cour. Dehors, leur dos se peignait en fond de joint, brun et sans appareil ; elles sont taillées sur leurs deux faces. À l'ombre, il prenait encore le rebond chaud de la cour, qu'il ne voit pas : au-delà du cœur du mur, `matieres.js` lui rend celui des chambres voisines. Dans la cour, deux vues restent dans le bruit de capture (48 à 49 dB).
+- **Chambres** : socle, pilastres, bandeau, corniche, cadres de fenêtre et parapet remplacent les volumes nus. Profils, travées et hauteurs de moulure sont des CHOIX.
+- **Dorures** (CHOIX, Rambam, Beit HaBe'hira 1:11) : un filet à la corniche et une bague aux pilastres, sur les murs de l'Azara et ses chambres.
+- **Vantaux** : cèdre aux portes des chambres, or à la porte nord du Beit HaMoked. Ouverts et pliés en deux dans l'embrasure, un CHOIX, pour laisser libres escaliers, mobilier et portes voisines. Les petites portes des aliyot restent sans vantail.
+- **Contrôle** : marche au clavier par dix-sept portes, mêmes positions d'arrivée que sur `main` ; aucune pénétration ; `temple.glb` 41,6 → 43,6 Mo.
+
 ### Profils légers — cartes en ASTC, nuanceurs de `sobre`
 
 - `visite/compression.js` encode les cartes de lumière en ASTC 4 × 4 dans un contexte WebGL à part, au chargement, depuis les mêmes WebP. PSNR 43,8 dB sur les 97 cartes ; la pire, `maarakhot`, 33,3 dB. Sans ASTC, les cartes brutes d'avant.
