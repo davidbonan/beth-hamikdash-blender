@@ -147,4 +147,5 @@ def main():
     print(f"{len(ville['tuiles'])} tuiles, {len(ville['rues'])} noms couchés, {SORTIE.stat().st_size // 1024} Ko")
 
 
-main()
+if __name__ == "__main__":
+    main()

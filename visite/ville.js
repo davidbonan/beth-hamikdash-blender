@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { parTranches } from "./fil.js";
 import { telecharger } from "./telechargement.js";
 import { planterLesArbres } from "./arbres.js";
+import { peuplerLesRues } from "./vie_de_la_ville.js";
 import { FENETRES_ALLUMEES, SOL_DE_LA_VILLE, matiereDeLaVille, matiereDuSol } from "./matiere_de_la_ville.js";
 import { plafonner } from "./qualite.js";
 import { ombreDeLaVille, porterSurLaVille } from "./ombre_de_la_ville.js";
@@ -211,7 +212,7 @@ function reperesDuRelief({ n, origine: [ox, oy], est, nord }) {
   return {
     versLaCarte: new THREE.Matrix3().makeScale(1 / (n - 1), 1 / (n - 1)).multiply(versLesNoeuds),
     duRocher: (e, no) => new THREE.Vector3(milieu + e / maille, milieu + no / maille, 1),
-    versLaScene,
+    versLaScene, versLesNoeuds,
   };
 }
 
@@ -238,11 +239,16 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
   const solides = [], accessoires = [];
 
   const { relief } = entete, cotes = cotesDuRelief(mots, entete), blocs = [];
-  const { versLaCarte, versLaScene, duRocher } = reperesDuRelief(relief);
+  const { versLaCarte, versLaScene, versLesNoeuds, duRocher } = reperesDuRelief(relief);
   const carteChargee = chargerLaCarteDuSol(versLaCarte, coteDuSol);
   const placeDe = (e, n) => {
     const noeud = duRocher(e, n), y = coteEn(cotes, relief.n, noeud.x, noeud.y), { x, y: nord } = noeud.applyMatrix3(versLaScene);
     return { x, y, z: -nord };
+  };
+  const noeudSous = new THREE.Vector3();
+  const solEn = (x, z) => {
+    noeudSous.set(x, -z, 1).applyMatrix3(versLesNoeuds);
+    return coteEn(cotes, relief.n, noeudSous.x, noeudSous.y);
   };
   const rocher = placeDe(0, 0);
   for (let j = 0; j < relief.n - 1; j += BLOC) for (let i = 0; i < relief.n - 1; i += BLOC) blocs.push([i, j]);
@@ -265,7 +271,9 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
   });
   solides.forEach(porterSurLaVille);
 
-  const [suivreLesArbres] = await Promise.all([planterLesArbres({ groupe, poser: placeDe, feuilles }), carteChargee]);
+  const [suivreLesArbres, rues] = await Promise.all([planterLesArbres({ groupe, poser: placeDe, feuilles }),
+    avecAccessoires ? peuplerLesRues({ groupe, solEn, jeux }) : null, carteChargee]);
+  if (rues) solides.push(...rues.solides);
   const ombrer = ombre ? ombreDeLaVille(renderer, scene, { cote: ombre, centre: new THREE.Vector3(rocher.x - 250, rocher.y, rocher.z) }) : () => {};
 
   const versLAstre = new THREE.Vector3();
@@ -273,6 +281,7 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
     ombrer(versLAstre.copy(astre.position).sub(astre.target.position).normalize());
     FENETRES_ALLUMEES.value = 1 - THREE.MathUtils.smoothstep(astre.intensity, ...CREPUSCULE);
     suivreLesArbres(oeil);
+    rues?.suivre(oeil);
     for (const m of accessoires) {
       const { center, radius } = m.geometry.boundingSphere;
       m.visible = oeil.distanceTo(center) - radius < PORTEE_DES_ACCESSOIRES;

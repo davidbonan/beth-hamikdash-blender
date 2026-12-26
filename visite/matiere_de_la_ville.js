@@ -6,6 +6,22 @@ import { HAUTEUR_IMAGE } from "./matieres.js";
 import { PROFIL } from "./qualite.js";
 
 export const FENETRES_ALLUMEES = { value: 0 };
+// xyz : la flamme ; w : ce qu'il lui reste d'éclat à cette distance de l'œil.
+export const LANTERNES = { value: Array.from({ length: PROFIL.ville?.accessoires ? 16 : 0 }, () => new THREE.Vector4(0, -1e4, 0, 0)) };
+const LUEUR_DES_LANTERNES = LANTERNES.value.length ? /* glsl */`
+uniform vec4 uLanternes[${LANTERNES.value.length}];
+uniform float uNuitDesRues;
+vec3 lueurDesLanternes(vec3 P, vec3 N){
+  if (uNuitDesRues <= 0.0) return vec3(0.0);
+  float recu = 0.0;
+  for (int k = 0; k < ${LANTERNES.value.length}; k++) {
+    vec3 vers = uLanternes[k].xyz - P;
+    float d2 = dot(vers, vers);
+    recu += uLanternes[k].w * (0.25 + 0.75 * max(dot(N, vers) * inversesqrt(d2), 0.0)) / (0.6 + d2) * exp(-d2 * 0.012);
+  }
+  return vec3(1.0, 0.62, 0.30) * recu * uNuitDesRues * 1.6;
+}
+` : "vec3 lueurDesLanternes(vec3 P, vec3 N){ return vec3(0.0); }";
 export const SOL_DE_LA_VILLE = { uCarteDuSol: { value: null }, uVersLaCarte: { value: new THREE.Matrix3() } };
 
 const COMMUN = /* glsl */`
@@ -354,6 +370,22 @@ Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
 }
 `;
 
+const VIE = /* glsl */`
+varying vec4 vTeinte;             // au carré : la teinte ; a : 0 étoffe ou bois, 0,5 pierre, 1 flamme de lanterne
+uniform float uFenetresAllumees;
+Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
+  Surface s = Surface(vTeinte.rgb * vTeinte.rgb, vec3(0.0), 0.92, 0.0, vec3(0.0), 1.0, 0.85);
+  vec2 plan = abs(N.y) > 0.6 ? P.xz : vec2(P.x + P.z, P.y);
+  if (vTeinte.a > 0.75) s.feu = vec3(1.0, 0.60, 0.26) * uFenetresAllumees * 5.0;
+  else if (vTeinte.a > 0.25) {
+    s.teinte *= mix(0.80, 1.12, taches(plan * 0.8));
+    vec3 enBas = vec3(0.0, abs(N.y) > 0.6 ? 0.0 : 1.0, abs(N.y) > 0.6 ? 1.0 : 0.0);
+    photographier(plan, vec2(0.0), dFdx(plan), dFdy(plan), 0.9, 0.55, cross(enBas, N), enBas, s);
+  } else s.teinte *= mix(0.86, 1.08, taches(plan * 5.0));
+  return s;
+}
+`;
+
 const greffer = (source, repere, greffe) => {
   if (!source.includes(repere)) throw new Error(`three a changé ${repere} : la ville n'est pas habillée`);
   return source.replace(repere, greffe);
@@ -375,7 +407,7 @@ float getShadow(sampler2D carte, vec2 taille, float biais, float rayon, vec4 coo
 function matiere(nom, { surface, sommetEntete = "", sommet = "", uniformes = {}, photo, normaleDOmbre = "normalize(vNMonde)" }) {
   const materiau = new THREE.MeshStandardMaterial({ name: nom, color: 0xffffff, roughness: 1, metalness: 0 });
   const drapeaux = photo?.normale && photo.couleur ? "#define PHOTO\n" : "";
-  const tous = { uHauteurImage: HAUTEUR_IMAGE, ...OMBRE_LOINTAINE, ...OMBRE_DE_LA_VILLE, ...uniformes };
+  const tous = { uHauteurImage: HAUTEUR_IMAGE, uLanternes: LANTERNES, uNuitDesRues: FENETRES_ALLUMEES, ...OMBRE_LOINTAINE, ...OMBRE_DE_LA_VILLE, ...uniformes };
   if (drapeaux) Object.assign(tous, { uPhotoC: { value: photo.couleur }, uPhotoN: { value: photo.normale }, uPhotoMoyenne: { value: photo.moyenne } });
   materiau.onBeforeCompile = (nuanceur) => {
     Object.assign(nuanceur.uniforms, tous);
@@ -394,7 +426,7 @@ function matiere(nom, { surface, sommetEntete = "", sommet = "", uniformes = {},
         vPixel = 2.0 * -(viewMatrix * vec4(vMonde, 1.0)).z / (projectionMatrix[1][1] * uHauteurImage);
         ${sommet}`);
     let f = nuanceur.fragmentShader;
-    f = greffer(f, "#include <common>", `#include <common>\n${drapeaux}${COMMUN}${surface}`);
+    f = greffer(f, "#include <common>", `#include <common>\n${drapeaux}${COMMUN}${LUEUR_DES_LANTERNES}${surface}`);
     f = greffer(f, "#include <shadowmap_pars_fragment>", greffer(assemblage("vMonde", "facette", "vPixel"), "float getShadow(", "float ombreDuTemple(") + OMBRE);
     f = greffer(f, "#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       vec3 versLAstre = vec3(0.0, 1.0, 0.0);
@@ -406,7 +438,7 @@ function matiere(nom, { surface, sommetEntete = "", sommet = "", uniformes = {},
     f = greffer(f, "#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = clamp(surf.teinte, 0.0, 0.95);");
     f = greffer(f, "#include <roughnessmap_fragment>", "float roughnessFactor = surf.rugosite;");
     f = greffer(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal - mat3(viewMatrix) * surf.pente);");
-    f = greffer(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += surf.feu;");
+    f = greffer(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += surf.feu + diffuseColor.rgb * lueurDesLanternes(vMonde, gl_FrontFacing ? normalize(vNMonde) : -normalize(vNMonde));");
     f = greffer(f, "#include <lights_fragment_end>", `// À l'ombre, un mur est éclairé par ceux d'en face : une lumière plus claire et plus neutre que celle du dôme, dont le bas est de terre.
       irradiance = mix(irradiance, vec3(dot(irradiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.97), 0.65) * 1.5 * surf.ciel;
       #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -429,6 +461,10 @@ export const matiereDeLaVille = (jeux) => matiere("Ville", {
 });
 
 export const matiereDuSol = (jeux) => matiere("Sol_de_la_ville", { surface: SOL, photo: pierre(jeux), uniformes: SOL_DE_LA_VILLE });
+
+export const matiereDeLaVie = (jeux) => Object.assign(matiere("Vie", {
+  surface: VIE, photo: pierre(jeux), uniformes: { uFenetresAllumees: FENETRES_ALLUMEES }, sommetEntete: "attribute vec4 teinte;\nvarying vec4 vTeinte;\n", sommet: "vTeinte = teinte;",
+}), { side: THREE.DoubleSide });
 
 /** Les arbres, de `depuis` à `jusque` mètres de l'œil : hors de là, chacun se replie sur un point. */
 export function matiereDesArbres({ bouquet, depuis, jusque }) {
