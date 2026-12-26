@@ -38,6 +38,7 @@ import { eclairerLeTemple } from "./eclairage.js";
 import { fetesDuTemple } from "./fete.js";
 import { designation } from "./designation.js";
 import { annonce } from "./annonce.js";
+import { coulisses } from "./coulisses.js";
 import { vuesDuTemple } from "./vues.js";
 import { voilerLInvisible } from "./visibilite.js";
 import { batirLaVille } from "./ville.js";
@@ -242,7 +243,8 @@ function dimensionner() {
   const definition = toileAuRepos ? definitionAuRepos : Math.min(DPR, PROFIL.definitionMax) * echelle;
   renderer.setPixelRatio(toileAuRepos ? definition : DPR * Math.min(echelle, 1));
   HAUTEUR_IMAGE.value = Math.round(innerHeight * definition);
-  rendu.redimensionner({ largeur: innerWidth, hauteur: innerHeight, definition, prises: toileAuRepos ? PROFIL.repos.antiCrenelage : PROFIL.antiCrenelage });
+  rendu.redimensionner({ largeur: innerWidth, hauteur: innerHeight, definition, prises: toileAuRepos ? PROFIL.repos.antiCrenelage : PROFIL.antiCrenelage, auRepos: toileAuRepos });
+  if (PROFIL.repos?.reflets) dallage.allumer(toileAuRepos);
   dallage.redimensionner(innerWidth * definition, innerHeight * definition);
 }
 dimensionner();
@@ -411,10 +413,19 @@ dallage.confier(maillagesDe(gltf.scene));
 const fenetresDuJour = fenetresDuHeikhal(reperes.fenetres);
 scene.add(fenetresDuJour);
 
+const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
+const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
+const arbresConstruits = parTranches(obstacles, chargement.enJaugeant("arbres", obstacles.length, construireArbre));
+let enCoulisse = null;
+if (PROFIL.coulisses && !brut) {
+  await arbresConstruits;
+  vues.prendreVue(depart);
+  enCoulisse = coulisses({ renderer, rendu, camera, obstacles });
+}
 // Les nuanceurs se compilent hors du fil de la page pendant que les arbres s'y construisent.
 await Promise.all([
   chargement.compiler((suivre) => rendu.compiler(scene, suivre)),
-  parTranches(obstacles, chargement.enJaugeant("arbres", obstacles.length, construireArbre)).then(allegerLeTemple).then(envoyerLesTextures),
+  arbresConstruits.then(allegerLeTemple).then(envoyerLesTextures),
 ]);
 // Après les nuanceurs et les arbres : ce qu'une fête montre doit être compilé et arpentable le jour où il paraît.
 const fetes = fetesDuTemple({ maillages, concepts: CONCEPTS, foyers: reperes.foyers ?? [], rendu, obstacles, murs });
@@ -448,7 +459,8 @@ function refleterDUnCoup() {
 }
 await rendu.amorcer(scene, (part) => chargement.avancer("amorce", part));
 rendu.remettre(eclairage.tracerLesOmbresDeNuit);
-if (!brut) {
+if (enCoulisse) chargement.avancer("reflet");
+else if (!brut) {
   await chargement.glisserPendantLeGel("reflet");
   refleterDUnCoup();
   await rendu.compiler();                 // le reflet de la salle change les nuanceurs de son or
@@ -572,6 +584,7 @@ async function fondu(action) {
   try {
     await new Promise((noir) => setTimeout(noir, FONDU_MS));
     await action();
+    await enCoulisse?.faireEntrerCeQuiSeVoit();
   } finally {
     if (--fondus === 0) voile.classList.remove("noir");
   }
@@ -588,6 +601,22 @@ async function preparerLAutreEclairage() {
     if (auCalme) await rendu.amorcerLaSuite();
     await patienter(auCalme ? ENTRE_DEUX_LOTS_MS : CALME_MS);
   }
+}
+
+// Chaque matière retient l'image une fraction de seconde : en marche, on les espace. Les sondes attendent la dernière, qu'elles montrent toutes.
+const ENTRE_DEUX_MATIERES_EN_MARCHE_MS = 900;
+async function faireEntrerLesCoulisses() {
+  const souffler = () => patienter(enMarche() ? ENTRE_DEUX_MATIERES_EN_MARCHE_MS : ENTRE_DEUX_LOTS_MS);
+  while (enCoulisse.reste > 0) {
+    await enCoulisse.faireEntrerLesSuivantes();
+    await souffler();
+  }
+  while (rendu.resteDesSondes > 0) {
+    await rendu.amorcerLesSondes();
+    await souffler();
+  }
+  eclairage.retracerLOmbreLointaine();
+  releverLesSondes();
 }
 
 // Demandé avant d'être prêt, il s'achève sous le voile.
@@ -660,8 +689,6 @@ const elements = recherche({
   },
 });
 
-const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
-
 // ---------------------------------------------------------------------------
 // lieux et plan
 // ---------------------------------------------------------------------------
@@ -705,7 +732,6 @@ await accorderLangue(langue());
 // ---------------------------------------------------------------------------
 // boucle
 // ---------------------------------------------------------------------------
-const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
 vues.prendreVue(depart);
 
 const horloge = new THREE.Clock();
@@ -869,6 +895,7 @@ if (reprise) {
   oublierConfie(REPRISE);
   poserLOeil(new THREE.Vector3().fromArray(reprise.position), new THREE.Vector3().fromArray(reprise.regard));
 } else if (demande) montrerDemande(demande);
+if (reprise || demande) await enCoulisse?.faireEntrerCeQuiSeVoit();
 
 // Le survol n'a pas besoin de 60 Hz.
 function afficherSurvol() {
@@ -990,6 +1017,8 @@ async function ouvrir() {
   // Ouverte sur une vue, la visite la montre d'abord : il paraît aux premiers pas.
   if (!demande) compagnon?.rejoindre();
   try {
+    if (enCoulisse) await faireEntrerLesCoulisses();
+    window.__complet = true;
     if (PROFIL.ville?.attend) {
       await troupes.chargements();
       await faireVenirLaVille();
@@ -1086,7 +1115,7 @@ window.__etat = () => {
   return { lacet: +(e.y * d).toFixed(2), tangage: +(e.x * d).toFixed(2), roulis: +(e.z * d).toFixed(4),
            x: +tete.position.x.toFixed(3), y: +tete.position.y.toFixed(3), z: +tete.position.z.toFixed(3),
            piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: toileAuRepos, definition: +(HAUTEUR_IMAGE.value / innerHeight).toFixed(2),
-           fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU,
+           fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU, coulisses: enCoulisse?.reste ?? 0,
            exposition: +renderer.toneMappingExposure.toFixed(3), fermeture: +oeilAdapte.fermeture.toFixed(2),
            luminance: rendu.luminance && +rendu.luminance.toFixed(4) };
 };

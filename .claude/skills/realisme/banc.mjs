@@ -145,7 +145,7 @@ async function ouvrirSimulateur() {
   }
   if (client === null) throw new Error("la page du simulateur ne s'est pas annoncée")
   const pret = await executer(async () => {
-    while (!window.__pret || !document.querySelector('#chargement')?.classList.contains('parti')) await new Promise((fin) => setTimeout(fin, 100))
+    while (!window.__complet || !document.querySelector('#chargement')?.classList.contains('parti')) await new Promise((fin) => setTimeout(fin, 100))
     const pret = window.__voileLeve ?? performance.now()
     localStorage.setItem('visite.langue', 'fr')
     localStorage.setItem('visite.initiation', 'suivie')

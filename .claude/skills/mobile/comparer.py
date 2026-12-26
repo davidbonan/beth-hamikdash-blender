@@ -58,7 +58,7 @@ def mesurer(profil):
     page = ouvrir(profil)
     return ordonner(f"""
       const t0 = performance.now();
-      while (!window.__pret) {{
+      while (!window.__complet) {{
         if (performance.now() - t0 > 180000) throw new Error("jamais prête");
         await new Promise((r) => setTimeout(r, 250));
       }}

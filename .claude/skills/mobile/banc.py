@@ -49,7 +49,7 @@ else:
     sys.exit("la page ne s'est pas annoncée")
 programme = ordonner(page, """
   const t0 = performance.now();
-  while (!window.__pret) {
+  while (!window.__complet) {
     if (performance.now() - t0 > 200000) throw new Error("jamais prête");
     await new Promise((r) => setTimeout(r, 250));
   }

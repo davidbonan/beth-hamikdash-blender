@@ -27,7 +27,7 @@ const faible = tactile && navigator.deviceMemory <= 4;
 const REGLES = "visite-profil-regles", REGLES_EN_VIGUEUR = "6";
 const RETENU = "visite-profil-tenu-a-30-images", REPLIS = "visite-profil-replis-a-30-images", CHOISI = "visite-profil-choisi", INACHEVE = "visite-chargement-inacheve";
 // Du plus riche au plus pauvre.
-const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
+export const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
 // Un téléphone descend et remonte d'un cran à la fois, jamais jusqu'au profil lourd.
 const REPLIABLES = NIVEAUX.slice(NIVEAUX.indexOf("basse"));
 // Une remontée qui a échoué ce nombre de fois ne se retente plus : le profil battrait d'une visite à l'autre.
@@ -41,8 +41,6 @@ const VERSION = new URL(import.meta.url).search;
 const bureau = !tactile && coeurs > 4;
 // Images par seconde que la définition et le profil automatique cherchent à tenir.
 export const CADENCE = bureau ? 60 : 30;
-// Le profil lourd réserve 1,3 Go sur un iPhone 16 Plus, qui tue la page aussitôt ouverte : aucun écran tactile ne le propose, ni ne garde celui choisi autrefois.
-export const PROPOSES = tactile ? REPLIABLES : NIVEAUX;
 const niveauRetenu = () => REPLIABLES.find((niveau) => niveau === lireRetenu(RETENU));
 const niveauAutomatiqueConnu = () => (bureau ? "haute" : niveauRetenu() ?? (faible ? "minimale" : "basse"));
 
@@ -95,7 +93,8 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
   return finie ? duree : Math.max(duree, LIAISON_LENTE_MS);
 }
 
-// `repos` : les définitions, en pixels par point, essayées quand on s'arrête (`repos.js`) ; `vivant`, la boucle y continue, sans quoi une seule image se pose.
+// `repos` : les définitions, en pixels par point, essayées quand on s'arrête (`repos.js`) ; `vivant`, la boucle y continue, sans quoi une seule image se pose ;
+// `occlusion` et `reflets`, les prises et le miroir que seul l'arrêt se paie.
 // Deux prises au repos : sans elles les joints verticaux se lisent en pointillé noir, et quatre pèsent 85 Mo de plus sur un iPhone 17 sans rien montrer de mieux.
 // Un ordinateur garde ses quatre prises : les moulures et les gradins du lointain y scintillaient encore à l'arrêt.
 const REPOS_VIVANT = tactile ? { definitions: [2.5, 2], antiCrenelage: 2, vivant: true } : { definitions: [2, 1.75, 1.5, 1], antiCrenelage: 4, vivant: true };
@@ -120,15 +119,24 @@ const LOURD = { autreEclairageDAvance: true, etalonnage: { exposition: 0.85, rel
 // Un téléphone part à `echelleDepart`, monte tant que le palier du dessus tiendrait ses 30 images et ne descend que sous elles : chaque iPhone trouve la sienne.
 // `preProfondeur` : à 390 × 844 elle coûte plus de géométrie qu'elle n'épargne de pixels (50 → 39 ms mesurés sans elle).
 // `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
-const LEGER = { autreEclairageDAvance: false, dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
+const LEGER = { autreEclairageDAvance: false, coulisses: tactile, dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
   habillageEssentiel: false, ville: { accessoires: true, passants: 4, attend: true, feuilles: true, ombre: 2048, sol: 1024 },
   textures: { compressees: true, decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
   halo: { force: 0.08, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 12 }, sanctuaire: { ombre: true, carte: 256 }, feux: { ombre: false, carte: 256 }, figurants: { presents: true, ombre: false },
   fumee: { pas: 16, octaves: 2 }, feuDeLAutel: { flammes: 12, fumee: 18, octaves: 2 }, reflets: null, sondes: true, lueurs: { escarbilles: 120, poussieres: 350, rais: 1500, faisceaux: 20 } };
 
+// Le profil lourd d'un ordinateur réserve 1,3 Go : un iPhone 16 Plus tue la page aussitôt ouverte. Celui d'un écran tactile en garde les matières, les figurants
+// et la netteté des ombres, que la compression loge ; ce que chaque pixel paie — le miroir du dallage, l'occlusion fine — attend qu'on s'arrête.
+const LOURD_TACTILE = { ...LEGER, etalonnage: LOURD.etalonnage, repos: { ...REPOS_VIVANT, occlusion: 12, reflets: true },
+  ville: { ...LEGER.ville, passants: 6, sol: 2048 }, textures: { ...LOURD.textures, decor: 2048, figurants: 1024 },
+  ombres: { taille: 2048, portee: 32, penombre: false, lointaine: 2048 }, rayons: { densite: 0.001, prises: 20 }, sanctuaire: { ombre: true, carte: 512 },
+  fumee: { pas: 24, octaves: 2 }, feuDeLAutel: { flammes: 18, fumee: 28, octaves: 3 }, reflets: { definition: 0.5 },
+  lueurs: { escarbilles: 180, poussieres: 600, rais: 2500, faisceaux: 28 } };
+
 // `lueurs` : l'étalonnage de cinéma, avec le nombre des escarbilles de l'autel, ceux des poussières du Heikhal et des rais de soleil, et les prises du jour de sa porte ; nul, l'image reste neutre.
 // `autreEclairageDAvance` : la nuit se prépare pendant qu'on visite de jour ; ses programmes doublent ceux du jour, un téléphone attend qu'on la demande.
+// `coulisses` : la visite s'ouvre sur les seules matières du premier regard (`coulisses.js`).
 // `ville` : les cuves, les merlons des toits et ce qui vit dans les rues, combien de passants à la fois, si elle `attend` que la visite soit ouverte et ses figurants posés — bâtie en même temps, elle portait un iPhone au-delà de sa mémoire —, les arbres à feuilles de près, et les côtés de la carte d'ombre de toute la ville et de celle de son sol ; nul, pas de ville.
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.
 // Ville sans détail ni ombre, nappes en 512, parokhet en 1024 : c'est le pic du chargement qu'iOS juge, et ce qui l'abaisse en perdant le moins.
@@ -146,7 +154,7 @@ const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 
 const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7], repos: { definitions: [2], antiCrenelage: 0, vivant: false }, antiCrenelage: 0, habillageEssentiel: true, ville: null, figurants: { presents: false, ombre: false },
   textures: { compressees: true, decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, plates: { pierre: 512, marbre: 512 }, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
 
-const PROFILS = { haute: LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };
+const PROFILS = { haute: tactile ? LOURD_TACTILE : LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };
 const force = demande in PROFILS;
 const replis = () => Number(lireRetenu(REPLIS) ?? 0);
 
@@ -187,7 +195,6 @@ if (lireRetenu(REGLES) !== REGLES_EN_VIGUEUR) {
   oublier(REPLIS);
   retenir(REGLES, REGLES_EN_VIGUEUR);
 }
-if (!PROPOSES.includes(lireRetenu(CHOISI))) oublier(CHOISI);
 if (!force) chuterSiChargementTue();
 const choisi = lireRetenu(CHOISI);
 const manuel = !force && choisi in PROFILS;

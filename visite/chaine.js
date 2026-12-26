@@ -45,6 +45,7 @@ import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 // la visite après la géométrie. Le profil léger en garde la moitié — le flou de la
 // passe suivante, qui moyenne déjà neuf voisins, en avale la différence.
 const ECHANTILLONS = PROFIL.occlusion?.prises ?? 0;
+const ECHANTILLONS_AU_REPOS = PROFIL.repos?.occlusion ?? ECHANTILLONS;
 // Un mètre et demi : l'occlusion doit dire « ce coin est un coin », pas ombrer la
 // cour. Plus large, elle assombrit les murs entiers dès qu'on s'en approche.
 const RAYON = 1.5;
@@ -74,6 +75,7 @@ const OCCLUSION = {
     uTanFov: { value: 0 }, uAspect: { value: 1 },
     uRayon: { value: RAYON }, uForce: { value: FORCE },
     uRayonFin: { value: RAYON_FIN }, uForceFin: { value: FORCE_FIN },
+    uPrises: { value: ECHANTILLONS },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -81,6 +83,7 @@ const OCCLUSION = {
   fragmentShader: /* glsl */`
     ${POSITION_LUE}
     uniform float uRayon, uForce, uRayonFin, uForceFin;
+    uniform int uPrises;
     varying vec2 vUv;
 
     // Ce que voit UNE prise : rien si elle sort du cadre ou tombe sur le ciel, sinon la
@@ -113,9 +116,9 @@ const OCCLUSION = {
       // Les deux rayons partagent leurs directions : la seconde échelle ne coûte qu'une
       // prise de plus par direction, pas un second parcours de l'hémisphère.
       float occ = 0.0, occFin = 0.0;
-      for (int i = 0; i < ${ECHANTILLONS}; i++) {
+      for (int i = 0; i < uPrises; i++) {
         float fi = float(i);
-        float r = sqrt((fi + 0.5) / float(${ECHANTILLONS}));
+        float r = sqrt((fi + 0.5) / float(uPrises));
         float ang = (fi + tour) * 2.39996;              // l'angle d'or : jamais deux fois le même secteur
         vec3 dir = T * (cos(ang) * r) + B * (sin(ang) * r) + N * sqrt(max(0.0, 1.0 - r * r));
         float ecart = 0.35 + 0.65 * r;
@@ -125,8 +128,8 @@ const OCCLUSION = {
         occFin += voisin(P, dir * uRayonFin * ecart, uRayonFin, ${BIAIS_FIN});
       }
       // Loi bornée : au-dessus de 1, une force linéaire passerait sous zéro.
-      float ao    = exp(-uForce    * occ    / float(${ECHANTILLONS}));
-      float aoFin = exp(-uForceFin * occFin / float(${ECHANTILLONS}));
+      float ao    = exp(-uForce    * occ    / float(uPrises));
+      float aoFin = exp(-uForceFin * occFin / float(uPrises));
       ao = mix(ao, 1.0, smoothstep(${PORTEE[0].toFixed(1)}, ${PORTEE[1].toFixed(1)}, z));
       aoFin = mix(aoFin, 1.0, smoothstep(${PORTEE_FIN[0].toFixed(1)}, ${PORTEE_FIN[1].toFixed(1)}, z));
       gl_FragColor = vec4(ao, aoFin, z, 1.0);
@@ -662,12 +665,13 @@ const RELEVE_MS = 50;
 const PAR_LOT = 2;
 // WebGL empile les tracés sans attendre le GPU : sans cette attente, leurs pipelines s'achevaient tous au premier appel qui l'attend.
 async function attendreLeGPU(gl) {
+  if (gl.isContextLost()) return;
   const signal = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
-  while (gl.getSyncParameter(signal, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((suite) => setTimeout(suite, 16));
+  while (!gl.isContextLost() && gl.getSyncParameter(signal, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((suite) => setTimeout(suite, 16));
   gl.deleteSync(signal);
 }
-const parLots = (elements) => Array.from({ length: Math.ceil(elements.length / PAR_LOT) }, (_, i) => elements.slice(i * PAR_LOT, (i + 1) * PAR_LOT));
+const parLots = (elements, taille) => Array.from({ length: Math.ceil(elements.length / taille) }, (_, i) => elements.slice(i * taille, (i + 1) * taille));
 const compterLesLies = (programmes) => programmes.filter((programme) => programme.isReady()).length;
 const liaison = (renderer, suivre) => new Promise((lies) => {
   // Les programmes déjà liés ne comptent pas : au passage à la nuit, ceux du jour mettaient la jauge à mi-course d'entrée.
@@ -765,8 +769,9 @@ export function chaine(renderer, scene, camera) {
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
   // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.
-  function redimensionner({ largeur: l, hauteur: h, definition, prises }) {
+  function redimensionner({ largeur: l, hauteur: h, definition, prises, auRepos = false }) {
     cibleScene.samples = prises;
+    if (passeAO) passeAO.uniforms.uPrises.value = auRepos ? ECHANTILLONS_AU_REPOS : ECHANTILLONS;
     composeur.setPixelRatio(definition);
     composeur.setSize(l, h);
     cibleScene.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
@@ -938,15 +943,29 @@ export function chaine(renderer, scene, camera) {
   // Compilés hors cible, les nuanceurs prendraient le tonemapping de l'écran : la scène se rend dans le composeur, sans lui.
   // compile ne voit que la matière de chaque objet : celle de la pré-passe de profondeur se compilait à sa première image, figée.
   async function compiler(objets = scene, suivre = () => {}) {
+    const montres = sansLesCoulisses(objets);
     renderer.setRenderTarget(cibleScene);
-    compilerSousLesLampes(objets);
+    compilerSousLesLampes(montres);
     compilerPleinEcran(passesEnTampon());
     if (nuees) renderer.compile(nuees.scene, camera);
-    compilerSous(objets, profondeurLointaine, SANS_LAMPES);
+    compilerSous(montres, profondeurLointaine, SANS_LAMPES);
     renderer.setRenderTarget(null);
     compilerPleinEcran([etalonnage.material]);
     await liaison(renderer, suivre);
     await parTranches([...renderer.info.programs], interrogerAvantUsage);
+  }
+
+  // Three compile aussi les matières masquées ; ses lampes, il les lit dans la scène.
+  const enScene = {
+    traverse(visiter) { scene.traverse((o) => { if (o.material?.visible !== false) visiter(o); }); },
+    traverseVisible() {},
+  };
+  const sansLesCoulisses = (objets) => (objets === scene ? enScene : objets);
+  const choisis = (maillages) => ({ traverse: (visiter) => maillages.forEach(visiter), traverseVisible() {}, updateMatrixWorld() {} });
+  async function preparer(maillages) {
+    await compiler(choisis(maillages));
+    // Une à la fois : la visite est ouverte, et chaque lot retient une image.
+    await amorcer(choisis(maillages), () => {}, 1);
   }
 
   function compilerSousLesLampes(objets) {
@@ -1007,18 +1026,22 @@ export function chaine(renderer, scene, camera) {
   const cibleDeSonde = new THREE.WebGLCubeRenderTarget(1, { type: THREE.HalfFloatType });
   const oeilDeSonde = new THREE.CubeCamera(0.1, 10, cibleDeSonde);
   const amorces = new Set();
+  // Les sondes d'une visite ouverte sur ses coulisses se prennent à la fin : leurs lots s'amorcent juste avant.
+  let sondesPlusTard = PROFIL.coulisses && PROFIL.sondes;
+  const lotsDesSondes = [];
   const suite = [];
-  async function amorcer(objets = scene, suivre = () => {}) {
+  async function amorcer(objets = scene, suivre = () => {}, parLot = PAR_LOT) {
     objets.updateMatrixWorld();
     oeilDeSonde.coordinateSystem = renderer.coordinateSystem;
     oeilDeSonde.updateCoordinateSystem();
     const lampes = lampesDeLaScene();
     // Un lot ne porte que ses ombres : les cartes qu'il trace sont à refaire, celle du soleil après chaque lot, pour l'image d'entre deux.
     const aRetracer = lampes.filter((lampe) => lampe.castShadow && (lampe.isDirectionalLight || lampe.shadow.needsUpdate));
-    const nouveaux = [...representants(objets)].filter(([cle]) => !amorces.has(cle));
+    const nouveaux = [...representants(sansLesCoulisses(objets))].filter(([cle]) => !amorces.has(cle));
     for (const [cle] of nouveaux) amorces.add(cle);
-    const lots = parLots(nouveaux.map(([, maillage]) => maillage));
+    const lots = parLots(nouveaux.map(([, maillage]) => maillage), parLot);
     for (const sous of autresEclairages) remettreSous(sous, objets, lots);
+    if (sondesPlusTard) lotsDesSondes.push(...lots);
     for (const [fait, maillages] of lots.entries()) {
       tracerLeLot(maillages, lampes);
       await attendreLeGPU(renderer.getContext());
@@ -1036,7 +1059,7 @@ export function chaine(renderer, scene, camera) {
 
   function remettreSous(sous, objets, lots) {
     // Une troupe renvoyée entre-temps n'a plus rien à préparer.
-    const presents = () => objets === scene || objets.parent !== null;
+    const presents = () => objets.parent !== null;
     suite.push(async () => {
       if (!presents()) return;
       renderer.setRenderTarget(cibleScene);
@@ -1064,36 +1087,60 @@ export function chaine(renderer, scene, camera) {
   function representants(objets) {
     const uns = new Map();
     objets.traverse((o) => {
-      if (!o.isMesh || !o.material.visible) return;
+      if (!o.isMesh) return;
       const { material: m, geometry: g } = o;
       const programme = renderer.properties.get(m).currentProgram?.cacheKey ?? m.uuid;
-      // La ville oublie ses tableaux une fois envoyés : arrivée avant la fin du chargement, elle n'en a plus à montrer.
-      const sommets = Object.entries(g.attributes).map(([nom, a]) => `${nom}${a.itemSize}${a.array?.constructor.name}${a.normalized}`);
+      const sommets = Object.entries(g.attributes).map(([nom, a]) => `${nom}${a.itemSize}${a.array.constructor.name}${a.normalized}`);
       const cle = [programme, m.blending, m.transparent, m.colorWrite, o.isSkinnedMesh, o.isInstancedMesh, g.index !== null, ...sommets].join();
       if (!uns.has(cle)) uns.set(cle, o);
     });
     return uns;
   }
 
+  // L'image et les sondes n'ont pas le même tramage : chaque matière s'y prépare deux fois.
   function tracerLeLot(maillages, lampes) {
-    const etats = maillages.map((m) => [m.frustumCulled, m.visible]);
+    tracerCeLot(maillages, lampes, () => {
+      tracerPourLImage();
+      if (!sondesPlusTard) tracerPourLesSondes();
+    });
+  }
+
+  function tracerPourLImage() {
+    renderer.setRenderTarget(cibleScene);
+    if (prePasse) prePasse.rendre(renderer, lot);
+    renderer.render(lot, camera);
+  }
+
+  function tracerPourLesSondes() {
+    renderer.setRenderTarget(cibleDeSonde, 0);
+    renderer.render(lot, oeilDeSonde.children[0]);
+  }
+
+  async function amorcerLesSondes() {
+    const maillages = lotsDesSondes.shift();
+    sondesPlusTard = lotsDesSondes.length > 0;
+    tracerCeLot(maillages, lampesDeLaScene(), tracerPourLesSondes);
+    await attendreLeGPU(renderer.getContext());
+  }
+
+  function tracerCeLot(maillages, lampes, tracer) {
+    const etats = maillages.map((m) => [m.frustumCulled, m.visible, m.material.visible]);
     const avant = renderer.getRenderTarget();
     Object.assign(lot, { fog: scene.fog, environment: scene.environment, children: [...lampes, ...maillages] });
-    for (const m of maillages) Object.assign(m, { frustumCulled: false, visible: true });
+    for (const m of maillages) {
+      Object.assign(m, { frustumCulled: false, visible: true });
+      m.material.visible = true;
+    }
     for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
     try {
-      renderer.setRenderTarget(cibleScene);
-      if (prePasse) prePasse.rendre(renderer, lot);
-      renderer.render(lot, camera);
-      renderer.setRenderTarget(cibleDeSonde, 0);
-      renderer.render(lot, oeilDeSonde.children[0]);
+      tracer();
     } finally {
       for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
       renderer.setRenderTarget(avant);
-      maillages.forEach((m, i) => { [m.frustumCulled, m.visible] = etats[i]; });
+      maillages.forEach((m, i) => { [m.frustumCulled, m.visible, m.material.visible] = etats[i]; });
       lot.children = [];
     }
   }
 
-  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, amorcerLaSuite, remettre, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
+  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, preparer, amorcerLesSondes, amorcerLaSuite, remettre, get resteDesSondes() { return lotsDesSondes.length; }, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
 }
