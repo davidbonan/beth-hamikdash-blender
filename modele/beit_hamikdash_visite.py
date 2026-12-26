@@ -16,8 +16,8 @@ Il produit deux fichiers :
 `-- --sans-occlusion` saute la cuisson (quelques minutes) : le .glb sort alors sans couche
 d'occlusion, et reperes.json sans cartes, ce qui reste cohérent.
 `-- --lumiere azara,oulam` cuit ces concepts en lumière indirecte plutôt qu'en occlusion, `-- --lumiere tout` tous.
-`-- --pays` n'exporte que `visite/pays.glb` : la ville et le relief de `01_Pays`, que la visite charge après le Temple,
-et `visite/pays_leger.glb`, sa version simplifiée pour le profil très léger.
+`-- --pays` n'écrit que `visite/ville.bin` : le relevé de la ville et du relief que le blockout garde sur `01_Pays`,
+que la visite charge après le Temple.
 `-- --recuire [azara,oulam]` ne recuit en lumière que ces concepts, ceux dont la carte ne correspond
 plus à la scène, et leurs voisins (`beit_hamikdash_recuisson.py`) ; les autres cartes restent.
 `-- --simuler`, avec `--recuire`, dit ce qui serait recuit et combien de temps, sans rien cuire.
@@ -52,6 +52,7 @@ from beit_hamikdash_partage import ecrire_le_partage  # noqa: E402
 from beit_hamikdash_occlusion import (LAMPES_DE_SALLE, cuire_occlusion, reglages_de_la_lumiere, reglages_du_concept,  # noqa: E402
                                       retenus)
 from beit_hamikdash_recuisson import Recuisson, empreinte, verrou  # noqa: E402
+from blockout.pays.releve_de_la_ville import RELEVE  # noqa: E402
 from unites import AMA  # noqa: E402
 
 DOSSIER = MODELE.parent / "visite"
@@ -697,37 +698,11 @@ def exporter(chantier):
 
 
 PAYS = "01_Pays"
-# `-se` est relatif à l'étendue de chaque maillage : 32 cm sur les 6,4 km du relief, sous l'ama qui le garde sous la place du Kotel.
-# `-sp` : le relief est à facettes, chaque face a ses propres sommets, et sans lui il ne se simplifiait pas.
-SIMPLIFIER_LE_PAYS = ("-si", "0", "-se", "0.00005", "-sp")
-
-
 def exporter_pays():
-    """`visite/pays.glb` : Jérusalem autour du Temple, chargée après lui. Pas de concept,
-    pas de chanfrein, pas de cuisson : c'est un décor, qu'on voit de loin. Les oliviers,
-    deux objets chacun, sont fondus en un seul maillage."""
-    gardes = [o for o in bpy.data.collections[PAYS].objects if o.type == "MESH"]
-    for o in list(bpy.data.objects):
-        if o not in gardes:
-            bpy.data.objects.remove(o, do_unlink=True)
-    oliviers = [o for o in gardes if o.name.startswith("Olivier_")]
-    if oliviers:
-        with bpy.context.temp_override(active_object=oliviers[0], selected_editable_objects=oliviers):
-            bpy.ops.object.join()
-        oliviers[0].name = "Oliviers"
-    for mat in bpy.data.materials:
-        aplatir(mat)
-    glb = DOSSIER / "pays.glb"
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True,
-                              export_apply=False, export_cameras=False, export_lights=False,
-                              export_materials="EXPORT", export_normals=True,
-                              export_texcoords=False, export_skins=False, export_animations=False)
-    comprimer(glb)
-    leger = DOSSIER / "pays_leger.glb"
-    shutil.copyfile(glb, leger)
-    comprimer(leger, SIMPLIFIER_LE_PAYS)
-    print(f"\n{len(bpy.data.objects)} maillages · pays.glb {glb.stat().st_size / 1e6:.1f} Mo"
-          f" · pays_leger.glb {leger.stat().st_size / 1e6:.1f} Mo")
+    """`visite/ville.bin` : Jérusalem autour du Temple, chargée après lui et maillée à l'arrivée (visite/ville.js)."""
+    releve = bytes(bpy.data.collections[PAYS][RELEVE])
+    (DOSSIER / "ville.bin").write_bytes(releve)
+    print(f"\nville.bin {len(releve) / 1e6:.1f} Mo")
 
 
 def main():

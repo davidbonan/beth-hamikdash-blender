@@ -28,7 +28,7 @@ python3 modele/beit_hamikdash_traductions.py                          # doit ré
 python3 modele/beit_hamikdash_partage.py --verifier                   # doit répondre « partage à jour » ; sinon le lancer sans --verifier
 $BLENDER -b modele/beit_hamikdash.blend -P modele/beit_hamikdash_intersections.py   # si le .blend a bougé — 30 s ; doit finir par « intersections : aucune pénétration »
 node .claude/skills/publier/visibilite.mjs <url de la visite servie depuis l'arbre de travail> --etat   # si temple.glb a bougé — 1 min ; « à recuire » seulement → sans --etat : 30 min, GPU laissé libre, écrit visite/visibilite.json ; --verifier 400 chiffre ce qui est voilé à tort
-node .claude/skills/publier/niveaux.mjs <même url>   # si temple.glb ou un pays*.glb a bougé — 1 min, écrit visite/niveaux.bin ; sans lui, l'iPhone recalcule les niveaux à l'ouverture (minutes)
+node .claude/skills/publier/niveaux.mjs <même url>   # si temple.glb a bougé — 1 min, écrit visite/niveaux.bin ; sans lui, l'iPhone recalcule les niveaux à l'ouverture (minutes)
 ./construire_site.sh && (cd dist && python3 -m http.server 8790)   # relecture locale, facultative
 git add -u site visite && git commit && git push origin main
 ```
@@ -38,7 +38,7 @@ montre est toujours le HEAD de `main`, jamais l'arbre de travail.
 
 ## Ce que `construire_site.sh` filtre, et pourquoi pas de `<base>`
 
-Le script rsync `index.html`, les `.js`, les `.json`, `temple.glb`, les troupes `figures*.glb`,
+Le script rsync `index.html`, les `.js`, les `.json`, `temple.glb` (compressé en gzip, la page le dépaquette), les troupes `figures*.glb`, `ville.bin`, `arbres.bin`,
 `apercu.jpg`, `mini_*.png`, `matieres/*.webp`, `plans/*.webp` et `occlusion/*.webp` vers `dist/visite/`, en
 `--delete`. Le reste de `visite/` (scans, profils de navigateur) ne part pas.
 
@@ -125,7 +125,7 @@ un asset manquant. Deux niveaux.
 
 ```bash
 curl -sIL https://bethhamikdach.com/visite | grep -i "^HTTP\|^location"
-for f in visite.js temple.glb figures.glb figures_tamid.glb figures_kippour.glb figures_shoeva.glb figures_pessah.glb figures_bikkourim.glb figures_souccot.glb figures_hakhel.glb figures_nazir.glb figures.json concepts.json reperes.json textes.json; do
+for f in visite.js temple.glb ville.bin arbres.bin figures.glb figures_tamid.glb figures_kippour.glb figures_shoeva.glb figures_pessah.glb figures_bikkourim.glb figures_souccot.glb figures_hakhel.glb figures_nazir.glb figures.json concepts.json reperes.json textes.json; do
   curl -s -o /dev/null -w "$f %{http_code}\n" "https://bethhamikdach.com/visite/$f"
 done
 ```

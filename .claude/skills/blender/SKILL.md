@@ -33,6 +33,8 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_intersections.py` | **lit** la scène : pénétrations entre pièces et dans une pièce (Parokhot, poulie du Kiyor ; `levi` seulement sur le blend de `beit_hamikdash_levi.py -- --enregistrer` ; groupes et tolérance en tête du script), maillages finaux dans le repère du monde | rien ; `--json` |
 | `modele/beit_hamikdash_marche.py` | **lit** la scène et rejoue la règle de marche de la visite : où l'on passe à pied, où l'on bute et pourquoi | `render/marche/marche.png` |
 | `modele/beit_hamikdash_visite.py` | exporte la visite 3D du navigateur | `visite/temple.glb`, `visite/reperes.json`, `visite/occlusion/` |
+| `modele/beit_hamikdash_visite.py -- --pays` | écrit le relevé de la ville que le blockout a gardé dans le .blend ; à relancer si la ville a bougé | `visite/ville.bin` |
+| `modele/beit_hamikdash_sol_de_la_ville.py` | peint les rues et plante les arbres depuis `modele/pays/`, sans scène | `visite/matieres/sol_de_la_ville.webp`, `visite/arbres.bin` |
 | `modele/beit_hamikdash_occlusion.py` | cuit l'occlusion du ciel ou la lumière dans Cycles, appelé par le précédent | `visite/occlusion/*.webp`, `visite/lumiere/*.webp` |
 | `modele/beit_hamikdash_recuisson.py` | ce que `--recuire` refait, et le verrou d'une cuisson à la fois | rien |
 | `modele/beit_hamikdash_collees.py`, `modele/beit_hamikdash_depliage.py` | faces collées de la scène, couche UV de chaque concept ; repris de la mémoire tant que maillages et module n'ont pas bougé | rien |
@@ -66,6 +68,7 @@ modele/blockout/
   mizbeach · sous_l_azara · mehilat_parva · para_adouma
   bayit/        oulam · heikhal · kelim · parokhot · parois_d_or · kodesh_hakodashim
   pays/         calage · herode · place_du_kotel · second_oeuvre · facades_du_kotel · parc_de_police · mobilier_du_kotel · ville · jerusalem (celui qui bâtit le pays)
+                maisons d'OSM, en Python pur : geometrie · bati (les volumes) · plan_de_la_ville (genres, murailles) · pose_de_la_ville (maillage Blender) · releve_de_la_ville (`visite/ville.bin`)
   foule · finitions (dessus foulés, biseau, tailles) · eclairage
 modele/figurants/
   matieres · etoffes (MPFB) · corps (Gabarit, Humain) · maillage · habillage · ustensiles

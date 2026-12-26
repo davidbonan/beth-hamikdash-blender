@@ -8,7 +8,7 @@ from .herode import esplanade_herode, murs_herode
 from .place_du_kotel import place_du_kotel
 from .facades_du_kotel import facades_du_kotel
 from .mobilier_du_kotel import mobilier_du_kotel
-from .ville import _cases_baties, jardin_archeologique, murailles, olivier, ville
+from .ville import cases_baties, jardin_archeologique, olivier, ville
 
 
 _nappe_du_pays()
@@ -16,8 +16,7 @@ esplanade_herode()
 murs_herode()
 facades_du_kotel(place_du_kotel())
 mobilier_du_kotel()
-murailles()
-CASES_BATIES = _cases_baties(ville())
+CASES_BATIES = cases_baties(ville())
 jardin_archeologique()
 # Les oliviers du mont des Oliviers et de la pente du Kidron, là où rien n'est bâti.
 for i in range(1300):

@@ -33,7 +33,7 @@ const DIAMETRE_SOLEIL = 0.0093;
 const FONDU = 0.15, FONDU_LOINTAIN = 0.05;
 
 // Le décor seul porte une ombre lointaine : un figurant y resterait figé à la pose du tracé.
-const CALQUE_LOINTAIN = 1;
+export const CALQUE_LOINTAIN = 1;
 const COTE_LOINTAIN = { x: PROFIL.ombres.lointaine, y: PROFIL.ombres.lointaine / 2 };
 // De l'astre au dernier dallage que l'ombre du Heikhal atteint sous une lune à treize degrés.
 const COURSE_LOINTAINE = 700;

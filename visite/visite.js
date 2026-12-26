@@ -37,6 +37,8 @@ import { designation } from "./designation.js";
 import { annonce } from "./annonce.js";
 import { vuesDuTemple } from "./vues.js";
 import { voilerLInvisible } from "./visibilite.js";
+import { batirLaVille } from "./ville.js";
+import { telecharger } from "./telechargement.js";
 import { conceptsEn, contenusSources, json } from "./encyclopedie.js";
 
 // Une étoffe ne barre pas le passage. La parokhet en particulier : le Cohen Gadol la
@@ -257,9 +259,7 @@ const construireArbres = (maillages) => parTranches(maillages, construireArbre);
 // attendre ensuite doublerait l'attente d'un visiteur en 4G.
 const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const [gltf, jeux, occlusions, lumieres] = await Promise.all([
-  chargeur.loadAsync("./temple.glb", (e) => {
-      if (e.lengthComputable) chargement.telecharger(e.loaded, e.total);
-    }),
+  telecharger("./temple.glb", chargement.telecharger).then((octets) => chargeur.parseAsync(octets, "./")),
   nappes(),
   cartesOcclusion(reperes.occlusion),
   cartesLumiere(reperes.lumiere),
@@ -434,27 +434,15 @@ const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
 troupes.charger(TROUPE_LIBRE);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
-async function poserPays({ scene: pays }) {
-  pays.name = "pays";
-  pays.updateMatrixWorld(true);
-  const maisons = [];
-  pays.traverse((o) => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    if (!brut && !habillees.has(o.material.uuid)) {
-      habillees.add(o.material.uuid);
-      habiller(o.material, horloges, jeux);
-    }
-    maisons.push(o);
-  });
-  await Promise.all([rendu.compiler(pays), construireArbres(maisons)]);
-  obstacles.push(...maisons);
-  murs.push(...maisons);
-  scene.add(pays);
-  alleger(pays);
+let ville = null;
+async function poserLaVille(batie) {
+  await Promise.all([rendu.compiler(batie.groupe), construireArbres(batie.solides)]);
+  obstacles.push(...batie.solides);
+  murs.push(...batie.solides);
+  scene.add(batie.groupe);
+  ville = batie;
 }
-if (PROFIL.paysage) chargeur.loadAsync(PROFIL.paysage).then(poserPays);
+if (PROFIL.ville) batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
 
 // ---------------------------------------------------------------------------
 // interrogation
@@ -642,6 +630,7 @@ function dessiner(dt) {
   eclairage.suivreSoleil(camera.position, troupes.ombresPres);
   ciel.position.copy(camera.position);
   detail.choisir(HAUTEUR_IMAGE.value);
+  ville?.suivre(camera.position, soleil);
   dallage.rendre();
   rendu.rendre(dt);
 }

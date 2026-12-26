@@ -57,8 +57,7 @@ async function archiverDepuisLaPage() {
 const navigateur = await chromium.launch({ executablePath: trouverChrome(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const parCle = new Map()
 const doubles = new Set()
-// Le pays entier sert le profil lourd et le léger, le pays allégé le très léger : les deux passent.
-for (const qualite of ['haute', 'minimale']) {
+for (const qualite of ['haute']) {
   const page = await navigateur.newPage({ viewport: { width: 640, height: 360 } })
   await page.addInitScript(() => {
     localStorage.setItem('visite.langue', 'fr')

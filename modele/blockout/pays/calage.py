@@ -51,7 +51,6 @@ APPAREILS_KOTEL = (
     ("Kotel_mamelouk", Appareil((Z_HAR + PARAPET_HAR - Z_KOTEL_MAMELOUK) / 17, (1.0, 1.6), DEBORD_ASSISE, JOINT, 0.0,
                                Z_KOTEL_MAMELOUK), math.inf),
 )
-H_MURAILLE, EPAISSEUR_MURAILLE = 12 / AMA, 3 / AMA   # murailles de Soliman, CHOIX
 
 
 class Relief(NamedTuple):
@@ -289,4 +288,7 @@ def _nappe_du_pays():
         verts[k] = (*verts[k][:2], min(voisins + [Z_HAR - 1]) if voisins else Z_ENFOUI)
     faces = [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i]
              for j in range(n - 1) for i in range(n - 1)]
-    return mesh_from_pydata("Pays_relief", verts, faces, PAYS, MAT_TERRE())
+    relief = mesh_from_pydata("Pays_relief", verts, faces, PAYS, MAT_TERRE())
+    # Lissé, chaque nœud n'est qu'un sommet au lieu de quatre, et les pentes ne se lisent plus en facettes.
+    relief.data.shade_smooth()
+    return relief

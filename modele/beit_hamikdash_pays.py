@@ -18,6 +18,8 @@ scène, et vit dans le blockout.
 - `batiments.json` : les emprises OSM, anneaux en mètres, avec les étiquettes qui disent
   une hauteur. Ceux du Har HaBayit sont écartés : l'esplanade est au Temple ; les
   souterrains aussi.
+- `rues.json` : les rues et leur largeur, les places, la verdure et les arbres d'OSM ; `-- --rues` ne
+  retire que lui. beit_hamikdash_sol_de_la_ville.py en peint le sol et y plante les arbres.
 
 Données : © OpenStreetMap contributors (ODbL) ; relief, Mapzen Terrain Tiles (SRTM et
 autres, voir leur attribution). ffmpeg sur le PATH pour décoder les tuiles.
@@ -27,6 +29,7 @@ import math
 import pathlib
 import struct
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -76,7 +79,7 @@ def geo(est, nord):
 def overpass(requete, essais=4):
     corps = urllib.parse.urlencode({"data": requete}).encode()
     req = urllib.request.Request("https://overpass-api.de/api/interpreter", data=corps,
-                                 headers={"User-Agent": "avoda-beit-hamikdash/1.0"})
+                                 headers={"User-Agent": "osm-extract/1.0"})
     try:
         return json.load(urllib.request.urlopen(req, timeout=300))["elements"]
     except urllib.error.HTTPError as erreur:
@@ -254,8 +257,57 @@ def batiments(haram):
     return sortie
 
 
+# --- Rues et verdure ------------------------------------------------------
+
+# Largeurs quand OSM n'en dit rien, en mètres : CHOIX.
+CHAUSSEES = {"trunk": 14, "secondary": 11, "tertiary": 8.5, "trunk_link": 7, "secondary_link": 7, "tertiary_link": 7,
+             "residential": 6.5, "unclassified": 6, "living_street": 5.5, "service": 4.5, "track": 3}
+PAVEES = {"pedestrian": 5, "footway": 2.4, "steps": 3, "path": 1.6, "cycleway": 2.4}
+VERDURES = {("landuse", "forest"): "bois", ("natural", "wood"): "bois", ("landuse", "orchard"): "oliveraie",
+            ("landuse", "grass"): "jardin", ("leisure", "park"): "jardin", ("leisure", "garden"): "jardin",
+            ("landuse", "cemetery"): "cimetiere", ("amenity", "grave_yard"): "cimetiere",
+            ("natural", "scrub"): "garrigue", ("landuse", "meadow"): "garrigue"}
+
+
+def _largeur(etiquettes, defaut):
+    try:
+        return float(etiquettes["width"].replace("m", ""))
+    except (KeyError, ValueError):
+        return defaut
+
+
+def rues():
+    cles = "|".join([*CHAUSSEES, *PAVEES])
+    verdures = "".join(f'way["{cle}"="{valeur}"]({bbox()});' for cle, valeur in VERDURES)
+    elements = overpass(f'[out:json][timeout:180];(way["highway"~"^({cles})$"]({bbox()});way["place"="square"]({bbox()});'
+                        f'{verdures}node["natural"="tree"]({bbox()}););out geom;')
+    sortie = {"chaussees": [], "pavees": [], "places": [], "verdures": [], "arbres": []}
+    for e in sorted(elements, key=lambda e: (e["type"], e["id"])):
+        t = e.get("tags", {})
+        if e["type"] == "node":
+            sortie["arbres"].append(anneau([e])[0])
+            continue
+        if t.get("tunnel", "no") not in ("no", "building_passage") or t.get("layer", "0").startswith("-"):
+            continue
+        trace, genre = anneau(e["geometry"]), t.get("highway")
+        ferme = trace[0] == trace[-1] and len(trace) > 3
+        verdure = next((v for (cle, valeur), v in VERDURES.items() if t.get(cle) == valeur), None)
+        if ferme and (t.get("place") == "square" or (genre == "pedestrian" and t.get("area") == "yes")):
+            sortie["places"].append(trace[:-1])
+        elif genre in CHAUSSEES:
+            sortie["chaussees"].append([_largeur(t, CHAUSSEES[genre]), trace])
+        elif genre in PAVEES:
+            sortie["pavees"].append([_largeur(t, PAVEES[genre]), trace])
+        elif verdure and ferme:
+            sortie["verdures"].append([verdure, trace[:-1]])
+    (DOSSIER / "rues.json").write_text(json.dumps(sortie, separators=(",", ":")))
+    print({cle: len(valeur) for cle, valeur in sortie.items()})
+
+
 def main():
     DOSSIER.mkdir(exist_ok=True)
+    if "--rues" in sys.argv:
+        return rues()
     pays = {"rocher": {"lat": ROCHER[0], "lon": ROCHER[1], "osm": "n12696348577"},
             "repere": "mètres : x vers l'est, y vers le nord depuis le rocher, z altitude",
             "relief": relief()}
@@ -267,6 +319,7 @@ def main():
         json.dumps(liste, ensure_ascii=False, separators=(",", ":")))
     print(f"relief {pays['relief']['n']}², {len(liste)} bâtiments, "
           f"{len(pays['murailles'])} tronçons de muraille")
+    rues()
 
 
 if __name__ == "__main__":

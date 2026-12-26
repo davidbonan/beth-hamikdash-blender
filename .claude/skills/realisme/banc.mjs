@@ -110,7 +110,7 @@ async function ouvrirChromium() {
   await page.waitForFunction(() => window.__pret && document.querySelector('#chargement')?.classList.contains('parti'), null, { timeout: 300000, polling: 100 })
   const pret = await page.evaluate(() => window.__voileLeve ?? performance.now())
   await page.evaluate(() => window.__figurants)
-  // pays.glb arrive après le voile : le compte complet attend que le réseau se taise.
+  // La ville arrive après le voile : le compte complet attend que le réseau se taise.
   await page.waitForLoadState('networkidle', { timeout: 120000 }).catch(() => {})
   const chargement = { secondes: +(pret / 1000).toFixed(1), ...await page.evaluate(`(${octetsRecus})(${pret})`) }
   return {

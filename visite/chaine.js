@@ -597,10 +597,10 @@ class PrePasseDeProfondeur {
     this.voiles = [];
   }
 
-  // Ce qui n'écrit pas sa profondeur — le dôme, les flammes, ce qu'on voit au travers — ne cache rien.
+  // Ce qui n'écrit pas sa profondeur — le dôme, les flammes, ce qu'on voit au travers — ne cache rien ; une feuille découpée y cacherait tout son carton.
   rendre(renderer) {
     this.scene.traverseVisible((o) => {
-      if (o.material && (o.material.transparent || !o.material.depthWrite)) this.voiles.push(o);
+      if (o.material && (o.material.transparent || !o.material.depthWrite || o.material.alphaTest > 0)) this.voiles.push(o);
     });
     for (const o of this.voiles) o.visible = false;
     const ombresSuivies = renderer.shadowMap.autoUpdate;
