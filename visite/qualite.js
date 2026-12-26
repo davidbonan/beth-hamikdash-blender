@@ -95,7 +95,8 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
 
 // `repos` : les définitions, en pixels par point, essayées quand on s'arrête (`repos.js`) ; `vivant`, la boucle y continue, sans quoi une seule image se pose.
 // Deux prises au repos : sans elles les joints verticaux se lisent en pointillé noir, et quatre pèsent 85 Mo de plus sur un iPhone 17 sans rien montrer de mieux.
-const REPOS_VIVANT = tactile ? { definitions: [3, 2.5, 2], antiCrenelage: 2, vivant: true } : null;
+// Un ordinateur garde ses quatre prises : les moulures et les gradins du lointain y scintillaient encore à l'arrêt.
+const REPOS_VIVANT = tactile ? { definitions: [3, 2.5, 2], antiCrenelage: 2, vivant: true } : { definitions: [2, 1.75, 1.5, 1], antiCrenelage: 4, vivant: true };
 
 // `fines` : la pierre de taille et le dallage en calcaire à vacuoles, en 2048 ; `irregularite` : ce qu'une pierre a de clarté, de chaleur, de pente et de bombé à elle,
 // de chanfrein en plus (la part qu'il gagne sur JOINT et LISERE) et d'affleurement (l'écart de la pente de son joint) ;

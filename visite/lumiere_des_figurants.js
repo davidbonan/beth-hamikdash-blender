@@ -104,6 +104,13 @@ function recevoir(materiau, uRecu, echelle) {
   materiau.customProgramCacheKey = () => (cuite ? "lumiere_du_lieu_cuite" : "lumiere_du_lieu");
 }
 
+// Celui qui marche change de lieu : il se relit sur les faces rendues, que l'appelant tient à jour.
+export function eclairerEnMarche(figurant) {
+  const uRecu = { value: Array.from({ length: 6 }, () => new THREE.Vector3(0.6, 0.55, 0.5)) };
+  figurant.traverse((o) => { if (o.isMesh) recevoir(o.material, uRecu); });
+  return uRecu.value;
+}
+
 // `faces` : +x -x +y -y +z -z. Le bois et le métal se partagent entre figurants, leur lumière non : chacun a sa copie.
 // `cuite` : la lumière cuite sur la maille d'un figurant pris en pose, { carte, echelle } ; ses cordes gardent celle du lieu.
 export async function eclairerParSonLieu(figurant, faces, cuite) {

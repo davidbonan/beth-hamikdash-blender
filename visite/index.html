@@ -353,7 +353,7 @@
   #barre button:active, #barre .menu:active { transform: scale(.96); }
   #barre #chercher { display: inline-flex; align-items: center; gap: 7px; }
   #chercher .icone { width: 15px; height: 15px; }
-  #barre #langue-courante, #barre #moment, #barre #reglages-ouvrir {
+  #barre #langue-courante, #barre #moment, #barre #compagnon, #barre #reglages-ouvrir {
     width: var(--commande); padding: 0; font-weight: 600;
   }
   /* Langue, heure et aide gardent leur place dans la barre large ; l'étroite les range sous « ⋯ ». */
@@ -361,9 +361,11 @@
   #langue { order: -1; }
   #rejouer { order: 1; }
   #barre #reglages-ouvrir { display: none; }
-  #moment svg, #qualite-courante svg { width: 17px; height: 17px; }
+  #moment svg, #compagnon svg, #qualite-courante svg { width: 17px; height: 17px; }
+  #barre #compagnon[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
+  #compagnon[aria-busy="true"] svg { opacity: .4; }
   /* Un parcours tient son heure : le visiteur ne la change qu'en visite libre. */
-  body:has(#parcours:not([hidden])) :is(#moment, #heure-choix) { display: none; }
+  body:has(#parcours:not([hidden])) :is(#moment, #heure-choix, #compagnon) { display: none; }
 
   /* ---- heure : la piste dit la nuit, l'aube, le jour et le crépuscule là où le curseur les trouve ---- */
   #heure-choix {
@@ -1219,6 +1221,9 @@
     <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
   </symbol>
+  <symbol id="icone-marcheur" viewBox="0 0 24 24">
+    <path d="M9 6.4a3 3 0 0 1 6 0M8.6 6.4h6.8M9.6 6.4v1.4a2.4 2.4 0 0 0 4.8 0V6.4M7 20.5l1.6-8.6c.2-1.2 1-1.9 2.1-1.9h2.6c1.1 0 1.9.7 2.1 1.9l1.6 8.6ZM8.2 15h7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="icone-lien" viewBox="0 0 24 24">
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.4 1.4M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </symbol>
@@ -1325,6 +1330,8 @@
     </div>
     <button id="moment" type="button" title="Heure du jour" aria-label="Heure du jour" data-titre="heure"
             aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#icone-soleil"></use></svg></button>
+    <button id="compagnon" type="button" title="Marcher avec un cohen" aria-label="Marcher avec un cohen" data-titre="compagnon"
+            aria-pressed="false" aria-keyshortcuts="V"><svg aria-hidden="true"><use href="#icone-marcheur"></use></svg></button>
     <button id="rejouer" type="button" title="Revoir les premiers pas" aria-label="Revoir les premiers pas"
             data-titre="initiation_titre"><span data-texte="aide">Aide</span></button>
   </div>

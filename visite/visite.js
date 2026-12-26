@@ -26,6 +26,7 @@ import { cinema } from "./cinema.js";
 import { parcours } from "./parcours.js";
 import { recherche } from "./recherche.js";
 import { AMA, OEIL, marcheur } from "./marche.js";
+import { compagnonDeMarche } from "./compagnon.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
 import { veillerAuxPannes } from "./pannes.js";
 import { confier, lireConfie, oublierConfie } from "./memoire.js";
@@ -166,6 +167,8 @@ const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.5, taim: LAMPE_TETE,
   ...Object.fromEntries([...lieuxSouterrains(DESSIN_DU_PLAN)].map((lieu) => [lieu, LAMPE_TETE])) };
 const LAMPE_MAX = Math.max(...Object.values(LAMPE_PAR_LIEU));
 const lampe = new THREE.PointLight(0xffe9c4, 0, 26, 1.7);
+// La tête du visiteur : la caméra est dans ses yeux, ou derrière l'épaule du cohen qui l'accompagne.
+const tete = CINEMA ? camera : new THREE.PerspectiveCamera();
 camera.add(lampe);
 scene.add(camera);
 
@@ -221,7 +224,9 @@ const DPR = Math.min(devicePixelRatio, PROFIL.dprMax);
 let echelle = PROFIL.echelleDepart;
 const guetteur = PROFIL.repos ? guetterLeRepos(camera) : null;
 let toileAuRepos = false;
-const definitionsAuRepos = [...new Set(PROFIL.repos?.definitions.map((definition) => Math.min(devicePixelRatio, definition)))];
+// Un écran d'un pixel par point gagne encore à une image tracée plus fine que lui.
+const DEFINITION_UTILE = Math.max(devicePixelRatio, 1.5);
+const definitionsAuRepos = [...new Set(PROFIL.repos?.definitions.map((definition) => Math.min(DEFINITION_UTILE, definition)))];
 let definitionAuRepos = definitionsAuRepos[0];
 
 function dimensionner() {
@@ -273,7 +278,7 @@ scene.add(gltf.scene);
 gltf.scene.updateMatrixWorld(true);
 
 const murs = [];                        // collision : les étoffes en sont exclues
-const marche = marcheur(camera, murs, reperes.vis);
+const marche = marcheur(tete, murs, reperes.vis);
 const horloges = [];                    // uniformes de temps à faire avancer
 const brut = new URLSearchParams(location.search).has("brut");
 const IDS = new Set(CONCEPTS.keys());
@@ -453,6 +458,35 @@ if (!brut) {
 const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir: accueillirTroupe, obstacles,
   distributions: figurants, conceptDe });
 troupes.charger(TROUPE_LIBRE);
+
+// Ses habits ne sortent pas du Mikdash, et l'on n'entre dans le Heikhal que pour servir (Yoma 69a ; Rambam, Biat Mikdash 2:2-4) :
+// passé l'Oulam, dont l'emprise tient tout le bâtiment, le visiteur continue par ses propres yeux.
+const SANS_COMPAGNON = EMPRISES.get("oulam");
+const compagnon = CINEMA ? null : compagnonDeMarche({
+  camera, tete, marche, murs, scene,
+  descendre: () => chargeur.loadAsync("./marcheur.glb"),
+  async preparer(figure) {
+    const maillages = maillagesDe(figure);
+    dallage.confierMobiles(maillages);
+    await rendu.compiler(figure);
+    await rendu.amorcer(figure);
+  },
+  accompagne: () => film === null && !SANS_COMPAGNON.containsPoint(tete.position) && EMPRISES.get("mur_har_habayit").containsPoint(tete.position),
+});
+const boutonCompagnon = $("#compagnon");
+async function basculerLeCompagnon() {
+  const appel = compagnon.appeler(!compagnon.voulu);
+  boutonCompagnon.setAttribute("aria-busy", "true");
+  boutonCompagnon.setAttribute("aria-pressed", String(compagnon.voulu));
+  await appel.catch((echec) => console.warn("compagnon", echec));
+  boutonCompagnon.removeAttribute("aria-busy");
+  boutonCompagnon.setAttribute("aria-pressed", String(compagnon.voulu));
+}
+boutonCompagnon.onclick = () => { boutonCompagnon.blur(); basculerLeCompagnon(); };
+addEventListener("keydown", (e) => {
+  if (compagnon && e.code === "KeyV" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.target.closest("input, select, [role=dialog]")) basculerLeCompagnon();
+});
+const ombresMobilesPres = (point) => troupes.ombresPres(point) || (compagnon?.visible ?? false);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 let ville = null;
@@ -669,7 +703,7 @@ function dessiner(dt) {
   for (const u of horloges) u.value += dt;
   eclairage.vaciller(dt);
   troupes.animer(dt);
-  eclairage.suivreSoleil(camera.position, troupes.ombresPres);
+  eclairage.suivreSoleil(camera.position, ombresMobilesPres);
   ciel.position.copy(camera.position);
   detail.choisir(HAUTEUR_IMAGE.value);
   ville?.suivre(camera.position, soleil);
@@ -705,7 +739,7 @@ function ajusterLeRepos(dt) {
   dimensionner();
 }
 
-const lieuOccupe = () => lieuEn(corps.set(camera.position.x, marche.piedsY + 1, camera.position.z));
+const lieuOccupe = () => lieuEn(corps.set(tete.position.x, marche.piedsY + 1, tete.position.z));
 let lieuPresent = null;
 // Le lieu se relève toutes les quatre images ; la lampe et l'air le rejoignent au temps écoulé, pas à l'image.
 const IMAGES_ENTRE_RELEVES = 4;
@@ -727,9 +761,9 @@ function retenueDevantLeSeuil(oeil) {
   return 1 - THREE.MathUtils.smoothstep(proche, 0, APPROCHE_DU_SEUIL);
 }
 function accorderExposition(dt) {
-  oeilAdapte.mesurer(camera.position);
+  oeilAdapte.mesurer(tete.position);
   const facteur = SANS_ADAPTATION.has(lieuPresent) ? oeilAdapte.relacher(dt)
-    : oeilAdapte.accorder(dt, rendu.luminance, retenueDevantLeSeuil(camera.position));
+    : oeilAdapte.accorder(dt, rendu.luminance, retenueDevantLeSeuil(tete.position));
   renderer.toneMappingExposure = EXPOSITION.value = EXPOSITION_DEHORS * facteur;
 }
 // L'air ne rend que le ciel : sous un toit il n'a rien à rendre, et son voile couvrait le cèdre des lishkot.
@@ -762,7 +796,7 @@ function preterLaCamera(trajet) {
 }
 
 const guides = parcours({
-  parcours: PARCOURS, camera, sol: marche.solEn, oeil: OEIL, ama: AMA,
+  parcours: PARCOURS, camera: tete, sol: marche.solEn, oeil: OEIL, ama: AMA,
   marcher: preterLaCamera,
   // Qui n'a pas quitté le cadre de toute la marche change à l'arrivée.
   arriver: () => {
@@ -845,10 +879,10 @@ function guetterLeRegard() {
 
 function afficherPosition() {
   position.textContent = brut
-    ? `${(camera.position.x / AMA).toFixed(0)} · ` +
-      `${(-camera.position.z / AMA).toFixed(0)} · ${(marche.piedsY / AMA).toFixed(0)} ${texte("amot")}`
-    : (lieuPresent ? CONCEPTS.get(lieuPresent).nom : planMiddot.rueEn(camera.position.x, camera.position.z) ?? texte("plan_court"));
-  planMiddot.suivre(camera.position, camera.getWorldDirection(direction), lieuPresent);
+    ? `${(tete.position.x / AMA).toFixed(0)} · ` +
+      `${(-tete.position.z / AMA).toFixed(0)} · ${(marche.piedsY / AMA).toFixed(0)} ${texte("amot")}`
+    : (lieuPresent ? CONCEPTS.get(lieuPresent).nom : planMiddot.rueEn(tete.position.x, tete.position.z) ?? texte("plan_court"));
+  planMiddot.suivre(tete.position, tete.getWorldDirection(direction), lieuPresent);
 }
 
 function suivreLeFilm(dt) {
@@ -858,12 +892,12 @@ function suivreLeFilm(dt) {
 
 function conduire(dt) {
   marche.lisserRegard(dt);
-  avantLePas.copy(camera.position);
+  avantLePas.copy(tete.position);
   const enVol = marche.vol;
   marche.avancer(dt, manette);
   if (marche.vol !== enVol) noterChangementDeMode();
-  noterDeplacement(camera.position.distanceTo(avantLePas));
-  if (marche.vol) noterAltitude(camera.position.y - avantLePas.y);
+  noterDeplacement(tete.position.distanceTo(avantLePas));
+  if (marche.vol) noterAltitude(tete.position.y - avantLePas.y);
   if (enMarche() || commande()) dernierMouvement = performance.now();
   if (entame || !enMarche()) return;
   entame = true;                                  // le rappel a servi, il s'efface
@@ -877,6 +911,7 @@ await chargement.glisserPendantLeGel("image");
 function avancer(dt) {
   const filme = film !== null;
   if (filme) suivreLeFilm(dt); else conduire(dt);
+  compagnon?.suivre(dt);
   depuisLeReleve += dt;
   if (++image % IMAGES_ENTRE_RELEVES === 0) {
     releverLeLieu();
@@ -962,8 +997,8 @@ reglages.addEventListener("click", (e) => { if (!e.target.closest("#langue-coura
 addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#reglages, #reglages-ouvrir")) montrerReglages(false); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") montrerReglages(false); });
 brancherJauge({ recharger: () => {
-  const regard = camera.getWorldDirection(new THREE.Vector3()).add(camera.position);
-  confier(REPRISE, JSON.stringify({ position: camera.position.toArray(), regard: regard.toArray(), moment: eclairage.moment }));
+  const regard = tete.getWorldDirection(new THREE.Vector3()).add(tete.position);
+  confier(REPRISE, JSON.stringify({ position: tete.position.toArray(), regard: regard.toArray(), moment: eclairage.moment }));
   const url = new URL(location);
   url.searchParams.delete("qualite");
   location.replace(url);
@@ -984,12 +1019,14 @@ if (CINEMA) {
 
 // Points d'accroche de la vérification headless (cdp.py) : sans eux, impossible de
 // savoir depuis un terminal si la page a fini de charger ni ce qu'elle montre.
-window.__vue = (id) => { vues.allerVers(id); dessiner(0); };
+window.__vue = (id) => { vues.allerVers(id); compagnon?.suivre(0); dessiner(0); };
+window.__compagnon = (present) => compagnon.appeler(present);
 window.__demande = montrerDemande;
 window.__vues = () => [...reperes.entrees, ...reperes.vues].map((v) => v.id);
 function poserLOeil(position, regard) {
-  camera.position.copy(position); camera.lookAt(regard); marche.suivreLaCamera();
+  tete.position.copy(position); tete.lookAt(regard); marche.suivreLaCamera();
   marche.accorderRegard();
+  compagnon?.suivre(0);
 }
 window.__poser = (x, y, z, cx, cy, cz) => poserLOeil(new THREE.Vector3(x, y, z), new THREE.Vector3(cx, cy, cz));
 window.__cam = (...pose) => { window.__poser(...pose); dessiner(0); };
@@ -1012,7 +1049,7 @@ window.__etat = () => {
   const e = new THREE.Euler(0, 0, 0, "YXZ").setFromQuaternion(camera.quaternion);
   const d = 180 / Math.PI;
   return { lacet: +(e.y * d).toFixed(2), tangage: +(e.x * d).toFixed(2), roulis: +(e.z * d).toFixed(4),
-           x: +camera.position.x.toFixed(3), y: +camera.position.y.toFixed(3), z: +camera.position.z.toFixed(3),
+           x: +tete.position.x.toFixed(3), y: +tete.position.y.toFixed(3), z: +tete.position.z.toFixed(3),
            piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: toileAuRepos, definition: +(HAUTEUR_IMAGE.value / innerHeight).toFixed(2),
            fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU,
            exposition: +renderer.toneMappingExposure.toFixed(3), fermeture: +oeilAdapte.fermeture.toFixed(2),

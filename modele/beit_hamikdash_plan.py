@@ -20,7 +20,7 @@ from mathutils.bvhtree import BVHTree
 
 MODELE = pathlib.Path(bpy.data.filepath).resolve().parent
 sys.path.insert(0, str(MODELE))
-from blockout.pays.calage import PAYS_DONNEES, PAYS_DOSSIER, vers_scene  # noqa: E402
+from blockout.pays.calage import vers_scene  # noqa: E402
 from blockout.primitives.parametres import AMA  # noqa: E402
 
 SORTIE = MODELE.parent / "visite" / "plan.json"

@@ -154,8 +154,12 @@ export function marcheur(camera, murs, vis) {
     vol = enVol;
   }
 
+  const ALLURE = { pas: PAS, course: COURSE };
+  let allure = ALLURE;
+
   function vitesseVoulue(manette, vert) {
-    const vitesse = (vol ? vitesseEnVol() : PAS) * (manette.course ? COURSE : 1);
+    const { pas: auPas, course } = vol ? { ...ALLURE, pas: vitesseEnVol() } : allure;
+    const vitesse = auPas * (manette.course ? course : 1);
     camera.getWorldDirection(avant);
     if (!vol) avant.y = 0;
     avant.normalize();
@@ -368,6 +372,7 @@ export function marcheur(camera, murs, vis) {
   return {
     solSous, solEn, solsLibres, avancer, poser, orienterCap, orienterVers, tourner, accorderRegard, lisserRegard,
     tenirLeVol,
+    accorderLePas(voulue) { allure = voulue ?? ALLURE; },
     suivreLaCamera() { piedsY = camera.position.y - OEIL; },
     get piedsY() { return piedsY; },
     get vol() { return vol; },
