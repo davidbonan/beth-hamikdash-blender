@@ -152,8 +152,9 @@ export function tracerOmbreLointaine(renderer, scene) {
 }
 
 // Les lampes gardent la face arrière de three : leur carte se lit sans le plan de la face, et s'ombrerait elle-même.
+export const tourneeVersLAstre = (materiau) => PROFIL.ombres.penombre && materiau.side === THREE.FrontSide;
 function tournerVersLAstre(_renderer, _objet, _camera, oeilDeLOmbre, _geometrie, profondeur) {
-  if (oeilDeLOmbre.isOrthographicCamera && this.material.side === THREE.FrontSide) profondeur.side = THREE.FrontSide;
+  if (oeilDeLOmbre.isOrthographicCamera && tourneeVersLAstre(this.material)) profondeur.side = THREE.FrontSide;
 }
 
 export function regler(soleil) {

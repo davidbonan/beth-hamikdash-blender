@@ -85,14 +85,9 @@ export function courDe(maillage, boites) {
 // La salle se rend en ÉTEIGNANT le soleil et le ciel ambiant, sans les ôter : un soleil retiré ou un ciel
 // nul change les nuanceurs, et la sonde en compilait un jeu entier qui ne servait qu'à elle. À refaire quand le moment change.
 // `jour` : la part du ciel de jour que le moment garde, dont les fenêtres s'allument le temps de la prise.
-export function sonderHeikhal(renderer, scene, { boite, materiaux, lumieres, fenetres, jour }) {
+export function* sonderHeikhal(renderer, scene, { boite, materiaux, lumieres, fenetres, jour }) {
   fenetres.children[0]?.material.color.set(JOUR_DES_FENETRES.couleur).multiplyScalar(JOUR_DES_FENETRES.eclat * jour);
-  fenetres.visible = true;
-  try {
-    sonder(renderer, scene, { cle: "heikhal", position: boite.centre, materiaux, lumieres, reglage: SALLE });
-  } finally {
-    fenetres.visible = false;
-  }
+  yield* sonder(renderer, scene, { cle: "heikhal", position: boite.centre, materiaux, lumieres, fenetres, reglage: SALLE });
 }
 
 // Le jour des fenêtres hautes ne passe qu'en reflet : les ta'im s'interposent, et le ciel ne s'y voit pas. CHOIX : un pan froid
@@ -115,14 +110,14 @@ export function boiteDuHeikhal(salle, kelim, menora) {
   const boite = salle.clone().expandByScalar(MARGE);
   const centre = kelim.getCenter(new THREE.Vector3()).setY(kelim.min.y + SALLE.hauteur);
   const foyer = menora.getCenter(new THREE.Vector3()).setY(menora.max.y);
-  return { min: boite.min, max: boite.max, centre, foyer };
+  return { min: boite.min, max: boite.max, centre, foyer, voitLeCiel: SALLE.voitLeCiel };
 }
 
 // L'Oulam s'ouvre sur l'Azara sans porte : son or reflète la salle au jour qui entre, et non la cour, prise au loin.
 export function boiteDeLOulam(salle) {
   const boite = salle.clone().expandByScalar(MARGE);
   const centre = salle.getCenter(new THREE.Vector3()).setY(salle.min.y + COUR.hauteur);
-  return { min: boite.min, max: boite.max, centre };
+  return { min: boite.min, max: boite.max, centre, voitLeCiel: COUR.voitLeCiel };
 }
 
 // Prise au centre de la cour, la sonde y montre le mur d'en face là où le dallage, près d'un bord, doit refléter le mur
@@ -136,58 +131,88 @@ export function boitesDesSondes(emprises, sols) {
     const boite = new THREE.Box3(min.clone().setX(Math.max(min.x, ouest)), max.clone().setY(CIEL_DE_LA_BOITE));
     ouest = max.x;
     const centre = boite.getCenter(new THREE.Vector3()).setY(sols[cour] + COUR.hauteur);
-    return [cour, { min: boite.min, max: boite.max, centre }];
+    return [cour, { min: boite.min, max: boite.max, centre, voitLeCiel: COUR.voitLeCiel }];
   }));
 }
 
 // La cour se rend telle qu'on la voit, soleil et ciel compris ; à refaire quand le moment change.
-export function sonderLaCour(renderer, scene, { cour, boite, materiaux }) {
-  sonder(renderer, scene, { cle: cour, position: boite.centre, materiaux, lumieres: [], reglage: COUR });
+export function* sonderLaCour(renderer, scene, { cour, boite, materiaux }) {
+  yield* sonder(renderer, scene, { cle: cour, position: boite.centre, materiaux, lumieres: [], reglage: COUR });
+}
+
+// Une face par pas : d'un coup, les vingt-quatre passes de scène d'un relevé figeaient l'image au lâcher du curseur.
+function* sonder(renderer, scene, { cle, position, materiaux, lumieres, fenetres, reglage }) {
+  if (materiaux.length === 0) return;
+  let reflet = null;
+  try {
+    for (let prise = 0; prise < (reglage.rebonds ?? 1); prise++) {
+      const rebond = reflet && { materiaux, texture: reflet.texture, intensite: reglage.intensite };
+      const suivant = yield* prendre(renderer, scene, { position, lumieres, fenetres, portee: reglage.portee, rebond });
+      reflet?.dispose();
+      reflet = suivant;
+    }
+    refleter(cle, reflet, materiaux, reglage);
+    reflet = null;
+  } finally {
+    reflet?.dispose();
+  }
+}
+
+function* prendre(renderer, scene, { position, lumieres, fenetres, portee, rebond }) {
+  const cible = new THREE.WebGLCubeRenderTarget(RESOLUTION, { type: THREE.HalfFloatType });
+  const camera = new THREE.CubeCamera(0.1, portee, cible);
+  camera.position.copy(position);
+  camera.updateMatrixWorld();
+  camera.coordinateSystem = renderer.coordinateSystem;
+  camera.updateCoordinateSystem();
+  try {
+    for (let face = 0; face < 6; face++) {
+      aLEcartDeLaVisite(scene, { lumieres, fenetres, rebond }, () => rendreUneFace(renderer, scene, camera, face));
+      yield;
+    }
+    return filtrePMREM(renderer).fromCubemap(cible.texture);
+  } finally {
+    cible.dispose();
+  }
+}
+
+function rendreUneFace(renderer, scene, camera, face) {
+  const avant = [renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()];
+  renderer.setRenderTarget(camera.renderTarget, face);
+  renderer.render(scene, camera.children[face]);
+  renderer.setRenderTarget(...avant);
 }
 
 // Sans air ni reflet pendant la prise : le reflet d'avant s'y verrait, et l'air voilerait deux fois.
-// Refaite après une perte de contexte ou un changement de moment, la sonde remplace son reflet sans changer de nuanceur.
-function sonder(renderer, scene, { cle, position, materiaux, lumieres, reglage }) {
-  if (materiaux.length === 0) return;
-  for (let prise = 0; prise < (reglage.rebonds ?? 1); prise++) {
-    const refletes = new Set(prise > 0 ? materiaux : []);
-    prendre(renderer, scene, { cle, position, materiaux, lumieres, reglage, refletes });
+function aLEcartDeLaVisite(scene, { lumieres, fenetres, rebond }, rendre) {
+  const intensites = lumieres.map((l) => l.intensity);
+  const densite = scene.fog.density;
+  const avant = new Map();
+  const garder = (m) => avant.has(m) || avant.set(m, [m.envMap, m.envMapIntensity]);
+  scene.traverse((o) => { if (o.isMesh) garder(o.material); });
+  rebond?.materiaux.forEach(garder);
+  lumieres.forEach((l) => { l.intensity = 0; });
+  scene.fog.density = 0;
+  for (const m of avant.keys()) m.envMapIntensity = 0;
+  for (const m of rebond?.materiaux ?? []) Object.assign(m, { envMap: rebond.texture, envMapIntensity: rebond.intensite });
+  if (fenetres) fenetres.visible = true;
+  try {
+    rendre();
+  } finally {
+    if (fenetres) fenetres.visible = false;
+    lumieres.forEach((l, i) => { l.intensity = intensites[i]; });
+    scene.fog.density = densite;
+    for (const [m, [envMap, intensite]] of avant) Object.assign(m, { envMap, envMapIntensity: intensite });
   }
 }
 
-// `refletes` : les matières qui gardent pendant la prise le reflet de la prise d'avant.
-function prendre(renderer, scene, { cle, position, materiaux, lumieres, reglage, refletes }) {
-  const cible = new THREE.WebGLCubeRenderTarget(RESOLUTION, { type: THREE.HalfFloatType });
-  const camera = new THREE.CubeCamera(0.1, reglage.portee, cible);
-  camera.position.copy(position);
-  camera.updateMatrixWorld();
-
-  const intensites = lumieres.map((l) => l.intensity);
-  const densite = scene.fog.density;
-  const intensitesDesReflets = new Map();
-  scene.traverse((o) => {
-    if (o.isMesh && !intensitesDesReflets.has(o.material)) intensitesDesReflets.set(o.material, o.material.envMapIntensity);
-  });
-  lumieres.forEach((l) => { l.intensity = 0; });
-  scene.fog.density = 0;
-  for (const m of intensitesDesReflets.keys()) if (!refletes.has(m)) m.envMapIntensity = 0;
-  try {
-    camera.update(renderer, scene);
-  } finally {
-    lumieres.forEach((l, i) => { l.intensity = intensites[i]; });
-    scene.fog.density = densite;
-    for (const [m, intensite] of intensitesDesReflets) m.envMapIntensity = intensite;
-  }
-
+function refleter(cle, reflet, materiaux, reglage) {
   const ancien = reflets.get(cle);
-  const reflet = filtrePMREM(renderer).fromCubemap(cible.texture);
   reflets.set(cle, reflet);
-  cible.dispose();
   for (const materiau of materiaux) {
     materiau.needsUpdate = materiau.envMap === null;
     materiau.envMap = reflet.texture;
     materiau.envMapIntensity = reglage.intensite;
-    materiau.userData.refletVoitLeCiel = reglage.voitLeCiel;
   }
   ancien?.dispose();
 }

@@ -39,7 +39,7 @@ export function commandes(toile, { regarder, interroger }) {
   // ---- clavier ----
   const touches = new Set();
   const enfoncee = (liste) => liste.some((c) => touches.has(c));
-  const horsDeLaScene = () => !!document.activeElement?.closest?.("#barre, #fiche, #accueil, #initiation, #plan, #recherche, #qualite-choix");
+  const horsDeLaScene = () => !!document.activeElement?.closest?.("#barre, #fiche, #accueil, #initiation, #plan, #recherche, #qualite-choix, #heure-choix");
 
   addEventListener("keydown", (e) => {
     if (horsDeLaScene()) return;

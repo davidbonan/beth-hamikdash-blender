@@ -1964,7 +1964,7 @@ export function habiller(materiau, horloges, jeux) {
     + (nom !== "Sol_pose" && REBOND_DU_CALCAIRE.has(rendue) ? `#define PLANCHER_DU_CALCAIRE ${PLANCHER_DU_CALCAIRE.toFixed(2)}\n#define REBOND_DU_CALCAIRE vec3(${REBOND_DU_CALCAIRE.get(rendue).map((k) => k.toFixed(2)).join(", ")})\n` : "");
 
   // La sonde du Heikhal pose son propre reflet, celui de la salle : ce n'est plus le ciel qu'il faut éteindre.
-  const refletDuCiel = () => (materiau.userData.refletVoitLeCiel === false ? "" : "#define REFLET_DU_CIEL\n");
+  const refletDuCiel = sonde?.voitLeCiel === false ? "" : "#define REFLET_DU_CIEL\n";
   materiau.onBeforeCompile = (nuanceur) => {
     Object.assign(nuanceur.uniforms, uniformes);
     nuanceur.vertexShader = greffable(nuanceur.vertexShader)
@@ -1986,7 +1986,7 @@ export function habiller(materiau, horloges, jeux) {
       .source;
 
     nuanceur.fragmentShader = greffable(nuanceur.fragmentShader)
-      .greffer("#include <common>", "#include <common>\n" + drapeaux + refletDuCiel() + COMMUN + LECTURE_DU_REFLET + "#ifdef FIL\nvarying float vCouverture;\nuniform float uRayonFil;\n" + REFLET_DU_FIL + "#endif\n")
+      .greffer("#include <common>", "#include <common>\n" + drapeaux + refletDuCiel + COMMUN + LECTURE_DU_REFLET + "#ifdef FIL\nvarying float vCouverture;\nuniform float uRayonFil;\n" + REFLET_DU_FIL + "#endif\n")
       .greffer("#include <shadowmap_pars_fragment>", assemblage("vMonde", "normalize(vNMonde)", "vPixel"))
       // Les maillages sont exportés sans normales : three les tire des dérivées.
       // La normale de monde se prend donc au même endroit, pas d'un attribut absent.
@@ -2131,5 +2131,5 @@ export function habiller(materiau, horloges, jeux) {
       .greffer("#include <envmap_physical_pars_fragment>", sonde ? environnementEnBoite() : "#include <envmap_physical_pars_fragment>")
       .source;
   };
-  materiau.customProgramCacheKey = () => `mikdash-${drapeaux}${refletDuCiel()}`;
+  materiau.customProgramCacheKey = () => `mikdash-${drapeaux}${refletDuCiel}`;
 }

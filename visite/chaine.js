@@ -32,7 +32,7 @@ import { ETALONNAGES, lueursDeCinema } from "./lueurs.js";
 import { COURBE_DE_L_ECRAN, EXPOSITION, EXPOSITION_DEHORS, TEINTE_CUITE } from "./matieres.js";
 import { PasseDesNuees } from "./nuee.js";
 import { ombreDeContact } from "./ombre_de_contact.js";
-import { AU_SOLEIL, OMBRE_LOINTAINE, profondeurLointaine } from "./ombres.js";
+import { AU_SOLEIL, OMBRE_LOINTAINE, profondeurLointaine, tourneeVersLAstre } from "./ombres.js";
 import { DISTANCE_LUE, POSITION_LUE, PROFONDEUR_DE_LA_SCENE } from "./profondeur_de_la_scene.js";
 import { PROFIL } from "./qualite.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -598,19 +598,19 @@ class PrePasseDeProfondeur {
   }
 
   // Ce qui n'écrit pas sa profondeur — le dôme, les flammes, ce qu'on voit au travers — ne cache rien ; une feuille découpée y cacherait tout son carton.
-  rendre(renderer) {
-    this.scene.traverseVisible((o) => {
+  rendre(renderer, scene = this.scene) {
+    scene.traverseVisible((o) => {
       if (o.material && (o.material.transparent || !o.material.depthWrite || o.material.alphaTest > 0)) this.voiles.push(o);
     });
     for (const o of this.voiles) o.visible = false;
     const ombresSuivies = renderer.shadowMap.autoUpdate;
     // Un voile caché porte encore son ombre : les cartes attendent la passe de la scène.
     renderer.shadowMap.autoUpdate = false;
-    this.scene.overrideMaterial = this.materiau;
+    scene.overrideMaterial = this.materiau;
     try {
-      renderer.render(this.scene, this.camera);
+      renderer.render(scene, this.camera);
     } finally {
-      this.scene.overrideMaterial = null;
+      scene.overrideMaterial = null;
       renderer.shadowMap.autoUpdate = ombresSuivies;
       for (const o of this.voiles) o.visible = true;
       this.voiles.length = 0;
@@ -642,9 +642,11 @@ const FACE_OMBRE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.
 const RECOPIEES = ["map", "alphaMap", "alphaTest", "displacementMap", "displacementScale", "displacementBias"];
 const OMBRE_DU_SOLEIL = () => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 const OMBRE_D_UNE_LAMPE = () => new THREE.MeshDistanceMaterial();
-const ombrePortee = (creer) => ({ castShadow, material }) => {
+const faceDeThree = (material) => material.shadowSide ?? FACE_OMBRE[material.side];
+const faceAuSoleil = (material) => (tourneeVersLAstre(material) ? THREE.FrontSide : faceDeThree(material));
+const ombrePortee = (creer, face) => ({ castShadow, material }) => {
   if (!castShadow) return null;
-  const ombre = Object.assign(creer(), { side: material.shadowSide ?? FACE_OMBRE[material.side] });
+  const ombre = Object.assign(creer(), { side: face(material) });
   for (const cle of RECOPIEES) ombre[cle] = material[cle] ?? ombre[cle];
   return ombre;
 };
@@ -656,6 +658,16 @@ const PLEIN_ECRAN = new THREE.BufferGeometry()
   .setAttribute("uv", new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
 // Un seul relevé pour tous les programmes : compileAsync interroge chacun toutes les 10 ms, un demi-million d'allers-retours avec le GPU sur iPhone.
 const RELEVE_MS = 50;
+// Quelques matières par tracé d'amorce : à froid, chacune coûte jusqu'à une centaine de millisecondes.
+const PAR_LOT = 2;
+// WebGL empile les tracés sans attendre le GPU : sans cette attente, leurs pipelines s'achevaient tous au premier appel qui l'attend.
+async function attendreLeGPU(gl) {
+  const signal = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  while (gl.getSyncParameter(signal, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((suite) => setTimeout(suite, 16));
+  gl.deleteSync(signal);
+}
+const parLots = (elements) => Array.from({ length: Math.ceil(elements.length / PAR_LOT) }, (_, i) => elements.slice(i * PAR_LOT, (i + 1) * PAR_LOT));
 const compterLesLies = (programmes) => programmes.filter((programme) => programme.isReady()).length;
 const liaison = (renderer, suivre) => new Promise((lies) => {
   // Les programmes déjà liés ne comptent pas : au passage à la nuit, ceux du jour mettaient la jauge à mi-course d'entrée.
@@ -927,16 +939,20 @@ export function chaine(renderer, scene, camera) {
   // compile ne voit que la matière de chaque objet : celle de la pré-passe de profondeur se compilait à sa première image, figée.
   async function compiler(objets = scene, suivre = () => {}) {
     renderer.setRenderTarget(cibleScene);
-    renderer.compile(objets, camera, scene);
+    compilerSousLesLampes(objets);
     compilerPleinEcran(passesEnTampon());
     if (nuees) renderer.compile(nuees.scene, camera);
-    if (prePasse) compilerSous(objets, () => prePasse.materiau);
-    compilerOmbres(objets);
     compilerSous(objets, profondeurLointaine, SANS_LAMPES);
     renderer.setRenderTarget(null);
     compilerPleinEcran([etalonnage.material]);
     await liaison(renderer, suivre);
     await parTranches([...renderer.info.programs], interrogerAvantUsage);
+  }
+
+  function compilerSousLesLampes(objets) {
+    renderer.compile(objets, camera, scene);
+    if (prePasse) compilerSous(objets, () => prePasse.materiau);
+    compilerOmbres(objets);
   }
 
   // Une passe plein écran se trace hors scène, sans lampes ni brume dans la clé de son nuanceur : compilée à la première image, elle la figeait.
@@ -964,7 +980,8 @@ export function chaine(renderer, scene, camera) {
     const brume = scene.fog;
     scene.fog = null;
     try {
-      for (const ombre of [OMBRE_DU_SOLEIL, OMBRE_D_UNE_LAMPE]) compilerSous(objets, ombrePortee(ombre));
+      compilerSous(objets, ombrePortee(OMBRE_DU_SOLEIL, faceAuSoleil));
+      compilerSous(objets, ombrePortee(OMBRE_D_UNE_LAMPE, faceDeThree));
     } finally {
       scene.fog = brume;
     }
@@ -979,5 +996,103 @@ export function chaine(renderer, scene, camera) {
     etalonnage: Object.fromEntries(["uContraste", "uNettete", "uReleve", "uSaturation", "uVignette", "uGrain"].map((u) => [u, etalonnage.uniforms[u].value])),
   });
 
-  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, get luminance() { return photometre.luminance; } };
+  // Chaque jeu de lampes que la visite allume a ses nuanceurs : `sous(travail)` travaille sous l'un de ceux qui sont éteints.
+  const autresEclairages = [];
+  const compilerAussiSous = (sous) => { autresEclairages.push(sous); };
+
+  // Lié, un nuanceur ne s'achève qu'à son premier tracé dans une cible : WebKit y figeait la page une dizaine de secondes à froid,
+  // au premier reflet comme à la première nuit. Chaque matière s'y trace d'avance, par lots : sous les lampes allumées tout de suite,
+  // sous les autres quand la visite est ouverte. Les deux avant l'ouverture, un premier visiteur attendait cinquante secondes au lieu de seize.
+  const lot = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
+  const cibleDeSonde = new THREE.WebGLCubeRenderTarget(1, { type: THREE.HalfFloatType });
+  const oeilDeSonde = new THREE.CubeCamera(0.1, 10, cibleDeSonde);
+  const amorces = new Set();
+  const suite = [];
+  async function amorcer(objets = scene, suivre = () => {}) {
+    objets.updateMatrixWorld();
+    oeilDeSonde.coordinateSystem = renderer.coordinateSystem;
+    oeilDeSonde.updateCoordinateSystem();
+    const lampes = lampesDeLaScene();
+    // Un lot ne porte que ses ombres : les cartes qu'il trace sont à refaire, celle du soleil après chaque lot, pour l'image d'entre deux.
+    const aRetracer = lampes.filter((lampe) => lampe.castShadow && (lampe.isDirectionalLight || lampe.shadow.needsUpdate));
+    const nouveaux = [...representants(objets)].filter(([cle]) => !amorces.has(cle));
+    for (const [cle] of nouveaux) amorces.add(cle);
+    const lots = parLots(nouveaux.map(([, maillage]) => maillage));
+    for (const sous of autresEclairages) remettreSous(sous, objets, lots);
+    for (const [fait, maillages] of lots.entries()) {
+      tracerLeLot(maillages, lampes);
+      await attendreLeGPU(renderer.getContext());
+      suivre((fait + 1) / lots.length);
+    }
+    if (!lots.length) suivre(1);
+    for (const lampe of aRetracer) lampe.shadow.needsUpdate = true;
+  }
+
+  function lampesDeLaScene() {
+    const lampes = [];
+    scene.traverse((o) => { if (o.isLight) lampes.push(o); });
+    return lampes;
+  }
+
+  function remettreSous(sous, objets, lots) {
+    // Une troupe renvoyée entre-temps n'a plus rien à préparer.
+    const presents = () => objets === scene || objets.parent !== null;
+    suite.push(async () => {
+      if (!presents()) return;
+      renderer.setRenderTarget(cibleScene);
+      sous(() => compilerSousLesLampes(objets));
+      renderer.setRenderTarget(null);
+      await liaison(renderer, () => {});
+    });
+    suite.push(...lots.map((maillages) => async () => {
+      if (!presents()) return;
+      sous(() => tracerLeLot(maillages, lampesDeLaScene()));
+      await attendreLeGPU(renderer.getContext());
+    }));
+  }
+
+  // Ce qui attend l'ouverture de la visite : un travail à la fois, puis les ombres que ces lots ont tracées à demi.
+  const remettre = (travail) => { suite.push(async () => travail()); };
+  async function amorcerLaSuite() {
+    const travail = suite.shift();
+    if (!travail) return;
+    await travail();
+    if (!suite.length) for (const lampe of lampesDeLaScene()) if (lampe.castShadow) lampe.shadow.needsUpdate = true;
+  }
+
+  // Un pipeline par programme, mélange et agencement de sommets ; les cachés aussi : les flammes de la nuit le sont de jour.
+  function representants(objets) {
+    const uns = new Map();
+    objets.traverse((o) => {
+      if (!o.isMesh || !o.material.visible) return;
+      const { material: m, geometry: g } = o;
+      const programme = renderer.properties.get(m).currentProgram?.cacheKey ?? m.uuid;
+      const sommets = Object.entries(g.attributes).map(([nom, a]) => `${nom}${a.itemSize}${a.array.constructor.name}${a.normalized}`);
+      const cle = [programme, m.blending, m.transparent, m.colorWrite, o.isSkinnedMesh, o.isInstancedMesh, g.index !== null, ...sommets].join();
+      if (!uns.has(cle)) uns.set(cle, o);
+    });
+    return uns;
+  }
+
+  function tracerLeLot(maillages, lampes) {
+    const etats = maillages.map((m) => [m.frustumCulled, m.visible]);
+    const avant = renderer.getRenderTarget();
+    Object.assign(lot, { fog: scene.fog, environment: scene.environment, children: [...lampes, ...maillages] });
+    for (const m of maillages) Object.assign(m, { frustumCulled: false, visible: true });
+    for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
+    try {
+      renderer.setRenderTarget(cibleScene);
+      if (prePasse) prePasse.rendre(renderer, lot);
+      renderer.render(lot, camera);
+      renderer.setRenderTarget(cibleDeSonde, 0);
+      renderer.render(lot, oeilDeSonde.children[0]);
+    } finally {
+      for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
+      renderer.setRenderTarget(avant);
+      maillages.forEach((m, i) => { [m.frustumCulled, m.visible] = etats[i]; });
+      lot.children = [];
+    }
+  }
+
+  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, amorcerLaSuite, remettre, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
 }

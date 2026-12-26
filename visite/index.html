@@ -217,6 +217,7 @@
     #chargement :is(.titre .heb, .trace figcaption, .gestes figcaption, .mention) { display: none; }
     #chargement :is(.avancement, .gestes) { width: min(360px, 48vw); }
   }
+
   .jauge { width: 260px; max-width: 70vw; height: 2px; background: #2a2724; overflow: hidden; }
   /* En transform et non en largeur : le compositeur la fait glisser même quand la page se fige. */
   .jauge i { display: block; height: 100%; background: var(--or); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
@@ -362,7 +363,35 @@
   #barre #reglages-ouvrir { display: none; }
   #moment svg, #qualite-courante svg { width: 17px; height: 17px; }
   /* Un parcours tient son heure : le visiteur ne la change qu'en visite libre. */
-  body:has(#parcours:not([hidden])) #moment { display: none; }
+  body:has(#parcours:not([hidden])) :is(#moment, #heure-choix) { display: none; }
+
+  /* ---- heure : la piste dit la nuit, l'aube, le jour et le crépuscule là où le curseur les trouve ---- */
+  #heure-choix {
+    position: fixed; z-index: 28; top: var(--heure-haut, 56px);
+    inset-inline-start: clamp(12px, var(--heure-ancre, 12px), calc(100vw - 332px));
+    width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+    display: grid; gap: 10px; padding: 12px; border-radius: 8px; color: #e8e0d0;
+    border: 1px solid rgba(203,192,170,.28); background: #141210; box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    animation: qualite-deplier .16s ease-out;
+  }
+  #heure-choix[hidden] { display: none; }
+  #heure-choix .tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  #heure-choix h2 { margin: 0; font-size: 15px; font-weight: 500; }
+  #heure-choix .lecture { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--or); }
+  #heure-choix input { width: 100%; margin: 0; height: 26px; appearance: none; background: none; cursor: pointer; touch-action: none; }
+  #heure-choix input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
+  #heure-choix input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
+  #heure-choix input::-webkit-slider-thumb {
+    appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%;
+    background: #f3efe6; border: 2px solid var(--or); box-shadow: 0 1px 4px rgba(0,0,0,.5);
+  }
+  #heure-choix input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #f3efe6; border: 2px solid var(--or); }
+  #heure-choix input:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+  #heure-choix {
+    --piste-heure: linear-gradient(90deg, #0a1222 0%, #0a1222 17.7%, #6e7688 21.9%, #c88c68 23.5%, #a8c6e6 28.1%,
+                                   #a8c6e6 71.9%, #c88c68 76.5%, #6e7688 78.1%, #0a1222 82.3%, #0a1222 100%);
+  }
+  :root[dir="rtl"] #heure-choix input { direction: ltr; }
 
   /* ---- langue ---- */
   .drapeau { display: block; width: 21px; height: 14px; border-radius: 2px;
@@ -1280,8 +1309,8 @@
               aria-haspopup="true" aria-expanded="false"><svg class="drapeau" aria-hidden="true"><use href="#drapeau-fr"></use></svg></button>
       <div id="langue-menu" hidden></div>
     </div>
-    <button id="moment" type="button" title="Passer à la nuit" aria-label="Passer à la nuit" aria-pressed="false"
-            data-titre="moment_nuit"><svg aria-hidden="true"><use href="#icone-lune"></use></svg></button>
+    <button id="moment" type="button" title="Heure du jour" aria-label="Heure du jour" data-titre="heure"
+            aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#icone-soleil"></use></svg></button>
     <button id="rejouer" type="button" title="Revoir les premiers pas" aria-label="Revoir les premiers pas"
             data-titre="initiation_titre"><span data-texte="aide">Aide</span></button>
   </div>
@@ -1352,6 +1381,14 @@
     <button class="appliquer" type="button" data-texte="qualite_appliquer">Appliquer</button>
     <small data-texte="qualite_recharge">La visite se recharge au même endroit.</small>
   </div>
+</div>
+
+<div id="heure-choix" role="dialog" aria-labelledby="heure-titre" hidden>
+  <div class="tete">
+    <h2 id="heure-titre" data-texte="heure">Heure du jour</h2>
+    <output class="lecture"></output>
+  </div>
+  <input type="range" min="0" max="1435" step="5" aria-labelledby="heure-titre">
 </div>
 
 <div id="manche"><i></i></div>
@@ -1442,7 +1479,7 @@
   </div>
 </div>
 
-<div id="voile"><div class="jauge"><i></i></div><p data-texte="preparation">préparation…</p></div>
+<div id="voile"><div class="jauge"><i></i></div><p data-texte="preparation">Préparation de la visite…</p></div>
 
 <aside id="fiche">
   <div id="poignee">

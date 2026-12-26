@@ -2,9 +2,9 @@
 import { ecrire, texte } from "./langue.js";
 import { laisserPeindre } from "./fil.js";
 
-export const remplir = (trait, part) => { trait.style.transform = `scaleX(${part})`; };
+const remplir = (trait, part) => { trait.style.transform = `scaleX(${part})`; };
 // Lancée avant un gel de la page, la glissade se poursuit pendant lui, sur le compositeur.
-export async function glisser(trait, part, duree) {
+async function glisser(trait, part, duree) {
   trait.style.transition = `transform ${duree}ms linear`;
   remplir(trait, part);
   await laisserPeindre();
@@ -17,8 +17,10 @@ const TRAVAUX = {
   arbres: { etape: "murs", poids: 1 },
   textures: { etape: "matieres", poids: 1 },
   nuanceurs: { etape: "matieres", poids: 10 },
+  amorce: { etape: "lumiere", poids: 3 },
   reflet: { etape: "lumiere", poids: 3 },
   detail: { etape: "decor", poids: 3 },
+  amorceDuDecor: { etape: "decor", poids: 1 },
   image: { etape: "image", poids: 4 },
 };
 // Le reflet et la première image figent la page : leur durée s'estime en parts de celle de la compilation.

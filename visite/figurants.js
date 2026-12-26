@@ -35,7 +35,7 @@ const MARGE_OBJET = 0.12;
 const HAUTEUR_FLAMME_TORCHE = 0.3;
 
 export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir, obstacles,
-  distributions, conceptDe, lampesPosees }) {
+  distributions, conceptDe }) {
   const troupes = {};
   const chargements = {};
   const EMPRISES_FIGURANTS = Object.fromEntries(Object.entries(distributions).map(([nom, { emprises }]) =>
@@ -194,17 +194,9 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, d
       return { figurant, prise, torches, etendue: etendueDe(figurant, prise, emprises, animations) };
     });
     await envoyerTextures(textures);
-    await compilerSousLesLampes(troupe);
+    await rendu.compiler(troupe);
+    await rendu.amorcer(troupe);
     return { scene: troupe, melangeur, membres, torches: membres.flatMap((m) => m.torches) };
-  }
-
-  // Une lampe posée pendant la compilation change la clé de chaque nuanceur : on recompile jusqu'à ce que l'éclairage n'ait plus bougé.
-  async function compilerSousLesLampes(objet) {
-    let lampes;
-    do {
-      lampes = lampesPosees();
-      await rendu.compiler(objet);
-    } while (lampes !== lampesPosees());
   }
 
   // Une troupe renvoyée pendant sa descente est libérée à l'arrivée, sans entrer en scène.

@@ -10,7 +10,8 @@ import { DANS_HEIKHAL, boiteDeLOulam, boiteDuHeikhal, boitesDesSondes, courDe, f
 import { chaine } from "./chaine.js";
 import { refleterLesDallages } from "./reflet_du_dallage.js";
 import { niveauxDeDetail } from "./detail.js";
-import { brumer, cuireLesNuages, domeVu, lumieresDu } from "./ciel.js";
+import { brumer, cielDu, cuireLesNuages, domeVu, heureDu } from "./ciel.js";
+import { curseurDeLHeure } from "./heure.js";
 import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from "./ombres.js";
 import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
 import { brancherJauge, signalerSaccade } from "./jauge.js";
@@ -25,11 +26,11 @@ import { cinema } from "./cinema.js";
 import { parcours } from "./parcours.js";
 import { recherche } from "./recherche.js";
 import { AMA, OEIL, marcheur } from "./marche.js";
-import { installerLangue, langue, langueChoisie, suivreLangue, texte, titrer } from "./langue.js";
+import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
 import { veillerAuxPannes } from "./pannes.js";
 import { confier, lireConfie, oublierConfie } from "./memoire.js";
 import { laisserPeindre, parTranches } from "./fil.js";
-import { ecranDeChargement, glisser, remplir } from "./chargement.js";
+import { ecranDeChargement } from "./chargement.js";
 import { TROUPES, TROUPE_LIBRE, troupesDeFigurants } from "./figurants.js";
 import { eclairerLeTemple } from "./eclairage.js";
 import { fetesDuTemple } from "./fete.js";
@@ -134,16 +135,16 @@ const AIR_DEHORS = brume.density;
 // Le rapport compte plus que les niveaux — même arbitrage que le ciel du blockout.
 // Elle descend une seconde fois, avec `ambiance` dans ciel.js : ce que ce réglage-ci
 // corrigeait pour les parements, il restait à le corriger pour tout ce qui est à plat.
-const cielAmbiant = new THREE.HemisphereLight(0xd5dbe0, 0x9c8b6c, lumieresDu("jour").ciel);
+const cielAmbiant = new THREE.HemisphereLight(0xd5dbe0, 0x9c8b6c, cielDu("jour").lumieres.ciel);
 scene.add(cielAmbiant);
 // Matin, à l'est : l'axe de l'avoda, et la lumière qui rase la façade. Plus bas sur
 // l'horizon, le soleil traverse plus d'atmosphère : il perd de la force et gagne de
 // l'ambre, et c'est ce qui empêche un rasant de rendre le calcaire crayeux.
-const soleil = new THREE.DirectionalLight(lumieresDu("jour").astre.couleur, lumieresDu("jour").astre.intensite);
+const soleil = new THREE.DirectionalLight(cielDu("jour").lumieres.astre.couleur, cielDu("jour").lumieres.astre.intensite);
 reglerOmbres(soleil);
 epargnerOmbres();
 scene.add(soleil, soleil.target);
-const appoint = new THREE.DirectionalLight(0xb9c6d4, lumieresDu("jour").appoint);  // rebond du ciel à l'ouest
+const appoint = new THREE.DirectionalLight(0xb9c6d4, cielDu("jour").lumieres.appoint);  // rebond du ciel à l'ouest
 appoint.position.set(-140, 70, -40);
 scene.add(appoint);
 
@@ -325,9 +326,6 @@ gltf.scene.traverse((o) => {
 const portesSurLOulam = new Set(brut ? [] : separerLesPortes(maillages.filter((o) => o.userData.concept === "portes_heikhal"), sousLePlafond.max.x));
 const sousSonde = new Set(brut ? [] : separerDuHeikhal(
   maillages.filter((o) => DANS_HEIKHAL.has(o.userData.concept)), EMPRISES.get("heikhal")));
-const eclairage = eclairerLeTemple({ scene, renderer, rendu, detail, astres: { soleil, appoint, cielAmbiant }, ciel, brume, temple: gltf.scene, sousSonde,
-  emprises: EMPRISES, reperes, annoncerAttente });
-
 // Une carte lue en `uv` ici et en `uv1` là compilait deux fois la même matière : toutes se lisent en `uv1`, au besoin le même tampon sous deux noms.
 function lireLaCarteEnUv1(geometrie, { texture, direction, canal }) {
   if (canal === 0) geometrie.setAttribute("uv1", geometrie.attributes.uv);
@@ -387,6 +385,9 @@ gltf.scene.traverse((o) => {
   obstacles.push(o);
   if (!TRAVERSABLES.has(o.userData.concept)) murs.push(o);
 });
+// Après les matières : le verre des projecteurs, qu'elle allume, est celui que la visite a cloné.
+const eclairage = eclairerLeTemple({ scene, renderer, rendu, detail, astres: { soleil, appoint, cielAmbiant }, ciel, brume, temple: gltf.scene, sousSonde,
+  emprises: EMPRISES, reperes });
 const oeilAdapte = adaptation(obstacles);
 
 // Le premier rendu envoyait toutes les cartes au GPU d'un seul bloc, page figée : elles partent avant lui, par tranches.
@@ -400,6 +401,10 @@ async function envoyerLesTextures() {
 const allegerLeTemple = () => alleger(gltf.scene);
 dallage.confier(maillagesDe(gltf.scene));
 
+// Avant la compilation : la sonde du Heikhal montre ces fenêtres, et compilait leur nuanceur en pleine prise.
+const fenetresDuJour = fenetresDuHeikhal(reperes.fenetres);
+scene.add(fenetresDuJour);
+
 // Les nuanceurs se compilent hors du fil de la page pendant que les arbres s'y construisent.
 await Promise.all([
   chargement.compiler((suivre) => rendu.compiler(scene, suivre)),
@@ -408,35 +413,52 @@ await Promise.all([
 // Après les nuanceurs et les arbres : ce qu'une fête montre doit être compilé et arpentable le jour où il paraît.
 const fetes = fetesDuTemple({ maillages, concepts: CONCEPTS, foyers: reperes.foyers ?? [], rendu, obstacles, murs });
 fetes.celebrer();
-const fenetresDuJour = fenetresDuHeikhal(reperes.fenetres);
-scene.add(fenetresDuJour);
 const refleterLeHeikhal = () => sonderHeikhal(renderer, scene, {
   boite: sondeDuHeikhal,
   materiaux: materiauxHeikhal,
   lumieres: [soleil, appoint, lampe, cielAmbiant],
   fenetres: fenetresDuJour,
-  jour: lumieresDu(eclairage.moment).cuite,
+  jour: eclairage.lumieres.cuite,
 });
-const refleterLesCours = () => {
-  for (const [cour, materiaux] of materiauxDesCours) sonderLaCour(renderer, scene, { cour, boite: sondes.get(cour), materiaux });
+function* refleterLesCours() {
+  for (const [cour, materiaux] of materiauxDesCours) yield* sonderLaCour(renderer, scene, { cour, boite: sondes.get(cour), materiaux });
+}
+function* refleterLesSondes() {
+  if (brut) return;
+  yield* refleterLeHeikhal();
+  yield* refleterLesCours();
+}
+let releve = null;
+const releverLesSondes = () => {
+  releve?.return();
+  releve = refleterLesSondes();
 };
+const avancerLeReleve = () => {
+  if (releve?.next().done) releve = null;
+};
+function refleterDUnCoup() {
+  releverLesSondes();
+  while (releve) avancerLeReleve();
+}
+await rendu.amorcer(scene, (part) => chargement.avancer("amorce", part));
+rendu.remettre(eclairage.tracerLesOmbresDeNuit);
 if (!brut) {
   await chargement.glisserPendantLeGel("reflet");
-  refleterLeHeikhal();
-  refleterLesCours();
+  refleterDUnCoup();
   await rendu.compiler();                 // le reflet de la salle change les nuanceurs de son or
   chargement.avancer("reflet");
 }
 
 // Les figurants descendent après le Temple : la visite s'ouvre sans les attendre, et on les traverse.
 const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, detail, accueillir: accueillirTroupe, obstacles,
-  distributions: figurants, conceptDe, lampesPosees: () => eclairage.lampesPosees });
+  distributions: figurants, conceptDe });
 troupes.charger(TROUPE_LIBRE);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 let ville = null;
 async function poserLaVille(batie) {
   await Promise.all([rendu.compiler(batie.groupe), construireArbres(batie.solides)]);
+  await rendu.amorcer(batie.groupe);
   obstacles.push(...batie.solides);
   murs.push(...batie.solides);
   scene.add(batie.groupe);
@@ -508,51 +530,71 @@ async function fondu(action) {
   }
 }
 
-// Chaque lampe de nuit recompile tous les nuanceurs de la scène : une image tracée entre-temps les attendrait un à un, page figée.
-let imageSuspendue = false;
-const jaugeDAttente = $("#voile .jauge i");
-// Ce que le travail prend de l'attente ; le reste va à la première image, figée, dont la durée s'estime en part de la sienne.
-const PART_DU_TRAVAIL = 0.8, GEL_APRES_TRAVAIL = 0.25;
-async function annoncerAttente(travail) {
-  jaugeDAttente.style.transition = "";
-  voile.classList.add("attente");
-  try {
-    await laisserPeindre();
-    imageSuspendue = true;
-    const debut = performance.now();
-    await travail((part) => remplir(jaugeDAttente, PART_DU_TRAVAIL * part));
-    await glisser(jaugeDAttente, 1, GEL_APRES_TRAVAIL * (performance.now() - debut));
-    imageSuspendue = false;
-    // La première image trace les cartes d'ombre des lampes : sous le voile, et non au premier pas.
-    await laisserPeindre();
-  } finally {
-    imageSuspendue = false;
-    voile.classList.remove("attente");
-    jaugeDAttente.style.transition = "none";
-    remplir(jaugeDAttente, 0);
+// L'autre jeu de lampes se prépare visite ouverte, quand rien ne bouge : chaque lot retient l'image une fraction de seconde.
+const CALME_MS = 1200, ENTRE_DEUX_LOTS_MS = 60;
+let dernierMouvement = 0;
+const patienter = (ms) => new Promise((attendu) => setTimeout(attendu, ms));
+async function preparerLAutreEclairage() {
+  for (;;) {
+    const auCalme = rendu.suite > 0 && !document.hidden && performance.now() - dernierMouvement > CALME_MS;
+    if (auCalme) await rendu.amorcerLaSuite();
+    await patienter(auCalme ? ENTRE_DEUX_LOTS_MS : CALME_MS);
   }
 }
 
-const boutonMoment = $("#moment");
-function afficherMoment() {
-  const faitNuit = eclairage.moment !== "jour";
-  boutonMoment.setAttribute("aria-pressed", String(faitNuit));
-  boutonMoment.querySelector("use").setAttribute("href", faitNuit ? "#icone-soleil" : "#icone-lune");
-  titrer(boutonMoment, faitNuit ? "moment_jour" : "moment_nuit");
+// Demandé avant d'être prêt, il s'achève sous le voile.
+const jaugeDAttente = $("#voile .jauge i");
+async function acheverLAutreEclairage() {
+  voile.classList.add("attente");
+  try {
+    for (const total = rendu.suite; rendu.suite > 0;) {
+      await rendu.amorcerLaSuite();
+      jaugeDAttente.style.transform = `scaleX(${1 - rendu.suite / total})`;
+    }
+  } finally {
+    voile.classList.remove("attente");
+    jaugeDAttente.style.transform = "";
+  }
 }
+const seFaitAttendre = (voulu) => rendu.suite > 0 && eclairage.changeDeLampes(voulu);
+
+// Le curseur glisse plus vite que ne se refont la carte d'ombre lointaine et le ciel filtré : de ce qu'il demande
+// entre-temps, seule la dernière heure compte. Les sondes, une passe de scène par face, se relèvent quand on le lâche.
+const PAS_DU_CURSEUR_MS = 100;
+let heureDemandee = null;
+let reglage = null;
+function demanderLHeure(heure) {
+  heureDemandee = heure;
+  reglage ??= suivreLeCurseur().finally(() => { reglage = null; });
+  return reglage;
+}
+async function suivreLeCurseur() {
+  while (heureDemandee !== null) {
+    const heure = heureDemandee;
+    heureDemandee = null;
+    if (seFaitAttendre(heure)) await fondu(acheverLAutreEclairage);
+    eclairage.passerAu(heure);
+    await patienter(PAS_DU_CURSEUR_MS);
+  }
+}
+const curseurDuTemps = curseurDeLHeure({
+  glisser: demanderLHeure,
+  lacher: async (heure) => {
+    await demanderLHeure(heure);
+    releverLesSondes();
+  },
+});
+curseurDuTemps.montrer(heureDu(eclairage.moment));
 
 async function passerAuMoment(voulu) {
   if (voulu === eclairage.moment) return;
   await fondu(async () => {
-    await eclairage.passerAu(voulu);
-    if (!brut) {
-      refleterLeHeikhal();
-      refleterLesCours();
-    }
+    if (seFaitAttendre(voulu)) await acheverLAutreEclairage();
+    eclairage.passerAu(voulu);
+    refleterDUnCoup();
   });
-  afficherMoment();
+  curseurDuTemps.montrer(heureDu(eclairage.moment));
 }
-boutonMoment.onclick = (e) => { passerAuMoment(eclairage.moment === "jour" ? "nuit" : "jour"); e.currentTarget.blur(); };
 
 const position = $("#position");
 
@@ -822,12 +864,14 @@ function conduire(dt) {
   if (marche.vol !== enVol) noterChangementDeMode();
   noterDeplacement(camera.position.distanceTo(avantLePas));
   if (marche.vol) noterAltitude(camera.position.y - avantLePas.y);
+  if (enMarche() || commande()) dernierMouvement = performance.now();
   if (entame || !enMarche()) return;
   entame = true;                                  // le rappel a servi, il s'efface
   aide.classList.add("parti");
 }
 
 await detail.acheve((part) => chargement.avancer("detail", part));
+await rendu.amorcer(scene, (part) => chargement.avancer("amorceDuDecor", part));
 voilerLInvisible({ renderer, scene, camera, marche, detail, temple: gltf.scene });
 await chargement.glisserPendantLeGel("image");
 function avancer(dt) {
@@ -847,6 +891,7 @@ function avancer(dt) {
 }
 function tracer(dt) {
   accorderExposition(dt);
+  avancerLeReleve();
   dessiner(dt);
 }
 function uneImage(dt) {
@@ -866,10 +911,7 @@ function suivreLeRepos(dt) {
   if (toileAuRepos && !PROFIL.repos.vivant) dessiner(0);
 }
 renderer.setAnimationLoop(() => {
-  if (pannes.enReprise || pannes.contextePerdu || imageSuspendue) {
-    guetteur?.reprendre();
-    return;
-  }
+  if (pannes.enReprise || pannes.contextePerdu) return;
   // Le plan couvre la scène : elle ne se dessine pas dessous, et ne rattrape pas le temps passé à le lire.
   if (planMiddot.ouvert()) {
     horloge.getDelta();
@@ -887,9 +929,9 @@ renderer.setAnimationLoop(() => {
 const figer = () => renderer.setAnimationLoop(null);
 
 // La première image fige Safari plusieurs secondes : le voile ne part qu'une fois qu'elle est rendue.
-laisserPeindre().then(() => { chargement.lever(); marquerChargementAcheve(); });
+laisserPeindre().then(() => { chargement.lever(); marquerChargementAcheve(); preparerLAutreEclairage(); });
 pannes.lancer();
-if (reprise?.moment === "nuit") passerAuMoment("nuit");
+if (reprise?.moment === "nuit" || typeof reprise?.moment === "number") passerAuMoment(reprise.moment);
 
 // Three renvoie seul géométries et images ; les cartes relâchées, les environnements, les ombres figées et le reflet du Heikhal sont à refaire.
 async function reprendre() {
@@ -897,11 +939,9 @@ async function reprendre() {
   eclairage.refaireLesReflets();
   scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.needsUpdate = true; });
   eclairage.retracerLOmbreLointaine();
+  rendu.remettre(eclairage.tracerLesOmbresDeNuit);
   await rechargerCartes();
-  if (!brut) {
-    refleterLeHeikhal();
-    refleterLesCours();
-  }
+  refleterDUnCoup();
 }
 
 // Au premier passage l'initiation remplace le rappel des commandes ; « Aide » la rejoue.

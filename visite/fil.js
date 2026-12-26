@@ -15,7 +15,7 @@ export async function parTranches(elements, traiter) {
     debut = performance.now();
   }
 }
-// Sans cette image, « préparation… » ne s'affichait jamais ; un onglet caché n'en donne aucune, d'où le délai.
+// Sans cette image, ce qu'on vient d'afficher ne se peignait jamais ; un onglet caché n'en donne aucune, d'où le délai.
 export const laisserPeindre = () => new Promise((suite) => {
   requestAnimationFrame(() => setTimeout(suite));
   setTimeout(suite, 200);
