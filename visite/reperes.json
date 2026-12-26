@@ -2405,6 +2405,68 @@
         -4.8,
         -0.0
       ]
+    },
+    {
+      "id": "vue_mur_herode",
+      "cap": 137,
+      "tangage": -8,
+      "vol": true,
+      "position": [
+        214.992,
+        12.288,
+        345.02399999999994
+      ]
+    },
+    {
+      "id": "vue_esplanade_herode",
+      "cap": 124,
+      "tangage": -14,
+      "vol": true,
+      "position": [
+        74.97599999999998,
+        38.303999999999995,
+        320.016
+      ]
+    },
+    {
+      "id": "vue_mur_har_habayit",
+      "cap": 129,
+      "tangage": 3,
+      "position": [
+        60.0,
+        -7.68,
+        214.992
+      ]
+    },
+    {
+      "id": "vue_soreg",
+      "cap": 158,
+      "tangage": -3,
+      "position": [
+        33.983999999999995,
+        -7.68,
+        56.016
+      ]
+    },
+    {
+      "id": "vue_hout_hasikra",
+      "cap": 135,
+      "tangage": 3,
+      "position": [
+        -4.992,
+        0.0,
+        16.991999999999997
+      ]
+    },
+    {
+      "id": "vue_portes_houlda",
+      "cap": 103,
+      "tangage": 7,
+      "position": [
+        9.984,
+        -7.68,
+        189.984
+      ]
     }
   ],
   "flammes": [

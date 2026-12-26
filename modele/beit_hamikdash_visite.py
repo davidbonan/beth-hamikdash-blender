@@ -190,6 +190,12 @@ VUES = [
     dict(id="vue_para_adouma", position=(1661.0, 0.0, Z_SEREIFA), cap=180, tangage=-3),
     # Le départ de la visite : sous la porte orientale de l'Ezrat Nashim, entre les candélabres, face au Nikanor et à l'Oulam.
     dict(id="depart", position=(131.0, 0.0, Z_EZN), cap=180, tangage=16),
+    dict(id="vue_mur_herode", position=(447.9, -718.8, 25.6), cap=137, tangage=-8, vol=True),
+    dict(id="vue_esplanade_herode", position=(156.2, -666.7, 79.8), cap=124, tangage=-14, vol=True),
+    dict(id="vue_mur_har_habayit", position=(125.0, -447.9, Z_HAR), cap=129, tangage=3),
+    dict(id="vue_soreg", position=(70.8, -116.7, Z_HAR), cap=158, tangage=-3),
+    dict(id="vue_hout_hasikra", position=(-10.4, -35.4, Z_AZ), cap=135, tangage=3),
+    dict(id="vue_portes_houlda", position=(20.8, -395.8, Z_HAR), cap=103, tangage=7),
 ]
 
 
