@@ -27,7 +27,7 @@ const faible = tactile && navigator.deviceMemory <= 4;
 const REGLES = "visite-profil-regles", REGLES_EN_VIGUEUR = "6";
 const RETENU = "visite-profil-tenu-a-30-images", REPLIS = "visite-profil-replis-a-30-images", CHOISI = "visite-profil-choisi", INACHEVE = "visite-chargement-inacheve";
 // Du plus riche au plus pauvre.
-export const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
+const NIVEAUX = ["haute", "basse", "minimale", "sobre"];
 // Un téléphone descend et remonte d'un cran à la fois, jamais jusqu'au profil lourd.
 const REPLIABLES = NIVEAUX.slice(NIVEAUX.indexOf("basse"));
 // Une remontée qui a échoué ce nombre de fois ne se retente plus : le profil battrait d'une visite à l'autre.
@@ -41,6 +41,8 @@ const VERSION = new URL(import.meta.url).search;
 const bureau = !tactile && coeurs > 4;
 // Images par seconde que la définition et le profil automatique cherchent à tenir.
 export const CADENCE = bureau ? 60 : 30;
+// Le profil lourd réserve 1,3 Go sur un iPhone 16 Plus, qui tue la page aussitôt ouverte : aucun écran tactile ne le propose, ni ne garde celui choisi autrefois.
+export const PROPOSES = tactile ? REPLIABLES : NIVEAUX;
 const niveauRetenu = () => REPLIABLES.find((niveau) => niveau === lireRetenu(RETENU));
 const niveauAutomatiqueConnu = () => (bureau ? "haute" : niveauRetenu() ?? (faible ? "minimale" : "basse"));
 
@@ -184,6 +186,7 @@ if (lireRetenu(REGLES) !== REGLES_EN_VIGUEUR) {
   oublier(REPLIS);
   retenir(REGLES, REGLES_EN_VIGUEUR);
 }
+if (!PROPOSES.includes(lireRetenu(CHOISI))) oublier(CHOISI);
 if (!force) chuterSiChargementTue();
 const choisi = lireRetenu(CHOISI);
 const manuel = !force && choisi in PROFILS;
@@ -202,6 +205,8 @@ function tenirLaMarqueDuChargement() {
   else oublierConfie(INACHEVE);
 }
 tenirLaMarqueDuChargement();
+// Lancé à froid, Safari vide le stockage de l'onglet quelques secondes après : la marque se renouvelle.
+const renouvellement = setInterval(tenirLaMarqueDuChargement, 1000);
 document.addEventListener("visibilitychange", tenirLaMarqueDuChargement);
 addEventListener("pageshow", tenirLaMarqueDuChargement);
 addEventListener("pagehide", () => oublierConfie(INACHEVE));
@@ -214,12 +219,15 @@ function avecLaPoseDemandee(profil) {
 }
 
 function leverLaMarqueDuChargement() {
+  clearInterval(renouvellement);
   chargementEnCours = false;
   oublierConfie(INACHEVE);
 }
 
+// Un iPhone à bout de mémoire tombe dans les secondes qui suivent l'ouverture : la visite n'a tenu qu'une fois ce délai passé.
+const TENUE_MS = 20000;
 export function marquerChargementAcheve() {
-  leverLaMarqueDuChargement();
+  setTimeout(leverLaMarqueDuChargement, TENUE_MS);
 }
 
 let bascule = false;

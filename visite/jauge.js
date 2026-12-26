@@ -1,9 +1,9 @@
 // La jauge de la barre : son aiguille dit le profil pris, et elle déroule la ma'arakha qui en change.
 import { suivreLangue, texte } from "./langue.js";
-import { AUTOMATIQUE, NIVEAU, NIVEAUX, chargeDe, choisir, niveauTenu } from "./qualite.js";
+import { AUTOMATIQUE, NIVEAU, PROPOSES, chargeDe, choisir, niveauTenu } from "./qualite.js";
 
 // Du plus pauvre au plus riche : la braise d'abord, le grand feu en dernier.
-const CRANS = [...NIVEAUX].reverse();
+const CRANS = [...PROPOSES].reverse();
 const applique = { automatique: AUTOMATIQUE, niveau: NIVEAU };
 
 const bouton = document.querySelector("#qualite-courante");
@@ -42,6 +42,7 @@ export function brancherJauge({ recharger }) {
   const interrupteur = fenetre.querySelector(".interrupteur");
   const rangee = fenetre.querySelector(".maarakha");
   const curseur = rangee.querySelector("input");
+  curseur.max = String(CRANS.length - 1);
   const crans = CRANS.map((niveau) => {
     const cran = document.createElement("i");
     cran.innerHTML = `<svg viewBox="0 0 60 60" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${MAARAKHA[niveau]}</svg>`;

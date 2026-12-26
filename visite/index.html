@@ -447,7 +447,7 @@
   #qualite-choix :is(button, input):focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
 
   /* Gravées au trait doré comme les icônes de la barre : le bois froid reste pâle, le feu n'est que lueur et contour. */
-  #qualite-choix .maarakha { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 100%; gap: 6px; height: 60px; touch-action: none; cursor: pointer; }
+  #qualite-choix .maarakha { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: 100%; gap: 6px; height: 60px; touch-action: none; cursor: pointer; }
   #qualite-choix .maarakha i { display: block; min-height: 0; }
   #qualite-choix .maarakha svg { display: block; width: 100%; height: 100%; overflow: visible; }
   #qualite-choix .maarakha input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
@@ -485,7 +485,7 @@
   @keyframes qualite-jaillir { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(3px, -24px); } }
 
   /* La pastille dit ce que la machine en fera, le message le dit en mots à qui ne distingue pas les couleurs. */
-  #qualite-choix .reperes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 11px; color: #a9a094; }
+  #qualite-choix .reperes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; font-size: 11px; color: #a9a094; }
   #qualite-choix .reperes span { display: inline-flex; justify-content: center; align-items: center; gap: 4px; text-align: center; }
   #qualite-choix .reperes .actif { color: #e8e0d0; }
   #qualite-choix [data-charge]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #6fae6a; }
