@@ -4,7 +4,7 @@ import { json } from "./encyclopedie.js";
 import { parTranches } from "./fil.js";
 import { LANTERNES, matiereDeLaVie } from "./matiere_de_la_ville.js";
 
-const CARREAU = 90, PORTEE = 260;      // m
+const CARREAU = 90, PORTEE = 260, OUBLI = 380;      // m : un carreau se maille à la portée du visiteur et s'oublie au-delà
 // Ce que porte le quatrième canal de la teinte, lu par matiereDeLaVie.
 const UNI = 0, PIERRE = 0.5, FEU = 1;
 
@@ -261,27 +261,52 @@ export async function peuplerLesRues({ groupe, solEn, jeux }) {
 
   const suivreLesLanternes = allumerLesPlusProches(places.lanternes.map(([x, z, cap]) =>
     auSol(x, z).add(new THREE.Vector3(Math.sin(cap / 1000) * 0.6, 3.05, Math.cos(cap / 1000) * 0.6))));
-  const matiere = matiereDeLaVie(jeux), rues = [], solides = [];
+  const matiere = matiereDeLaVie(jeux), solides = [];
   const poser = (nom, geometrie) => {
     const maillage = Object.assign(new THREE.Mesh(geometrie, matiere), { name: nom, matrixAutoUpdate: false });
     groupe.add(maillage);
     return maillage;
   };
-  await parTranches([...carreaux], ([cle, poses]) => {
+  const mailler = ({ cle, poses }) => {
     const maille = new Maille(), corps = new Maille();
     for (const former of poses) former(maille, corps);
-    // On passe sous le linge et les arcs : aucun rayon ne les cherche.
-    rues.push(Object.assign(poser(`Vie_${cle}`, maille.geometrie()), { castShadow: true, receiveShadow: true, raycast() {} }));
-    if (corps.index.length) solides.push(Object.assign(poser(`Etals_${cle}`, corps.geometrie()), { visible: false }));
+    return { cle, maille, corps };
+  };
+  // On passe sous le linge et les arcs : aucun rayon ne les cherche.
+  const habiter = (carreau) => {
+    carreau.rue = Object.assign(poser(`Vie_${carreau.cle}`, mailler(carreau).maille.geometrie()), { castShadow: true, receiveShadow: true, raycast() {} });
+  };
+  const oublier = (carreau) => {
+    groupe.remove(carreau.rue);
+    carreau.rue.geometry.dispose();
+    carreau.rue = null;
+  };
+  const tous = [...carreaux].map(([cle, poses]) => {
+    const [i, j] = cle.split("_").map(Number);
+    return { cle, poses, x: (i + 0.5) * CARREAU, z: (j + 0.5) * CARREAU, rue: null };
   });
+  // Seuls les étals se heurtent, et leurs boîtes ne pèsent rien : elles se posent toutes.
+  await parTranches(tous, (carreau) => {
+    const { corps } = mailler(carreau);
+    if (corps.index.length) solides.push(Object.assign(poser(`Etals_${carreau.cle}`, corps.geometrie()), { visible: false }));
+  });
+  // Le premier carreau fait compiler leur matière avec la ville.
+  habiter(tous[0]);
   return {
     solides, trajets: places.passants,
     suivre(oeil) {
       suivreLesLanternes(oeil);
-      for (const rue of rues) {
-        const { center, radius } = rue.geometry.boundingSphere;
-        rue.visible = oeil.distanceTo(center) - radius < PORTEE;
+      let prochain = null, auPlusPres = PORTEE;
+      for (const carreau of tous) {
+        const loin = Math.hypot(carreau.x - oeil.x, carreau.z - oeil.z) - CARREAU * Math.SQRT1_2;
+        if (carreau.rue) carreau.rue.visible = loin < PORTEE;
+        if (carreau.rue && loin > OUBLI) oublier(carreau);
+        if (carreau.rue || loin >= auPlusPres) continue;
+        prochain = carreau;
+        auPlusPres = loin;
       }
+      // Un par image, le plus proche d'abord : tous d'un coup, la marche se figeait.
+      if (prochain) habiter(prochain);
     },
   };
 }

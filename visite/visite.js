@@ -30,7 +30,7 @@ import { compagnonDeMarche } from "./compagnon.js";
 import { passantsDeLaVille } from "./passants.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
 import { veillerAuxPannes } from "./pannes.js";
-import { confier, lireConfie, oublierConfie } from "./memoire.js";
+import { confier, lireConfie, lireRetenu, oublier, oublierConfie, retenir } from "./memoire.js";
 import { laisserPeindre, parTranches } from "./fil.js";
 import { ecranDeChargement } from "./chargement.js";
 import { TROUPES, TROUPE_LIBRE, plafonnerLesFigurants, troupesDeFigurants } from "./figurants.js";
@@ -473,11 +473,19 @@ const compagnon = CINEMA ? null : compagnonDeMarche({
   camera, tete, marche, murs, scene,
   descendre: () => chargeur.loadAsync("./marcheur.glb"),
   preparer: preparerUnMarcheur,
-  accompagne: () => film === null && !SANS_COMPAGNON.containsPoint(tete.position) && EMPRISES.get("mur_har_habayit").containsPoint(tete.position),
+  // À une station, il se tiendrait devant ce qu'elle montre.
+  accompagne: () => film === null && !(guides.ouvert() && guides.trajet() === null) && !SANS_COMPAGNON.containsPoint(tete.position) && EMPRISES.get("mur_har_habayit").containsPoint(tete.position),
 });
 const boutonCompagnon = $("#compagnon");
-async function basculerLeCompagnon() {
-  const appel = compagnon.appeler(!compagnon.voulu);
+// Le visiteur marche derrière lui d'office ; qui le renvoie ne le retrouve pas à la visite suivante.
+const SEUL = "visite-sans-compagnon";
+function basculerLeCompagnon() {
+  if (compagnon.voulu) retenir(SEUL, "oui"); else oublier(SEUL);
+  compagnon.rejoindre();
+  return accompagner(!compagnon.voulu);
+}
+async function accompagner(present) {
+  const appel = compagnon.appeler(present);
   boutonCompagnon.setAttribute("aria-busy", "true");
   boutonCompagnon.setAttribute("aria-pressed", String(compagnon.voulu));
   await appel.catch((echec) => console.warn("compagnon", echec));
@@ -501,7 +509,8 @@ async function poserLaVille(batie) {
   ville = batie;
   if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeur.loadAsync("./passants.glb") });
 }
-if (PROFIL.ville) batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
+const faireVenirLaVille = () => batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
+if (PROFIL.ville && !PROFIL.ville.attend) faireVenirLaVille();
 
 // ---------------------------------------------------------------------------
 // interrogation
@@ -572,6 +581,7 @@ const CALME_MS = 1200, ENTRE_DEUX_LOTS_MS = 60;
 let dernierMouvement = 0;
 const patienter = (ms) => new Promise((attendu) => setTimeout(attendu, ms));
 async function preparerLAutreEclairage() {
+  if (!PROFIL.autreEclairageDAvance) return;
   for (;;) {
     const auCalme = rendu.suite > 0 && !document.hidden && performance.now() - dernierMouvement > CALME_MS;
     if (auCalme) await rendu.amorcerLaSuite();
@@ -968,7 +978,24 @@ renderer.setAnimationLoop(() => {
 const figer = () => renderer.setAnimationLoop(null);
 
 // La première image fige Safari plusieurs secondes : le voile ne part qu'une fois qu'elle est rendue.
-laisserPeindre().then(() => { chargement.lever(); marquerChargementAcheve(); preparerLAutreEclairage(); });
+async function ouvrir() {
+  await laisserPeindre();
+  chargement.lever();
+  // Le profil sobre se passe de figurants : un corps de plus y coûterait le contexte d'un vieil iPad.
+  if (compagnon && PROFIL.figurants.presents && lireRetenu(SEUL) === null) accompagner(true);
+  // Ouverte sur une vue, la visite la montre d'abord : il paraît aux premiers pas.
+  if (!demande) compagnon?.rejoindre();
+  try {
+    if (PROFIL.ville?.attend) {
+      await troupes.chargements();
+      await faireVenirLaVille();
+    }
+  } finally {
+    marquerChargementAcheve();
+    preparerLAutreEclairage();
+  }
+}
+ouvrir();
 pannes.lancer();
 if (reprise?.moment === "nuit" || typeof reprise?.moment === "number") passerAuMoment(reprise.moment);
 

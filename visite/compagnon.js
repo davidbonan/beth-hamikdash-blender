@@ -20,13 +20,14 @@ const DOS_VISIBLE = 0.6;
 // Levée plus haut, la caméra passerait sous la dalle ; baissée plus bas, au-dessus de sa tête.
 const PLONGEE = 0.9, CONTRE_PLONGEE = 0.12;
 const SAUT = 1.5;                  // m en une image : on l'a posé ailleurs, il n'y a pas marché
+const PREMIERS_PAS = 0.4;          // m : posé devant une vue, il reste dans ses yeux tant qu'il n'a pas marché
 const APPROCHE = 10, RECULADE = 3, DEMI_TOUR = 9, MARCHE_LISSEE = 12, FONDU_DU_PAS = 8, CHANGEMENT_D_EPAULE = 4, CHANGEMENT_DE_LUMIERE = 6;
 
 const rejoindre = (dt, reponse) => 1 - Math.exp(-dt * reponse);
 
 export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre, preparer, accompagne }) {
   let corps = null, descente = null, voulu = false, auLarge = false;
-  let distance = 0, piedsY = 0, poids = 0;
+  let distance = 0, piedsY = 0, poids = 0, depuisLeSaut = PREMIERS_PAS;
   const avant = new THREE.Vector3(), recul = new THREE.Vector3(), pas = new THREE.Vector3(), place = PLACES[0].clone();
   let placePrise = PLACES[0];
   const cap = new THREE.Euler(0, 0, 0, "YXZ");
@@ -71,7 +72,7 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
   }
 
   function reculer(dt) {
-    const libre = voulu && corps && !marche.vol && accompagne() ? placeLibre(dt) : 0;
+    const libre = voulu && corps && !marche.vol && depuisLeSaut >= PREMIERS_PAS && accompagne() ? placeLibre(dt) : 0;
     auLarge = libre > (auLarge ? TROP_PRES : AU_LARGE);
     const cible = auLarge ? libre : 0;
     distance += (cible - distance) * rejoindre(dt, cible < distance ? APPROCHE : RECULADE);
@@ -100,6 +101,7 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
     pas.subVectors(tete.position, dernier).setY(0);
     dernier.copy(tete.position);
     const saute = pas.length() > SAUT;
+    depuisLeSaut = saute ? 0 : depuisLeSaut + pas.length();
     reculer(saute ? Infinity : dt);
     piedsY += (marche.piedsY - piedsY) * (saute || distance === 0 ? 1 : rejoindre(dt, MARCHE_LISSEE));
     camera.quaternion.copy(tete.quaternion);
@@ -137,6 +139,7 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
 
   return {
     suivre, appeler,
+    rejoindre() { depuisLeSaut = PREMIERS_PAS; },
     get voulu() { return voulu; },
     get visible() { return corps?.figure.visible ?? false; },
     get figure() { return corps?.figure ?? null; },
