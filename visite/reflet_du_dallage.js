@@ -9,6 +9,9 @@ const ABORDS = 2;            // m : les murs de la cour débordent de son empris
 // Le miroir ne trace que ce qui porte le calque de son dallage : il coûte par dessin, pas par pixel.
 const PREMIER_CALQUE = 2;
 const NIVEAUX_DE_FLOU = 6;
+// Lu par la matrice de son propre tracé, le reflet reste à sa place sur la pierre une image de plus : il se retrace une fois sur deux.
+// Au-delà de ce que l'œil bouge ici, la bande que le tour découvre au bord du cadre clignoterait.
+const PAS_TENU = 0.12, TOUR_TENU = Math.cos(THREE.MathUtils.degToRad(1.2));
 
 export const REFLET = {
   tReflet: { value: null },
@@ -290,13 +293,23 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
   }
 
   let allume = true;
+  const tenu = { plan: null, oeil: new THREE.Vector3(), regard: new THREE.Vector3() };
+  const regard = new THREE.Vector3();
+  function tientEncore(plan) {
+    return tenu.plan === plan && camera.position.distanceTo(tenu.oeil) < PAS_TENU && camera.getWorldDirection(regard).dot(tenu.regard) > TOUR_TENU;
+  }
+
   function rendre() {
     const plan = allume ? plans.find(voitLOeil) ?? null : null;
     REFLET.uRefletActif.value = plan ? 1 : 0;
-    if (plan) tracer(plan);
+    if (plan && !tientEncore(plan)) {
+      tracer(plan);
+      Object.assign(tenu, { plan, oeil: tenu.oeil.copy(camera.position), regard: camera.getWorldDirection(tenu.regard) });
+    } else tenu.plan = null;
   }
 
   function redimensionner(largeur, hauteur) {
+    tenu.plan = null;
     cible.setSize(Math.max(1, Math.round(largeur * definition)), Math.max(1, Math.round(hauteur * definition)));
     // three ne retaille la profondeur qu'au tracé du miroir : lue d'abord par le sol, miroir éteint, elle naissait à l'ancienne taille et la cible restait incomplète.
     Object.assign(cible.depthTexture.image, { width: cible.width, height: cible.height });
