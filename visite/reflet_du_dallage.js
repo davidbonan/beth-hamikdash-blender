@@ -311,7 +311,8 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
   function redimensionner(largeur, hauteur) {
     tenu.plan = null;
     cible.setSize(Math.max(1, Math.round(largeur * definition)), Math.max(1, Math.round(hauteur * definition)));
-    // three ne retaille la profondeur qu'au tracé du miroir : lue d'abord par le sol, miroir éteint, elle naissait à l'ancienne taille et la cible restait incomplète.
+    // three ne libère et ne retaille la profondeur qu'avec un miroir déjà tracé : lue par le sol, miroir éteint, elle gardait l'ancienne taille et la cible restait incomplète.
+    cible.depthTexture.dispose();
     Object.assign(cible.depthTexture.image, { width: cible.width, height: cible.height });
     flou.redimensionner(cible.width, cible.height);
     REFLET.uTexelReflet.value.set(1 / cible.width, 1 / cible.height);
