@@ -1067,7 +1067,8 @@ export function chaine(renderer, scene, camera) {
       if (!o.isMesh || !o.material.visible) return;
       const { material: m, geometry: g } = o;
       const programme = renderer.properties.get(m).currentProgram?.cacheKey ?? m.uuid;
-      const sommets = Object.entries(g.attributes).map(([nom, a]) => `${nom}${a.itemSize}${a.array.constructor.name}${a.normalized}`);
+      // La ville oublie ses tableaux une fois envoyés : arrivée avant la fin du chargement, elle n'en a plus à montrer.
+      const sommets = Object.entries(g.attributes).map(([nom, a]) => `${nom}${a.itemSize}${a.array?.constructor.name}${a.normalized}`);
       const cle = [programme, m.blending, m.transparent, m.colorWrite, o.isSkinnedMesh, o.isInstancedMesh, g.index !== null, ...sommets].join();
       if (!uns.has(cle)) uns.set(cle, o);
     });
