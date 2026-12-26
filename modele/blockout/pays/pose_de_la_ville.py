@@ -48,14 +48,14 @@ def _faces(volume):
 
 def poser(nom, volumes, matieres, collection):
     """`matieres` : une par surface de bati.py, dans leur ordre."""
-    sommets, faces, emplacements = [], [], []
+    # Deux faces voisines partagent leurs sommets : chacune avec les siens, la ville pesait dix mégaoctets de plus dans le .blend.
+    rangs, faces, emplacements = {}, [], []
     for volume in volumes:
         for points in _faces(volume):
-            faces.append(range(len(sommets), len(sommets) + len(points)))
-            sommets += points
+            faces.append([rangs.setdefault(tuple(point), len(rangs)) for point in points])
             emplacements.append(volume.code // SURFACES % 8)
     maillage = bpy.data.meshes.new(nom)
-    maillage.from_pydata(sommets, [], [list(f) for f in faces])
+    maillage.from_pydata(list(rangs), [], faces)
     for matiere in matieres:
         maillage.materials.append(matiere)
     maillage.polygons.foreach_set("material_index", emplacements)

@@ -8,7 +8,7 @@ from ..primitives.volumes import plage
 from ..har_habayit import HX0, HX1, HY0, HY1, MIZRAHI_Y
 from ..para_adouma import KEVESH_X0, LARGEUR_KEVESH
 from .calage import (APPAREILS_KOTEL, EPAISSEUR_HAR, HARAM, KOTEL, LARGEUR_PONT, MAILLE_PAYS, PARAPET_HAR,
-                     PONT_MAGHREBINS, Z_PLACE_KOTEL, _dans_le_carre, _distance_a_l_anneau, sol_naturel,
+                     PONT_MAGHREBINS, Z_PLACE_KOTEL, _distance_a_l_anneau, sol_naturel,
                      volumes)
 
 
@@ -67,13 +67,29 @@ def _travees_du_mur(a, b, z1):
     return [t for t in travees + [(debut, 1, z1)] if t[1] > t[0]]
 
 
+def _hors_du_carre(a, b):
+    """Ce qui reste du segment une fois ôté ce que le Har HaBayit de Middot en couvre."""
+    entree, sortie = 0.0, 1.0
+    for depart, delta, bas, haut in ((a[0], b[0] - a[0], HX0, HX1), (a[1], b[1] - a[1], HY0, HY1)):
+        if abs(delta) < 1e-9:
+            if not bas <= depart <= haut:
+                return [(a, b)]
+            continue
+        t0, t1 = sorted(((bas - depart) / delta, (haut - depart) / delta))
+        entree, sortie = max(entree, t0), min(sortie, t1)
+    if entree >= sortie:
+        return [(a, b)]
+    en = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    return [(en(t0), en(t1)) for t0, t1 in ((0, entree), (sortie, 1)) if t1 > t0]
+
+
 def murs_herode():
     """Le contour du Haram en mur de soutènement, du pied au-dessus du dallage — plus haut
     là où la ville dépasse l'esplanade (au nord). Le pied suit le terrain le plus bas au
     dehors, échantillonné le long du segment ; celui du Kotel descend jusqu'à sa place."""
     anneau = HARAM
     mur, kotel = [], []
-    for a, b in zip(anneau, anneau[1:] + anneau[:1]):
+    for a, b in (reste for cote in zip(anneau, anneau[1:] + anneau[:1]) for reste in _hors_du_carre(*cote)):
         dx, dy = b[0] - a[0], b[1] - a[1]
         long_ = math.hypot(dx, dy)
         if long_ < 1e-6:
@@ -83,8 +99,6 @@ def murs_herode():
         dehors = [sol_naturel(a[0] + dx * k / pas - nx / EPAISSEUR_HAR * 6,
                               a[1] + dy * k / pas - ny / EPAISSEUR_HAR * 6) for k in range(pas + 1)]
         milieu = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        if _dans_le_carre(*milieu):
-            continue
         du_kotel = _pres_du_kotel(milieu)
         z0 = (Z_PLACE_KOTEL if du_kotel else min(dehors)) - 3
         for t0, t1, z1 in _travees_du_mur(a, b, max(Z_HAR + PARAPET_HAR, max(dehors) + 1)):
