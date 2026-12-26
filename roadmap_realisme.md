@@ -114,7 +114,9 @@ Les neuf parcours guidés rejoués par le vérificateur de `publier` : aucun sol
 - Réserver la géométrie aux détails visibles de profil. Garder les microreliefs dans les textures. Vérifier [l’export de la visite](modele/beit_hamikdash_visite.py), les collisions et les cartes de lumière après modification.
 - **Terminé quand** les raccords se lisent à hauteur d’homme, sans interstice, chevauchement ni changement de hauteur de marche. Comparer le coût et la silhouette avant de généraliser.
 
-### 6. Donner du poids à la Parokhet — `todo`
+### 6. Donner du poids à la Parokhet — `fait`
+
+Tout le rideau est simulé en tissu, pendu à ses attaches, et lit le motif là où sa nappe est ([parokhot.py](modele/blockout/bayit/parokhot.py), `modele/beit_hamikdash_perifa.py`).
 
 - Étendre le travail du [coin déjà simulé](modele/blockout/bayit/parokhot.py) au tombé du rideau entier. Simuler hors ligne les tensions des attaches et les plis compatibles avec son épaisseur, sa largeur et son passage. Exporter un maillage statique allégé.
 - Faire suivre le dessin tissé par des UV attachés au tissu. Vérifier la continuité avec le coin relevé, le relief des fils et la réponse à la lumière rasante.
