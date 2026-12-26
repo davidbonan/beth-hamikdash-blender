@@ -134,7 +134,7 @@ function parCarreau(arbres, cote) {
     if (!carreaux.has(cle)) carreaux.set(cle, []);
     carreaux.get(cle).push(arbre);
   }
-  return [...carreaux.values()];
+  return carreaux;
 }
 
 // Les arbres à feuilles se comptent autour de l'œil : trois maillages, un par espèce, regarnis tous les quinze mètres.
@@ -173,10 +173,11 @@ export async function planterLesArbres({ groupe, poser, feuilles }) {
   const bouquet = peindreUnBouquet();
   const loin = matiereDesArbres({ bouquet, depuis: feuilles ? PORTEE_DES_FEUILLES : 0, jusque: 1e5 });
   const voisine = masse(1), lointaine = masse(0), rocher = poser(0, 0);
-  for (const carreau of parCarreau(arbres, CARREAU_DE_LOIN)) {
+  for (const [cle, carreau] of parCarreau(arbres, CARREAU_DE_LOIN)) {
     const proche = carreau.some(({ x, z }) => Math.hypot(x - rocher.x, z - rocher.z) < PORTEE_DES_MASSES_FINES);
     const maillage = planter(proche ? voisine : lointaine, loin, carreau, masseDe);
     maillage.receiveShadow = true;
+    maillage.name = `Bois_${cle}`;
     porterSurLaVille(maillage);
     groupe.add(maillage);
   }

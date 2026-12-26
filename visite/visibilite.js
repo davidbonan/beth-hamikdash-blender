@@ -1,4 +1,4 @@
-// D'où l'œil marche, les tuiles du Temple qu'aucun regard n'atteint ne se tracent pas : leur liste est précalculée par cellule dans visibilite.json.
+// D'où l'œil marche, les tuiles du Temple et de la ville qu'aucun regard n'atteint ne se tracent pas : leur liste est précalculée par cellule dans visibilite.json et visibilite_ville.json.
 import { json } from "./encyclopedie.js";
 
 // En mètres : le côté d'une cellule au sol, et la hauteur de son étage.
@@ -43,34 +43,57 @@ export function masquePrudent(cellules, cle) {
   return masque;
 }
 
-export async function voilerLInvisible({ renderer, scene, camera, marche, detail, temple }) {
-  const cuite = await json("./visibilite.json", false);
-  const tuiles = cuite && tuilesCuites(cuite, detail.fixesSous(temple));
-  if (!tuiles) return;
-
+// `objets` au rang où la carte les a cuits ; rend, d'un œil, ceux qu'il ne peut pas voir.
+function cachesDepuis({ cellules }, objets) {
   let occupee = null, cellule = null;
-  function celluleDeLOeil() {
-    const cle = celluleDe(camera.position);
+  function celluleDeLOeil(oeil) {
+    const cle = celluleDe(oeil);
     if (cle === occupee) return cellule;
     occupee = cle;
-    const [bas, haut, bits] = cuite.cellules[cle] ?? [];
+    const [bas, haut, bits] = cellules[cle] ?? [];
     cellule = null;
     if (!bits) return null;
-    const masque = masquePrudent(cuite.cellules, cle);
-    const cachees = tuiles.filter((_, rang) => masque[rang >> 3] & (1 << (rang & 7)));
+    const masque = masquePrudent(cellules, cle);
+    const cachees = objets.filter((_, rang) => masque[rang >> 3] & (1 << (rang & 7)));
     cellule = { bas: bas - ECART_DE_L_OEIL, haut: haut + ECART_DE_L_OEIL, cachees };
     return cellule;
   }
+  return (oeil) => {
+    const ici = celluleDeLOeil(oeil);
+    return ici && oeil.y >= ici.bas && oeil.y <= ici.haut ? ici.cachees : [];
+  };
+}
+
+// Les morceaux de ville que la carte connaît : ses terrains, ses maisons, ses bois, les menus objets de ses toits.
+export const morceauxDeVille = (groupe) => groupe.children.filter(({ name }) => /^(Relief|Ville|Bois)_/.test(name));
+
+async function voilerLaVille(groupe) {
+  const cuite = await json("./visibilite_ville.json", false);
+  const parNom = new Map(morceauxDeVille(groupe).map((morceau) => [morceau.name, morceau]));
+  // Un profil sans menus objets n'en a pas à voiler ; un morceau que la carte ne connaît pas se trace toujours.
+  return cuite ? cachesDepuis(cuite, cuite.morceaux.map((nom) => parNom.get(nom))) : () => [];
+}
+
+/** Rend `accueillirLaVille(groupe)`, à appeler quand elle entre en scène. */
+export async function voilerLInvisible({ renderer, scene, camera, marche, detail, temple }) {
+  const cuite = await json("./visibilite.json", false);
+  const tuiles = cuite && tuilesCuites(cuite, detail.fixesSous(temple));
+  const tuilesCachees = tuiles ? cachesDepuis(cuite, tuiles) : () => [];
+  let morceauxCaches = () => [], voiles = [];
 
   scene.onBeforeRender = (_renderer, _scene, vue) => {
     if (vue !== camera || marche.vol) return;
-    const ici = celluleDeLOeil();
-    if (ici && camera.position.y >= ici.bas && camera.position.y <= ici.haut) detail.voiler(ici.cachees);
+    detail.voiler(tuilesCachees(camera.position));
+    voiles = morceauxCaches(camera.position).filter((morceau) => morceau?.visible);
+    for (const morceau of voiles) morceau.visible = false;
   };
   const tracerLesOmbres = renderer.shadowMap.render;
   // Three dresse la liste de l'œil avant de tracer les ombres : elles, puis le miroir et les sondes, veulent le décor entier.
   renderer.shadowMap.render = (...tracees) => {
     detail.devoiler();
+    for (const morceau of voiles) morceau.visible = true;
+    voiles = [];
     tracerLesOmbres.apply(renderer.shadowMap, tracees);
   };
+  return async (groupe) => { morceauxCaches = await voilerLaVille(groupe); };
 }

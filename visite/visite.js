@@ -499,7 +499,7 @@ addEventListener("keydown", (e) => {
 const ombresMobilesPres = (point) => troupes.ombresPres(point) || (compagnon?.visible ?? false);
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
-let ville = null, passants = null;
+let ville = null, passants = null, accueillirLaVille = null;
 async function poserLaVille(batie) {
   await Promise.all([rendu.compiler(batie.groupe), construireArbres(batie.solides)]);
   await rendu.amorcer(batie.groupe);
@@ -507,6 +507,7 @@ async function poserLaVille(batie) {
   murs.push(...batie.solides);
   scene.add(batie.groupe);
   ville = batie;
+  accueillirLaVille?.(batie.groupe);
   if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeur.loadAsync("./passants.glb") });
 }
 const faireVenirLaVille = () => batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
@@ -919,7 +920,10 @@ function conduire(dt) {
 
 await detail.acheve((part) => chargement.avancer("detail", part));
 await rendu.amorcer(scene, (part) => chargement.avancer("amorceDuDecor", part));
-voilerLInvisible({ renderer, scene, camera, marche, detail, temple: gltf.scene });
+voilerLInvisible({ renderer, scene, camera, marche, detail, temple: gltf.scene }).then((accueillir) => {
+  accueillirLaVille = accueillir;
+  if (ville) accueillir(ville.groupe);
+});
 await chargement.glisserPendantLeGel("image");
 function avancer(dt) {
   const filme = film !== null;

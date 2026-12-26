@@ -1,4 +1,6 @@
 // Précalcule visite/visibilite.json : de chaque cellule où l'œil marche, les tuiles du Temple qu'aucun regard n'atteint.
+// `--ville` : visite/visibilite_ville.json, les quartiers, les collines et les bois que le Temple et la ville cachent.
+// `--zone place_kotel` : ajoute à la carte existante les cellules d'un concept hors de l'enceinte.
 import { readdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
@@ -10,11 +12,13 @@ const drapeau = (nom) => {
   return i < 0 ? null : options.splice(i, 2)[1] ?? ''
 }
 const verifier = drapeau('--verifier')
+const zone = drapeau('--zone')
 const etat = options.includes('--etat') && options.splice(options.indexOf('--etat'), 1)
-const sortie = resolve(drapeau('--sortie') ?? `${dirname(fileURLToPath(import.meta.url))}/../../../visite/visibilite.json`)
+const ville = options.includes('--ville') && options.splice(options.indexOf('--ville'), 1).length > 0
+const sortie = resolve(drapeau('--sortie') ?? `${dirname(fileURLToPath(import.meta.url))}/../../../visite/${ville ? 'visibilite_ville' : 'visibilite'}.json`)
 const [url] = options
 if (!url) {
-  console.error('usage: node visibilite.mjs <url de la visite> [--sortie visibilite.json] [--verifier <nombre d\'yeux>] [--etat]   (playwright-core installé dans le dossier courant)')
+  console.error('usage: node visibilite.mjs <url de la visite> [--sortie visibilite.json] [--verifier <nombre d\'yeux>] [--etat] [--ville] [--zone <concept>]   (playwright-core installé dans le dossier courant)')
   process.exit(2)
 }
 
@@ -39,12 +43,13 @@ function trouverChrome() {
 }
 
 // Dans la page : les yeux d'où regarder, et ce que chacun voit. Rien d'ici n'y est visible, tout y est réimporté.
-async function regarderDepuisLaPage({ verifier, cuite }) {
+async function regarderDepuisLaPage({ verifier, cuite, ville, zone }) {
   const THREE = await import('three')
-  const { CELLULE, celluleDe, empreinte, estMobilier, masquePrudent, occulte } = await import('./visibilite.js')
+  const { CELLULE, celluleDe, empreinte, estMobilier, masquePrudent, morceauxDeVille, occulte } = await import('./visibilite.js')
   const { AMA, OEIL, HAUTEUR_LIBRE } = await import('./marche.js')
   const { renderer, scene, detail, temple } = window.__moteur
-  const DIVISIONS = 4, PAS = CELLULE.cote / DIVISIONS
+  // Au loin, un pas de côté ne découvre presque rien : la ville se contente de deux yeux par côté.
+  const DIVISIONS = ville || zone ? 2 : 4, PAS = CELLULE.cote / DIVISIONS
   // Sur une pente, les yeux voisins d'un marcheur sont à moins de cette hauteur du sien : ils comptent pour son étage.
   const DEBORD_D_ETAGE = 0.5
   const FACE = 1024, LARGEUR = 64
@@ -58,35 +63,50 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
     stable = nombre === avant ? stable + 1 : 0
     avant = nombre
   }
-  detail.niveler(0)
+  detail.niveler(ville ? 0.03 : 0)
   const occultantes = detail.fixesSous(temple).filter((tuile) => tuile.maille.visible && occulte(tuile))
   const parEmpreinte = new Map(occultantes.map((tuile) => [empreinte(tuile), tuile]))
   if (parEmpreinte.size < occultantes.length) throw new Error('deux tuiles de même empreinte : visibilite.js ne saurait plus les distinguer')
   const concepts = new Map((await (await fetch('./concepts.json')).json()).concepts.map((concept) => [concept.id, concept]))
   const meuble = estMobilier(concepts)
   // Les ouvriers de detail.js rendent leurs tuiles dans un ordre qui change d'une ouverture à l'autre : la vérification reprend celui du fichier.
-  const empreintes = cuite ? { tuiles: cuite.tuiles, mobilier: cuite.mobilier ?? [] } : {
+  const empreintes = cuite && !ville ? { tuiles: cuite.tuiles, mobilier: cuite.mobilier ?? [] } : {
     tuiles: occultantes.filter((tuile) => !meuble(tuile)).map(empreinte),
     mobilier: occultantes.filter(meuble).map(empreinte),
   }
-  const architecture = empreintes.tuiles.map((cle) => parEmpreinte.get(cle))
-  const tuiles = [...architecture, ...empreintes.mobilier.map((cle) => parEmpreinte.get(cle))]
-  if (tuiles.length !== occultantes.length || tuiles.includes(undefined)) throw new Error('visibilite.json ne décrit plus ces tuiles : à recuire avant de vérifier')
+  const duTemple = empreintes.tuiles.map((cle) => parEmpreinte.get(cle))
+  const morceaux = ville ? morceauxDeVille(scene.getObjectByName('pays')) : []
+  if (cuite && ville && cuite.morceaux.join() !== morceaux.map(({ name }) => name).join()) throw new Error('visibilite_ville.json ne décrit plus ces morceaux : à recuire avant de vérifier')
+  const architecture = ville ? morceaux.map((maille) => ({ maille, source: maille })) : duTemple
+  const tuiles = ville ? architecture : [...architecture, ...empreintes.mobilier.map((cle) => parEmpreinte.get(cle))]
+  if (!ville && (tuiles.length !== occultantes.length || tuiles.includes(undefined))) throw new Error('visibilite.json ne décrit plus ces tuiles : à recuire avant de vérifier')
 
   const HAUTEUR = Math.ceil((tuiles.length + 1) / LARGEUR)
   // Le mobilier se regarde après l'architecture, dans sa profondeur : il s'y cache sans rien lui cacher.
   const rangs = { architecture: new THREE.Scene(), mobilier: new THREE.Scene() }
-  tuiles.forEach((tuile, rang) => {
-    const maille = new THREE.Mesh(tuile.maille.geometry, new THREE.ShaderMaterial({
+  // Au rang zéro, le Temple cache la ville sans être compté.
+  const compter = (tuile, numero) => {
+    const { geometry, isInstancedMesh, instanceMatrix, count } = tuile.maille
+    const maille = Object.assign(isInstancedMesh ? new THREE.InstancedMesh(geometry, null, count) : new THREE.Mesh(geometry), { frustumCulled: !isInstancedMesh })
+    if (isInstancedMesh) maille.instanceMatrix = instanceMatrix
+    maille.material = new THREE.ShaderMaterial({
       side: tuile.source.material.side,
-      uniforms: { uRang: { value: new THREE.Vector2((rang + 1) & 255, (rang + 1) >> 8).divideScalar(255) } },
-      vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      uniforms: { uRang: { value: new THREE.Vector2(numero & 255, numero >> 8).divideScalar(255) } },
+      vertexShader: `void main(){
+        vec4 p = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * p;
+      }`,
       fragmentShader: 'uniform vec2 uRang; void main(){ gl_FragColor = vec4(uRang, 0.0, 1.0); }',
-    }))
+    })
     maille.matrixAutoUpdate = false
     maille.matrix.copy(tuile.maille.matrixWorld)
-    rangs[rang < architecture.length ? 'architecture' : 'mobilier'].add(maille)
-  })
+    return maille
+  }
+  tuiles.forEach((tuile, rang) => rangs[rang < architecture.length ? 'architecture' : 'mobilier'].add(compter(tuile, rang + 1)))
+  if (ville) for (const tuile of duTemple) rangs.architecture.add(compter(tuile, 0))
   const face = new THREE.WebGLRenderTarget(FACE, FACE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   const casier = new THREE.WebGLRenderTarget(LARGEUR, HAUTEUR, { depthBuffer: false })
   const pixels = new THREE.BufferGeometry()
@@ -126,6 +146,7 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
       renderer.clear()
       renderer.render(rangs.architecture, regard)
       relever()
+      if (ville) continue
       renderer.setRenderTarget(face)
       renderer.clear(true, false, false)
       renderer.render(rangs.mobilier, regard)
@@ -157,9 +178,9 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
     return nombres.subarray(1)
   }
 
-  // L'enceinte du Har HaBayit : au-delà, le décor se trace entier.
+  // L'enceinte du Har HaBayit, ou la zone demandée : au-delà, le décor se trace entier.
   const enceinte = new THREE.Box3()
-  temple.traverse((o) => { if (o.isMesh && o.userData.concept === 'mur_har_habayit') enceinte.expandByObject(o) })
+  temple.traverse((o) => { if (o.isMesh && o.userData.concept === (zone ?? 'mur_har_habayit')) enceinte.expandByObject(o) })
   const yeuxEn = (x, z) => window.__sols(x, z).filter(({ libre }) => libre >= HAUTEUR_LIBRE).map(({ y }) => new THREE.Vector3(x, y + OEIL, z))
   const CAPS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]
   // Le plan proche de l'œil, et un centimètre : plus près, il voit au travers du mur.
@@ -262,10 +283,18 @@ async function regarderDepuisLaPage({ verifier, cuite }) {
     vues.forEach((vue, rang) => { if (!vue) octets[rang >> 3] |= 1 << (rang & 7) })
     return btoa(String.fromCharCode(...octets))
   }
+  // Une cellule à cheval sur deux zones ne cache que ce qui l'est des deux.
+  function reunies(anciennes, nouvelles) {
+    const communs = (a, b) => btoa(String.fromCharCode(...Uint8Array.from(atob(a), (c, rang) => c.charCodeAt(0) & atob(b).charCodeAt(rang))))
+    const reunir = ([bas, haut, bits], [basAussi, hautAussi, bitsAussi]) => [Math.min(bas, basAussi), Math.max(haut, hautAussi), communs(bits, bitsAussi)]
+    const toutes = { ...anciennes }
+    for (const [cle, cellule] of Object.entries(nouvelles)) toutes[cle] = anciennes[cle] ? reunir(anciennes[cle], cellule) : cellule
+    return toutes
+  }
   const centimetre = (metres) => Math.round(metres * 100) / 100
   return {
-    ...empreintes,
-    cellules: Object.fromEntries([...cellules].map(([cle, { bas, haut, vues }]) => [cle, [centimetre(bas), centimetre(haut), cachees(vues)]])),
+    ...(ville ? { morceaux: morceaux.map(({ name }) => name) } : empreintes),
+    cellules: reunies(zone ? cuite.cellules : {}, Object.fromEntries([...cellules].map(([cle, { bas, haut, vues }]) => [cle, [centimetre(bas), centimetre(haut), cachees(vues)]]))),
   }
 }
 
@@ -288,6 +317,7 @@ await page.addInitScript(() => {
 })
 page.on('console', (m) => m.type() === 'log' && console.log(m.text().slice(0, 200)))
 page.on('pageerror', (e) => console.log('[erreur]', String(e).slice(0, 300)))
+if (ville) await page.route('**/visibilite_ville.json', (route) => route.fulfill({ status: 404 }))
 await page.goto(url)
 await page.waitForFunction(() => window.__pret === true, null, { timeout: 240000 })
 
@@ -298,12 +328,13 @@ if (etat) {
   else console.log('carte à jour')
   process.exitCode = architecture ? 1 : 0
 } else if (verifier) {
-  const { yeux, voilees, auRasDUnMur, manques } = await page.evaluate(regarderDepuisLaPage, { verifier: Number(verifier), cuite: JSON.parse(readFileSync(sortie, 'utf8')) })
+  const { yeux, voilees, auRasDUnMur, manques } = await page.evaluate(regarderDepuisLaPage, { verifier: Number(verifier), ville, zone, cuite: JSON.parse(readFileSync(sortie, 'utf8')) })
   console.log(`${yeux} yeux au hasard (${auRasDUnMur} écartés, au ras d'un mur), ${voilees} tuiles voilées, ${manques.length} vues à tort`)
   for (const { oeil, tuile, pixels } of manques.sort((a, b) => b.pixels - a.pixels).slice(0, 40)) console.log(`  ${tuile} — ${pixels} pixels de ${oeil.join(' ; ')}`)
 } else {
-  const cuite = await page.evaluate(regarderDepuisLaPage, {})
+  const cuite = await page.evaluate(regarderDepuisLaPage, { ville, zone, cuite: zone ? JSON.parse(readFileSync(sortie, 'utf8')) : null })
   writeFileSync(sortie, JSON.stringify(cuite))
-  console.log(`${sortie} : ${cuite.tuiles.length} tuiles d'architecture, ${cuite.mobilier.length} de mobilier, ${Object.keys(cuite.cellules).length} cellules`)
+  const cuits = ville ? `${cuite.morceaux.length} morceaux de ville` : `${cuite.tuiles.length} tuiles d'architecture, ${cuite.mobilier.length} de mobilier`
+  console.log(`${sortie} : ${cuits}, ${Object.keys(cuite.cellules).length} cellules`)
 }
 await navigateur.close()
