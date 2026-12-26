@@ -1,4 +1,4 @@
-// Les cartes de lumière encodées en ASTC 4 × 4 par le GPU au chargement : un octet par texel au lieu de quatre, sans alourdir les WebP téléchargés.
+// Les cartes encodées en ASTC 4 × 4 par le GPU au chargement : un octet par texel au lieu de quatre, sans alourdir les WebP téléchargés.
 import { CompressedTexture, RGBA_ASTC_4x4_Format, SRGBColorSpace } from "three";
 
 const COTE_DU_BLOC = 4;
@@ -8,88 +8,106 @@ const RELEVE_MS = 4;
 const SOMMET = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
 
-const FRAGMENT = `#version 300 es
+// Ce que porte une carte décide de ses blocs : trois canaux et des poids de 3 bits, ou un alpha de plus et des poids de 2 bits.
+// `bloc` : le mode du bloc 4 × 4 ; `bouts` : la forme de ses deux couleurs, rvb ou rvba, huit bits par valeur.
+const SORTES = {
+  couleur: { srgb: true, canaux: 3, bits: 3, bloc: "0x53u", bouts: 8 },
+  donnees: { srgb: false, canaux: 3, bits: 3, bloc: "0x53u", bouts: 8 },
+  couleurEtAlpha: { srgb: true, canaux: 4, bits: 2, bloc: "0x42u", bouts: 12 },
+  donneesEtAlpha: { srgb: false, canaux: 4, bits: 2, bloc: "0x42u", bouts: 12 },
+};
+
+const ENTETE = `#version 300 es
 precision highp float;
 precision highp int;
 uniform highp sampler2D uCarte;
 uniform int uNiveau;
 out uvec4 bloc;
+uvec4 mots;
 
-const uint MODE_4x4_POIDS_DE_3_BITS = 0x53u;
-const uint COULEURS_RVB_DIRECTES = 8u << 13;
+void ecrire(int place, int bits, uint valeur) {
+  int mot = place >> 5, decalage = place & 31;
+  mots[mot] |= valeur << decalage;
+  if (decalage + bits > 32) mots[mot + 1] |= valeur >> (32 - decalage);
+}
+// Les poids s'écrivent depuis la fin du bloc, bits retournés.
+void ecrirePoids(int rang, uint poids) {
+  for (int k = 0; k < BITS; k++) ecrire(127 - rang * BITS - k, 1, poids >> k & 1u);
+}
+vec4 lire(int i) {
+  vec4 t = texelFetch(uCarte, min(ivec2(gl_FragCoord.xy) * 4 + ivec2(i & 3, i >> 2), textureSize(uCarte, uNiveau) - 1), uNiveau);
+  if (SRGB) t.rgb = mix(12.92 * t.rgb, 1.055 * pow(max(t.rgb, 1e-6), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, t.rgb));
+  return t;
+}
+float poidsDe(V texel, V bas, V haut) {
+  V corde = haut - bas;
+  return round(clamp(dot(texel - bas, corde) / max(dot(corde, corde), 1e-9), 0.0, 1.0) * float((1 << BITS) - 1));
+}
+// Les deux bouts qui rendent au mieux les seize texels, leurs poids arrondis.
+void ajuster(V texels[16], inout V bas, inout V haut) {
+  float aa = 0.0, ab = 0.0, bb = 0.0;
+  V versBas = V(0.0), versHaut = V(0.0);
+  for (int i = 0; i < 16; i++) {
+    float b = poidsDe(texels[i], bas, haut) / float((1 << BITS) - 1), a = 1.0 - b;
+    aa += a * a; ab += a * b; bb += b * b;
+    versBas += a * texels[i]; versHaut += b * texels[i];
+  }
+  float determinant = aa * bb - ab * ab;
+  if (determinant < 1e-3) return;
+  bas = clamp((versBas * bb - versHaut * ab) / determinant, 0.0, 1.0);
+  haut = clamp((versHaut * aa - versBas * ab) / determinant, 0.0, 1.0);
+}`;
 
-vec3 enSRGB(vec3 c) { return mix(12.92 * c, 1.055 * pow(max(c, 1e-6), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
-
-vec3 axePrincipal(vec3 texels[16], vec3 moyenne) {
-  mat3 covariance = mat3(0.0);
-  for (int i = 0; i < 16; i++) { vec3 d = texels[i] - moyenne; covariance += outerProduct(d, d); }
-  vec3 axe = vec3(1.0);
+const DROITE_DES_COULEURS = `
+V axePrincipal(V texels[16], V moyenne) {
+  M covariance = M(0.0);
+  for (int i = 0; i < 16; i++) { V d = texels[i] - moyenne; covariance += outerProduct(d, d); }
+  V axe = V(1.0);
   for (int i = 0; i < 6; i++) {
-    vec3 suivant = covariance * axe;
-    float force = max(suivant.r, max(suivant.g, suivant.b));
+    V suivant = covariance * axe;
+    float force = sqrt(dot(suivant, suivant));
     if (force < 1e-9) break;
     axe = suivant / force;
   }
   return normalize(axe);
 }
 
-float poidsDe(vec3 texel, vec3 bas, vec3 haut) {
-  vec3 corde = haut - bas;
-  return round(clamp(dot(texel - bas, corde) / max(dot(corde, corde), 1e-9), 0.0, 1.0) * 7.0);
-}
-
 void main() {
-  ivec2 origine = ivec2(gl_FragCoord.xy) * 4, bord = textureSize(uCarte, uNiveau) - 1;
-  vec3 texels[16], moyenne = vec3(0.0);
-  for (int i = 0; i < 16; i++) {
-    texels[i] = enSRGB(texelFetch(uCarte, min(origine + ivec2(i & 3, i >> 2), bord), uNiveau).rgb);
-    moyenne += texels[i] / 16.0;
-  }
-  vec3 axe = axePrincipal(texels, moyenne);
+  mots = uvec4(MODE_DU_BLOC | FORME_DES_BOUTS, 0u, 0u, 0u);
+  V texels[16], moyenne = V(0.0);
+  for (int i = 0; i < 16; i++) { texels[i] = V(lire(i)); moyenne += texels[i] / 16.0; }
+  V axe = axePrincipal(texels, moyenne);
   float debut = 0.0, fin = 0.0;
   for (int i = 0; i < 16; i++) { float t = dot(texels[i] - moyenne, axe); debut = min(debut, t); fin = max(fin, t); }
-  vec3 bas = clamp(moyenne + debut * axe, 0.0, 1.0), haut = clamp(moyenne + fin * axe, 0.0, 1.0);
+  V bas = clamp(moyenne + debut * axe, 0.0, 1.0), haut = clamp(moyenne + fin * axe, 0.0, 1.0);
+  ajuster(texels, bas, haut);
 
-  float aa = 0.0, ab = 0.0, bb = 0.0;
-  vec3 versBas = vec3(0.0), versHaut = vec3(0.0);
-  for (int i = 0; i < 16; i++) {
-    float b = poidsDe(texels[i], bas, haut) / 7.0, a = 1.0 - b;
-    aa += a * a; ab += a * b; bb += b * b;
-    versBas += a * texels[i]; versHaut += b * texels[i];
-  }
-  float determinant = aa * bb - ab * ab;
-  if (determinant > 1e-3) {
-    bas = clamp((versBas * bb - versHaut * ab) / determinant, 0.0, 1.0);
-    haut = clamp((versHaut * aa - versBas * ab) / determinant, 0.0, 1.0);
-  }
-
-  uvec3 b = uvec3(round(bas * 255.0)), h = uvec3(round(haut * 255.0));
+  bas = round(bas * 255.0); haut = round(haut * 255.0);
   // Un premier point plus clair que le second ferait lire au décodeur des couleurs contractées vers le bleu.
-  if (b.r + b.g + b.b > h.r + h.g + h.b) { uvec3 t = b; b = h; h = t; }
-  bloc = uvec4(MODE_4x4_POIDS_DE_3_BITS | COULEURS_RVB_DIRECTES | b.r << 17 | h.r << 25,
-               h.r >> 7 | b.g << 1 | h.g << 9 | b.b << 17 | h.b << 25,
-               h.b >> 7, 0u);
-  // Les poids s'écrivent depuis la fin du bloc, bits retournés.
-  for (int i = 0; i < 16; i++) {
-    uint poids = uint(poidsDe(texels[i], vec3(b) / 255.0, vec3(h) / 255.0));
-    for (int k = 0; k < 3; k++) {
-      int place = 3 * i + k;
-      uint bit = (poids >> k & 1u) << (31 - (place & 31));
-      if (place < 32) bloc.a |= bit; else bloc.b |= bit;
-    }
-  }
+  if (bas.r + bas.g + bas.b > haut.r + haut.g + haut.b) { V t = bas; bas = haut; haut = t; }
+  for (int c = 0; c < CANAUX; c++) { ecrire(17 + 16 * c, 8, uint(bas[c])); ecrire(25 + 16 * c, 8, uint(haut[c])); }
+  for (int i = 0; i < 16; i++) ecrirePoids(i, uint(poidsDe(texels[i], bas / 255.0, haut / 255.0)));
+  bloc = mots;
 }`;
 
-function lierLEncodeur(gl) {
+function fragmentDe(sorte) {
+  const { srgb, canaux, bits, bloc, bouts } = SORTES[sorte];
+  const definitions = { SRGB: srgb, BITS: bits, CANAUX: canaux, MODE_DU_BLOC: bloc, FORME_DES_BOUTS: `${bouts}u << 13`, V: `vec${canaux}`, M: `mat${canaux}` };
+  const lignes = Object.entries(definitions).map(([nom, valeur]) => `#define ${nom} ${valeur}`).join("\n");
+  return ENTETE.replace("\n", `\n${lignes}\n`) + DROITE_DES_COULEURS;
+}
+
+function lierLEncodeur(gl, sorte) {
   const programme = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, SOMMET], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, SOMMET], [gl.FRAGMENT_SHADER, fragmentDe(sorte)]]) {
     const nuanceur = gl.createShader(type);
     gl.shaderSource(nuanceur, source);
     gl.compileShader(nuanceur);
     gl.attachShader(programme, nuanceur);
   }
   gl.linkProgram(programme);
-  return gl.getProgramParameter(programme, gl.LINK_STATUS) ? programme : null;
+  if (!gl.getProgramParameter(programme, gl.LINK_STATUS)) return null;
+  return { programme, uNiveau: gl.getUniformLocation(programme, "uNiveau") };
 }
 
 const enBlocs = (cote) => Math.ceil(cote / COTE_DU_BLOC);
@@ -108,18 +126,19 @@ function niveauxDe({ width: largeur, height: hauteur }, cote) {
   return niveaux;
 }
 
-// À fermer après usage ; `null` si la machine ne lit pas l'ASTC.
-export function ouvrirCompresseur() {
+// `null` si la machine ne lit pas l'ASTC.
+function ouvrirCompresseur() {
   const gl = document.createElement("canvas").getContext("webgl2", { antialias: false, depth: false });
   if (!gl?.getExtension("WEBGL_compressed_texture_astc")) return null;
-  const programme = lierLEncodeur(gl);
-  if (!programme) return null;
-  gl.useProgram(programme);
-  const uNiveau = gl.getUniformLocation(programme, "uNiveau");
+  const encodeurs = new Map();
+  const encodeurDe = (sorte) => {
+    if (!encodeurs.has(sorte)) encodeurs.set(sorte, lierLEncodeur(gl, sorte));
+    return encodeurs.get(sorte);
+  };
   gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
 
   // Chaque lecture part dans un tampon : attendre le GPU à chaque niveau figeait la page pendant tout le chargement.
-  function encoderDansLeTampon(niveaux) {
+  function encoderDansLeTampon(niveaux, uNiveau) {
     const tampon = gl.createBuffer();
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon);
     gl.bufferData(gl.PIXEL_PACK_BUFFER, octetsDe(niveaux), gl.STREAM_COPY);
@@ -148,18 +167,23 @@ export function ouvrirCompresseur() {
 
   return {
     // `image` peut être fermée dès le retour de l'appel ; rend `null` si le contexte est tombé.
-    async encoder(image, cote) {
+    async encoder(image, { cote, sorte = "couleur", retourner = false }) {
+      const encodeur = encodeurDe(sorte);
+      if (!encodeur) return null;
+      gl.useProgram(encodeur.programme);
       const carte = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, carte);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, retourner);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, SORTES[sorte].srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
       gl.generateMipmap(gl.TEXTURE_2D);
       const niveaux = niveauxDe(image, cote);
       const cible = gl.createRenderbuffer();
       gl.bindRenderbuffer(gl.RENDERBUFFER, cible);
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA32UI, enBlocs(niveaux[0].width), enBlocs(niveaux[0].height));
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cible);
-      const tampon = encoderDansLeTampon(niveaux);
+      const tampon = encoderDansLeTampon(niveaux, encodeur.uNiveau);
       gl.deleteTexture(carte);
       gl.deleteRenderbuffer(cible);
       const blocs = await lireLeTampon(tampon, octetsDe(niveaux));
@@ -168,6 +192,13 @@ export function ouvrirCompresseur() {
     },
     fermer() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
+}
+
+// Un seul contexte pour tous ceux qui encodent en même temps, fermé après le dernier : un iPhone les compte.
+let ouvert = null, usagers = 0;
+export async function avecLeCompresseur(travail) {
+  if (usagers++ === 0) ouvert = ouvrirCompresseur();
+  try { return await travail(ouvert); } finally { if (--usagers === 0) ouvert?.fermer(); }
 }
 
 const BLOC_NOIR = [0xfc, 0xfd, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 255, 255];
@@ -181,4 +212,25 @@ export function textureCompressee(niveaux) {
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
+}
+
+/** Rouge, vert, bleu sur 255 : la moyenne de la carte, lue dans le premier bout de son dernier niveau, d'un seul texel. */
+export function teinteEncodee({ mipmaps }) {
+  const octets = mipmaps.at(-1).data;
+  return [17, 33, 49].map((bit) => (octets[bit >> 3] | octets[(bit >> 3) + 1] << 8) >> (bit & 7) & 255);
+}
+
+// Deux textures d'un .glb partagent parfois leur image : elle ne s'encode qu'une fois.
+const encodees = new WeakMap();
+/** Encode une texture sur place, plafonnée à `cote` ; faux si la machine ne le peut pas, et la texture reste telle quelle. */
+export async function compresser(texture, { cote, sorte }) {
+  const { source } = texture;
+  if (!encodees.has(source)) encodees.set(source, avecLeCompresseur((compresseur) => compresseur?.encoder(source.data, { cote, sorte, retourner: texture.flipY })));
+  const niveaux = await encodees.get(source);
+  if (!niveaux) return false;
+  source.data.close?.();
+  const [{ width, height }] = niveaux;
+  texture.image = { width, height };
+  Object.assign(texture, { isCompressedTexture: true, mipmaps: niveaux, format: RGBA_ASTC_4x4_Format, flipY: false, generateMipmaps: false, needsUpdate: true });
+  return true;
 }

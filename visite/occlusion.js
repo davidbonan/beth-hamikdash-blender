@@ -1,7 +1,8 @@
 // Cartes de beit_hamikdash_occlusion.py : l'occlusion en aoMap n'assombrit que la lumière sans direction ; la lumière cuite la remplace.
 import * as THREE from "three";
-import { niveauxNoirs, ouvrirCompresseur, textureCompressee } from "./compression.js";
+import { avecLeCompresseur, niveauxNoirs, textureCompressee } from "./compression.js";
 import { PROFIL, plafonner } from "./qualite.js";
+import { reduire } from "./textures.js";
 
 const chargeur = new THREE.ImageBitmapLoader()
   .setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
@@ -27,9 +28,18 @@ async function textureBrute({ carte, canal }, format, colorSpace, cote) {
   return texture;
 }
 
+// Encodée, elle garde ses blocs en mémoire et n'a pas à se relancer.
+async function textureDeDirection(carte, canal) {
+  if (!PROFIL.textures.compressees) return textureBrute({ carte, canal }, THREE.RGBAFormat, THREE.NoColorSpace, PROFIL.textures.decor);
+  const texture = new THREE.Texture(await chargeur.loadAsync(carte));
+  Object.assign(texture, { flipY: false, channel: canal, needsUpdate: true });
+  await reduire(texture, { cote: PROFIL.textures.decor });
+  return texture;
+}
+
 async function encoder(compresseur, carte) {
   const image = await chargeur.loadAsync(carte);
-  const enCours = compresseur.encoder(image, PROFIL.textures.lumiere.cote);
+  const enCours = compresseur.encoder(image, { cote: PROFIL.textures.lumiere.cote });
   image.close();
   return enCours;
 }
@@ -50,10 +60,7 @@ async function textureDeLumiere(compresseur, { carte, canal }) {
   return texture;
 }
 
-async function avecUnCompresseur(travail) {
-  const compresseur = PROFIL.textures.lumiere.cote ? ouvrirCompresseur() : null;
-  try { return await travail(compresseur); } finally { compresseur?.fermer(); }
-}
+const avecUnCompresseur = (travail) => (PROFIL.textures.lumiere.cote ? avecLeCompresseur(travail) : travail(null));
 
 // Une image relâchée ne se renvoie pas : un contexte rendu par le navigateur recevait des cartes noires.
 export function rechargerCartes() {
@@ -71,9 +78,7 @@ export function cartesLumiere(cartes) {
   return avecUnCompresseur(async (compresseur) => new Map(await Promise.all(Object.entries(cartes).map(async ([concept, carte]) => {
     const [energie, direction] = await Promise.all([
       textureDeLumiere(compresseur, carte),
-      carte.direction && PROFIL.textures.fines
-        ? textureBrute({ carte: carte.direction, canal: carte.canal }, THREE.RGBAFormat, THREE.NoColorSpace, PROFIL.textures.decor)
-        : null,
+      carte.direction && PROFIL.textures.fines ? textureDeDirection(carte.direction, carte.canal) : null,
     ]);
     return [concept, { texture: energie, echelle: carte.echelle, canal: carte.canal, direction }];
   }))));

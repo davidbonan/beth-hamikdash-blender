@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { PROFIL } from "./qualite.js";
+import { teinteMoyenne } from "./textures.js";
 
 const AFFLEUREMENT = 0.01;   // m : le sol lui-même n'entre pas dans son reflet
 const FOND = 150;            // m : la cour et ce qui la borde, pas la ville
@@ -61,14 +62,9 @@ const SANS_REFLET = { confier() {}, confierMobiles() {}, rendre() {}, redimensio
 // Changer de matière à chaque dessin est ce que le miroir coûtait : flou, il n'en garde qu'une poignée, une par teinte voisine.
 const ECART_DE_TEINTE = 0.12;
 
-function teintesMoyennes() {
-  const pixel = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-  return ({ color, map }) => {
-    if (!map) return color.clone();
-    pixel.drawImage(map.image, 0, 0, 1, 1);
-    const [r, v, b] = pixel.getImageData(0, 0, 1, 1).data;
-    return new THREE.Color().setRGB(r / 255, v / 255, b / 255, THREE.SRGBColorSpace).multiply(color);
-  };
+function teinteDuMaillage({ color, map }) {
+  if (!map) return color.clone();
+  return new THREE.Color().setRGB(...teinteMoyenne(map).map((octet) => octet / 255), THREE.SRGBColorSpace).multiply(color);
 }
 
 // Ce qui reflète sa salle et non le ciel garde ce reflet, que la sonde peut refaire, et sa lumière cuite : dehors le ciel éclaire, pas dedans.
@@ -202,7 +198,7 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
   const cible = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
   const flou = pyramideDeFlou(renderer);
   const miroir = new THREE.PerspectiveCamera();
-  const teinteDe = teintesMoyennes();
+  const teinteDe = teinteDuMaillage;
   const epure = matieresEpurees(teinteDe);
   const unies = matieresUnies(teinteDe, epure);
   const plans = dallages.map(({ cote, lobe, force, uni = false, cour, salles = [], clos = new THREE.Box3() }, rang) => ({

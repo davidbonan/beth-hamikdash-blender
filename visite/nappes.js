@@ -15,6 +15,7 @@
  */
 import * as THREE from "three";
 import { PROFIL, plafonner } from "./qualite.js";
+import { reduire } from "./textures.js";
 
 // La moyenne LINÉAIRE de la nappe, et sa rugosité moyenne. La photo est appliquée en
 // RAPPORT à elles, jamais en remplacement : Blender garde le dernier mot sur la teinte
@@ -65,9 +66,11 @@ export async function nappes() {
       jeu.couleur ? chargeur.loadAsync(jeu.couleur[coteDuJeu]) : null,
       chargeur.loadAsync(jeu.normale[coteDuJeu]),
     ]);
+    regler(normale, THREE.NoColorSpace);
+    if (couleur) regler(couleur, THREE.SRGBColorSpace);
+    await Promise.all([reduire(normale), couleur && reduire(couleur, { sorte: "couleurEtAlpha" })]);
     jeux.set(nom, {
-      normale: regler(normale, THREE.NoColorSpace),
-      couleur: couleur && regler(couleur, THREE.SRGBColorSpace),
+      normale, couleur,
       moyenne: jeu.moyenne && new THREE.Vector3(...jeu.moyenne),
       rugosite: jeu.rugosite,
     });
@@ -77,6 +80,7 @@ export async function nappes() {
   // aux dimensions du rideau, lue en coordonnées de rideau et jamais répétée.
   const motif = regler(await chargeur.loadAsync(PAROKHETS[PROFIL.textures.parokhet]), THREE.NoColorSpace);
   motif.wrapS = motif.wrapT = THREE.ClampToEdgeWrapping;
+  await reduire(motif, { sorte: "donneesEtAlpha" });
   jeux.set("parokhet", { motif });
   // Les gravures des parois, que `beit_hamikdash_gravures.py` écrit : neuf tuiles de
   // 1024 — keruv, keruv dressé, timora, fleuron, bouton, cordon, tresse, panneau — lues par les UV

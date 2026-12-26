@@ -7,7 +7,8 @@ import { flamme } from "./flamme.js";
 import { eclairerParSonLieu } from "./lumiere_des_figurants.js";
 import { ETOFFES } from "./matieres.js";
 import { appuyerAuSol, quitterLeSol } from "./ombre_de_contact.js";
-import { PROFIL, plafonner } from "./qualite.js";
+import { PROFIL } from "./qualite.js";
+import { reduire } from "./textures.js";
 
 // Une troupe pour la visite libre, une par parcours : chacune descend la première fois qu'on la demande.
 // Chemins écrits en entier : empreintes.py ne signe que ceux qu'il lit.
@@ -56,7 +57,7 @@ function cartesDouces(racine) {
 // Un figurant se lit sur quelques centaines de pixels au plus : le profil léger ramène ses textures à cette mesure.
 export async function plafonnerLesFigurants(racine) {
   const textures = texturesDe(racine), douces = cartesDouces(racine);
-  await Promise.all(textures.map((t) => plafonner(t, douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants)));
+  await Promise.all(textures.map((t) => reduire(t, { cote: douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants })));
   return textures;
 }
 

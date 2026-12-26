@@ -103,6 +103,7 @@ const REPOS_VIVANT = tactile ? { definitions: [2.5, 2], antiCrenelage: 2, vivant
 // `fines` : la pierre de taille et le dallage en calcaire à vacuoles, en 2048 ; `irregularite` : ce qu'une pierre a de clarté, de chaleur, de pente et de bombé à elle,
 // de chanfrein en plus (la part qu'il gagne sur JOINT et LISERE) et d'affleurement (l'écart de la pente de son joint) ;
 // `assises` : les joints de la pierre de taille calés sur les arêtes de chaque face, plutôt que sur une trame du monde.
+// `compressees` : les photos, les reliefs, la Parokhet et les figurants encodés en ASTC (`textures.js`), au quart de leur poids.
 // `lumiere` : le côté des cartes de lumière encodées en ASTC (`compression.js`), nul pour ne pas les encoder, et `brute`, leur côté là où la machine ne lit pas l'ASTC ou n'encode pas.
 // `etalonnage` : la pierre au soleil sort de l'épaule de la courbe, où sa nappe se tassait ; l'ombre se relève, moins qu'au soleil de midi (0,6) qui ne creusait pas les ressauts, et la lumière cuite du jour reprend sa chaleur.
 // Brutes, les cartes de lumière prennent 370 Mo : de trop sur un téléphone, dont la définition monte au repos.
@@ -110,7 +111,7 @@ const LUMIERE_LOURDE = { cote: tactile ? Infinity : null, brute: Infinity };
 const LOURD = { autreEclairageDAvance: true, etalonnage: { exposition: 0.85, releve: 0.48 }, dprMax: 2, definitionMax: 1.5, echelles: [1, 0.85, 0.7, 0.6], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: false, preProfondeur: true,
   habillageEssentiel: false, ville: { accessoires: true, passants: 12, feuilles: true, ombre: 4096, sol: 2048 },
   textures: { decor: Infinity, lumiere: LUMIERE_LOURDE, figurants: Infinity, nappes: 1024, parokhet: 2048, nuages: 1024, fines: true, assises: true,
-              irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
+              compressees: tactile, irregularite: { bloc: 0.008, bombe: 0.004, chanfrein: 0.4, affleurement: 0.6, dalle: 0.012, bombeDalle: 0.003, nuance: 0.03, nuanceDalle: 0.12, poliDalle: 0.0 } }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 2048, portee: 40, penombre: true, lointaine: 2048 }, occlusion: { prises: 12, definition: 0.5 },
   halo: { force: 0.10, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 40 }, sanctuaire: { ombre: true, carte: Infinity }, feux: { ombre: true, carte: Infinity }, figurants: { presents: true, ombre: true },
   fumee: { pas: 48, octaves: 3 }, feuDeLAutel: { flammes: 24, fumee: 48, octaves: 4 }, reflets: { definition: 0.5 }, sondes: true,
@@ -121,7 +122,7 @@ const LOURD = { autreEclairageDAvance: true, etalonnage: { exposition: 0.85, rel
 // `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
 const LEGER = { autreEclairageDAvance: false, dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
   habillageEssentiel: false, ville: { accessoires: true, passants: 4, attend: true, feuilles: true, ombre: 2048, sol: 1024 },
-  textures: { decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
+  textures: { compressees: true, decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },
   halo: { force: 0.08, rayon: 0.6, seuil: 1.6 }, rayons: { densite: 0.001, prises: 12 }, sanctuaire: { ombre: true, carte: 256 }, feux: { ombre: false, carte: 256 }, figurants: { presents: true, ombre: false },
   fumee: { pas: 16, octaves: 2 }, feuDeLAutel: { flammes: 12, fumee: 18, octaves: 2 }, reflets: null, sondes: true, lueurs: { escarbilles: 120, poussieres: 350, rais: 1500, faisceaux: 20 } };
@@ -132,7 +133,7 @@ const LEGER = { autreEclairageDAvance: false, dprMax: 2, definitionMax: 1, echel
 // `occlusion`, `halo` et `rayons` nuls = pas de passe du tout, et pas seulement une force nulle : leurs cibles sont allouées par leur constructeur, qu'elles servent ou non.
 // Ville sans détail ni ombre, nappes en 512, parokhet en 1024 : c'est le pic du chargement qu'iOS juge, et ce qui l'abaisse en perdant le moins.
 const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 0.55], echelleDepart: 0.7, repos: null, ville: { accessoires: false, attend: true, feuilles: false, ombre: null, sol: 1024 },
-  textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: 512, parokhet: 1024, nuages: 512 }, ecartDetail: 2,
+  textures: { compressees: true, decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: 512, parokhet: 1024, nuages: 512 }, ecartDetail: 2,
   occlusion: null, halo: null, rayons: null,
   fumee: { pas: 8, octaves: 1 }, feuDeLAutel: null, lueurs: null };
 
@@ -143,7 +144,7 @@ const TRES_LEGER = { ...LEGER, dprMax: 1.5, echelles: [1.5, 1.25, 1, 0.85, 0.7, 
 // `echelles` s'arrête à 0,7 : à 0,55 cet iPad ne gagnait que 3 à 14 ms, loin encore de ses 30 images.
 // `porteeDetail` : du parvis, le Kotel et ses abords, derrière les murs, faisaient encore un quart des triangles tracés.
 const SOBRE = { ...TRES_LEGER, dprMax: 1, echelles: [1, 0.85, 0.7], repos: { definitions: [2], antiCrenelage: 0, vivant: false }, antiCrenelage: 0, habillageEssentiel: true, ville: null, figurants: { presents: false, ombre: false },
-  textures: { decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, plates: { pierre: 512, marbre: 512 }, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
+  textures: { compressees: true, decor: 512, lumiere: { cote: 1024, brute: 512 }, figurants: 256, nappes: null, plates: { pierre: 512, marbre: 512 }, parokhet: 1024, nuages: 512 }, sanctuaire: { ombre: false, carte: 256 }, porteeDetail: 150, sondes: false };
 
 const PROFILS = { haute: LOURD, basse: LEGER, minimale: TRES_LEGER, sobre: SOBRE };
 const force = demande in PROFILS;

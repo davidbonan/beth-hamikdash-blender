@@ -5,7 +5,7 @@ import { telecharger } from "./telechargement.js";
 import { planterLesArbres } from "./arbres.js";
 import { peuplerLesRues } from "./vie_de_la_ville.js";
 import { FENETRES_ALLUMEES, SOL_DE_LA_VILLE, matiereDeLaVille, matiereDuSol } from "./matiere_de_la_ville.js";
-import { plafonner } from "./qualite.js";
+import { reduire } from "./textures.js";
 import { ombreDeLaVille, porterSurLaVille } from "./ombre_de_la_ville.js";
 
 const [ENCEINTE, DALLE, COURONNE, PAN, COUPOLE, FUT] = [0, 1, 2, 3, 4, 5];
@@ -225,7 +225,7 @@ const coteEn = (cotes, n, i, j) => {
 async function chargerLaCarteDuSol(versLaCarte, cote) {
   const carte = await new THREE.TextureLoader().loadAsync("./matieres/sol_de_la_ville.webp");
   carte.anisotropy = 8;
-  await plafonner(carte, cote);
+  await reduire(carte, { cote, sorte: "couleur" });
   SOL_DE_LA_VILLE.uCarteDuSol.value = carte;
   SOL_DE_LA_VILLE.uVersLaCarte.value.copy(versLaCarte);
 }
