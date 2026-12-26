@@ -1,7 +1,9 @@
 // node cinema_film.mjs <url> <dossier> <largeur>x<hauteur> <echelle> [--affiche t1,t2 | --film [fin_s]]
 // Rend le parcours image par image (24/s) sous Metal, ou seulement des affiches aux temps donnés.
 import { mkdirSync, writeFileSync, readdirSync } from "node:fs";
-import { chromium } from "playwright-core";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(`${process.cwd()}/`)("playwright-core");
 
 const [url, dossier, taille, echelle] = process.argv.slice(2);
 const affiche = process.argv.indexOf("--affiche");
@@ -28,6 +30,8 @@ const capturer = async (chemin, format) => {
 
 await page.goto(url, { waitUntil: "load", timeout: 90000 });
 await page.waitForFunction(() => window.__pret === true, null, { timeout: 180000 });
+// La vieille ville descend après le reste.
+await page.waitForFunction(() => window.__moteur.scene.getObjectByName("pays"), null, { timeout: 60000 });
 await page.evaluate(() => window.__figurants);
 await page.evaluate(() => window.__cinema.figer());
 const duree = await page.evaluate(() => window.__cinema.duree);

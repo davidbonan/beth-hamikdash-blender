@@ -44,6 +44,8 @@ async function attendreLaScene() {
 
 await page.goto(url, { waitUntil: "load", timeout: 90000 });
 await page.waitForFunction(() => window.__pret === true, null, { timeout: 180000 });
+// La vieille ville descend après le reste.
+await page.waitForFunction(() => window.__moteur.scene.getObjectByName("pays"), null, { timeout: 60000 });
 // La classe du cinéma cache toute l'interface ; la visite, elle, reste en marche libre.
 await page.evaluate(() => document.documentElement.classList.add("cinema"));
 
