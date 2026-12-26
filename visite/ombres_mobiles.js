@@ -64,9 +64,18 @@ export function ombresMobiles({ renderer, scene, soleil, tuilesMobiles, troupePr
     copie = ombre.map;
   }
 
+  // Un lot qu'on prépare n'est pas la scène : son ombre va sur la copie, la carte du décor reste.
+  function tracerUnLot(lampes, lot, oeil) {
+    ombre.map = copie;
+    tracer(lampes, lot, oeil);
+    copie = ombre.map;
+    ombre.map = decor ?? copie;
+  }
+
   renderer.shadowMap.render = (lampes, vue, oeil) => {
     const suspendues = !renderer.shadowMap.autoUpdate && !renderer.shadowMap.needsUpdate;
-    if (suspendues || vue !== scene || !lampes.includes(soleil)) return tracer(lampes, vue, oeil);
+    if (suspendues || !lampes.includes(soleil)) return tracer(lampes, vue, oeil);
+    if (vue !== scene) return tracerUnLot(lampes, vue, oeil);
     tracer(lampes.filter((lampe) => lampe !== soleil), vue, oeil);
     if (ombre.needsUpdate || decorPerdu()) tracerLeDecor(oeil);
     const porteurs = demandee ? mobilesPres() : [];

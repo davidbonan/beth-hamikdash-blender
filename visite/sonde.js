@@ -2,7 +2,9 @@
 // sans soleil ni ciel ambiant, qui n'y entrent pas. Les cours le voient, mais pas seulement lui : leur or reflète la cour au soleil, ses murs et son ciel
 // bleu, là où le dôme éclairant, beige et uniforme, ne lui donnait qu'un aplat.
 import * as THREE from "three";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { filtrePMREM } from "./ciel.js";
+import { PROFIL } from "./qualite.js";
 
 export const DANS_HEIKHAL = new Set(["heikhal", "portes_heikhal", "sculptures_murs", "menora", "shulchan",
                                      "mizbeach_hazahav", "parokhet"]);
@@ -158,6 +160,20 @@ function* sonder(renderer, scene, { cle, position, materiaux, lumieres, fenetres
   }
 }
 
+// Au format exact de l'image (`cibleScene` de `chaine.js`) : tracée droit dans une face de cube, chaque matière se préparait une seconde fois, vingt secondes à froid.
+let faceTracee = null;
+function faceAuFormatDeLImage() {
+  faceTracee ??= new THREE.WebGLRenderTarget(RESOLUTION, RESOLUTION,
+    { type: THREE.HalfFloatType, samples: PROFIL.antiCrenelage, depthTexture: new THREE.DepthTexture(RESOLUTION, RESOLUTION) });
+  return faceTracee;
+}
+const RECOPIE = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { tFace: { value: null } },
+  vertexShader: "void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: "uniform sampler2D tFace;\nvoid main(){ gl_FragColor = texelFetch(tFace, ivec2(gl_FragCoord.xy), 0); }",
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+}));
+
 function* prendre(renderer, scene, { position, lumieres, fenetres, portee, rebond }) {
   const cible = new THREE.WebGLCubeRenderTarget(RESOLUTION, { type: THREE.HalfFloatType });
   const camera = new THREE.CubeCamera(0.1, portee, cible);
@@ -178,8 +194,12 @@ function* prendre(renderer, scene, { position, lumieres, fenetres, portee, rebon
 
 function rendreUneFace(renderer, scene, camera, face) {
   const avant = [renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()];
-  renderer.setRenderTarget(camera.renderTarget, face);
+  const tracee = faceAuFormatDeLImage();
+  renderer.setRenderTarget(tracee);
   renderer.render(scene, camera.children[face]);
+  RECOPIE.material.uniforms.tFace.value = tracee.texture;
+  renderer.setRenderTarget(camera.renderTarget, face);
+  RECOPIE.render(renderer);
   renderer.setRenderTarget(...avant);
 }
 

@@ -96,6 +96,7 @@ async function dureeDeLiaison(gl, { sommet, fragment }) {
 // `repos` : les définitions, en pixels par point, essayées quand on s'arrête (`repos.js`) ; `vivant`, la boucle y continue, sans quoi une seule image se pose ;
 // `occlusion` et `reflets`, les prises et le miroir que seul l'arrêt se paie.
 // Deux prises au repos : sans elles les joints verticaux se lisent en pointillé noir, et quatre pèsent 85 Mo de plus sur un iPhone 17 sans rien montrer de mieux.
+// Autant en marche qu'au repos : à un autre nombre de prises, Metal prépare chaque matière une seconde fois, et la figeait au premier pas.
 // Un ordinateur garde ses quatre prises : les moulures et les gradins du lointain y scintillaient encore à l'arrêt.
 const REPOS_VIVANT = tactile ? { definitions: [2.5, 2], antiCrenelage: 2, vivant: true } : { definitions: [2, 1.75, 1.5, 1], antiCrenelage: 4, vivant: true };
 
@@ -119,7 +120,7 @@ const LOURD = { autreEclairageDAvance: true, etalonnage: { exposition: 0.85, rel
 // Un téléphone part à `echelleDepart`, monte tant que le palier du dessus tiendrait ses 30 images et ne descend que sous elles : chaque iPhone trouve la sienne.
 // `preProfondeur` : à 390 × 844 elle coûte plus de géométrie qu'elle n'épargne de pixels (50 → 39 ms mesurés sans elle).
 // `dprMax` 2 : la toile garde deux pixels par point même quand la scène se rend en dessous, et l'image n'est plus agrandie trois fois par Safari.
-const LEGER = { autreEclairageDAvance: false, coulisses: tactile, dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: 4, grainLeger: true, preProfondeur: false,
+const LEGER = { autreEclairageDAvance: false, coulisses: tactile, dprMax: 2, definitionMax: 1, echelles: [2, 1.75, 1.5, 1.25, 1, 0.85, 0.75], echelleDepart: 1, repos: REPOS_VIVANT, antiCrenelage: REPOS_VIVANT.antiCrenelage, grainLeger: true, preProfondeur: false,
   habillageEssentiel: false, ville: { accessoires: true, passants: 4, attend: true, feuilles: true, ombre: 2048, sol: 1024 },
   textures: { compressees: true, decor: 1024, lumiere: { cote: Infinity, brute: 1024 }, figurants: 512, nappes: 1024, parokhet: 2048, nuages: 512 }, ecartDetail: 1, porteeDetail: Infinity,
   ombres: { taille: 1024, portee: 26, penombre: false, lointaine: 1024 }, occlusion: { prises: 6, definition: 0.5 },

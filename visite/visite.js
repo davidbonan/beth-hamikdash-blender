@@ -619,10 +619,6 @@ async function faireEntrerLesCoulisses() {
     await enCoulisse.faireEntrerLesSuivantes();
     await souffler();
   }
-  while (rendu.resteDesSondes > 0) {
-    await rendu.amorcerLesSondes();
-    await souffler();
-  }
   eclairage.retracerLOmbreLointaine();
   releverLesSondes();
 }

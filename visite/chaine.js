@@ -1023,25 +1023,17 @@ export function chaine(renderer, scene, camera) {
   // au premier reflet comme à la première nuit. Chaque matière s'y trace d'avance, par lots : sous les lampes allumées tout de suite,
   // sous les autres quand la visite est ouverte. Les deux avant l'ouverture, un premier visiteur attendait cinquante secondes au lieu de seize.
   const lot = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
-  const cibleDeSonde = new THREE.WebGLCubeRenderTarget(1, { type: THREE.HalfFloatType });
-  const oeilDeSonde = new THREE.CubeCamera(0.1, 10, cibleDeSonde);
   const amorces = new Set();
-  // Les sondes d'une visite ouverte sur ses coulisses se prennent à la fin : leurs lots s'amorcent juste avant.
-  let sondesPlusTard = PROFIL.coulisses && PROFIL.sondes;
-  const lotsDesSondes = [];
   const suite = [];
   async function amorcer(objets = scene, suivre = () => {}, parLot = PAR_LOT) {
     objets.updateMatrixWorld();
-    oeilDeSonde.coordinateSystem = renderer.coordinateSystem;
-    oeilDeSonde.updateCoordinateSystem();
     const lampes = lampesDeLaScene();
-    // Un lot ne porte que ses ombres : les cartes qu'il trace sont à refaire, celle du soleil après chaque lot, pour l'image d'entre deux.
-    const aRetracer = lampes.filter((lampe) => lampe.castShadow && (lampe.isDirectionalLight || lampe.shadow.needsUpdate));
+    // Un lot ne porte que ses ombres : les cartes de lampe qu'il trace sont à refaire. Celle du soleil est tenue à part (`ombres_mobiles.js`).
+    const aRetracer = lampes.filter((lampe) => lampe.castShadow && !lampe.isDirectionalLight && lampe.shadow.needsUpdate);
     const nouveaux = [...representants(sansLesCoulisses(objets))].filter(([cle]) => !amorces.has(cle));
     for (const [cle] of nouveaux) amorces.add(cle);
     const lots = parLots(nouveaux.map(([, maillage]) => maillage), parLot);
     for (const sous of autresEclairages) remettreSous(sous, objets, lots);
-    if (sondesPlusTard) lotsDesSondes.push(...lots);
     for (const [fait, maillages] of lots.entries()) {
       tracerLeLot(maillages, lampes);
       await attendreLeGPU(renderer.getContext());
@@ -1097,33 +1089,7 @@ export function chaine(renderer, scene, camera) {
     return uns;
   }
 
-  // L'image et les sondes n'ont pas le même tramage : chaque matière s'y prépare deux fois.
   function tracerLeLot(maillages, lampes) {
-    tracerCeLot(maillages, lampes, () => {
-      tracerPourLImage();
-      if (!sondesPlusTard) tracerPourLesSondes();
-    });
-  }
-
-  function tracerPourLImage() {
-    renderer.setRenderTarget(cibleScene);
-    if (prePasse) prePasse.rendre(renderer, lot);
-    renderer.render(lot, camera);
-  }
-
-  function tracerPourLesSondes() {
-    renderer.setRenderTarget(cibleDeSonde, 0);
-    renderer.render(lot, oeilDeSonde.children[0]);
-  }
-
-  async function amorcerLesSondes() {
-    const maillages = lotsDesSondes.shift();
-    sondesPlusTard = lotsDesSondes.length > 0;
-    tracerCeLot(maillages, lampesDeLaScene(), tracerPourLesSondes);
-    await attendreLeGPU(renderer.getContext());
-  }
-
-  function tracerCeLot(maillages, lampes, tracer) {
     const etats = maillages.map((m) => [m.frustumCulled, m.visible, m.material.visible]);
     const avant = renderer.getRenderTarget();
     Object.assign(lot, { fog: scene.fog, environment: scene.environment, children: [...lampes, ...maillages] });
@@ -1131,16 +1097,20 @@ export function chaine(renderer, scene, camera) {
       Object.assign(m, { frustumCulled: false, visible: true });
       m.material.visible = true;
     }
-    for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
+    const soleils = lampes.filter((lampe) => lampe.isDirectionalLight && lampe.castShadow);
+    const dues = soleils.map(({ shadow }) => shadow.needsUpdate);
+    for (const { shadow } of soleils) shadow.needsUpdate = true;
     try {
-      tracer();
+      renderer.setRenderTarget(cibleScene);
+      if (prePasse) prePasse.rendre(renderer, lot);
+      renderer.render(lot, camera);
     } finally {
-      for (const lampe of lampes) if (lampe.isDirectionalLight && lampe.castShadow) lampe.shadow.needsUpdate = true;
+      soleils.forEach(({ shadow }, i) => { shadow.needsUpdate = dues[i]; });
       renderer.setRenderTarget(avant);
       maillages.forEach((m, i) => { [m.frustumCulled, m.visible, m.material.visible] = etats[i]; });
       lot.children = [];
     }
   }
 
-  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, preparer, amorcerLesSondes, amorcerLaSuite, remettre, get resteDesSondes() { return lotsDesSondes.length; }, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
+  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, preparer, amorcerLaSuite, remettre, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
 }
