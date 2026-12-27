@@ -48,7 +48,8 @@ export function commandes(toile, { regarder, interroger }) {
     recomposer();
   });
   addEventListener("keyup", (e) => { touches.delete(e.code); recomposer(); });
-  addEventListener("blur", () => { touches.clear(); recomposer(); });
+  addEventListener("blur", () => { touches.clear(); toutLacher(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) toutLacher(); });
 
   // ---- manche ----
   const cercle = document.querySelector("#manche");
@@ -115,20 +116,40 @@ export function commandes(toile, { regarder, interroger }) {
   const sousLePouceGauche = (x, y) =>
     x < innerWidth * ZONE_MANCHE && (innerWidth > innerHeight || y > innerHeight * ZONE_MANCHE_DEBOUT);
 
+  function lacher(id) {
+    const g = glisses.get(id);
+    if (!g) return null;
+    glisses.delete(id);
+    if (toile.hasPointerCapture(id)) toile.releasePointerCapture(id);
+    if (g.role === "manche") { idManche = null; rangerManche(); }
+    else { idRegard = null; etat.tourne = false; toile.classList.remove("tourne"); }
+    recomposer();
+    return g;
+  }
+
+  function toutLacher() {
+    for (const id of [...glisses.keys()]) lacher(id);
+    vertical = 0;
+    recomposer();
+  }
+
   toile.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // iOS perd parfois la levée d'un doigt (geste système, notification) : sans cela, la tête ne tournait plus jusqu'au rechargement.
+    if (e.pointerType === "touch" && e.isPrimary) for (const id of [...glisses.keys()]) lacher(id);
     const g = { role: null, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
                 t: performance.now(), parcours: 0 };
     if (e.pointerType === "touch" && idManche === null && sousLePouceGauche(e.clientX, e.clientY)) {
       idManche = e.pointerId;
       g.role = "manche";
       poserManche(e.clientX, e.clientY);
-    } else if (idRegard === null) {
+    } else {
+      lacher(idRegard);
       idRegard = e.pointerId;
       g.role = "regard";
       etat.tourne = true;
       toile.classList.add("tourne");
-    } else return;
+    }
     glisses.set(e.pointerId, g);
     toile.setPointerCapture(e.pointerId);
   });
@@ -155,13 +176,8 @@ export function commandes(toile, { regarder, interroger }) {
   });
 
   function relacher(e) {
-    const g = glisses.get(e.pointerId);
+    const g = lacher(e.pointerId);
     if (!g) return;
-    glisses.delete(e.pointerId);
-    if (toile.hasPointerCapture(e.pointerId)) toile.releasePointerCapture(e.pointerId);
-    if (g.role === "manche") { idManche = null; rangerManche(); }
-    else { idRegard = null; etat.tourne = false; toile.classList.remove("tourne"); }
-    recomposer();
     const bref = performance.now() - g.t < APPUI_MS;
     if (e.type === "pointerup" && bref && g.parcours < (APPUI_PX[e.pointerType] ?? APPUI_PX.mouse))
       interroger(e.clientX, e.clientY);
@@ -169,6 +185,7 @@ export function commandes(toile, { regarder, interroger }) {
 
   toile.addEventListener("pointerup", relacher);
   toile.addEventListener("pointercancel", relacher);
+  toile.addEventListener("lostpointercapture", relacher);
   toile.addEventListener("pointerleave", (e) => {
     if (e.pointerType !== "touch") etat.pointeur.survole = false;
   });

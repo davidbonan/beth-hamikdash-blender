@@ -4,7 +4,7 @@ import { matiereDesTombes } from "./matiere_de_la_ville.js";
 import { json } from "./encyclopedie.js";
 import { TOMBES } from "./mesures_des_tombes.js";
 
-const PAS_DU_VISITEUR = 8, ENFOUIE = 0.8;
+const PAS_DU_VISITEUR = 8, ENFOUIE = 0.8, BUDGET_MS = 4;
 
 // Le `hasard` du nuanceur, bit pour bit : une dalle peinte et son volume tombent au même endroit.
 function hasard(...p) {
@@ -74,27 +74,43 @@ export async function dresserLesTombes({ groupe, placeDe, solEn, portee, jeux })
   groupe.add(maillage);
   const garni = new THREE.Vector3(Infinity, 0, 0), pose = new THREE.Matrix4(), place = new THREE.Vector3(), tour = new THREE.Quaternion(), taille = new THREE.Vector3(), debout = new THREE.Vector3(0, 1, 0);
 
-  function relever(oeil) {
-    const large = portee + PAS_DU_VISITEUR;
-    let n = 0;
+  // Chaque parcelle ne se relève qu'une fois, quelques-unes par image : toutes d'un coup, un iPhone figeait une demi-seconde tous les huit mètres.
+  const parcelles = new Map();
+  function parcelle(cx, cz) {
+    const cle = `${cx} ${cz}`;
+    if (!parcelles.has(cle)) parcelles.set(cle, [...tombesDUneParcelle(cx, cz)]
+      .filter(({ x, z }) => contours.some((contour) => dansUnContour(x, z, contour)))
+      .map((tombe) => ({ ...tombe, y: solEn(tombe.x, tombe.z) })));
+    return parcelles.get(cle);
+  }
+
+  function* relever(oeil) {
+    const large = portee + PAS_DU_VISITEUR, relevees = [];
     for (let cx = Math.floor((oeil.x - large) / px); cx <= Math.floor((oeil.x + large) / px); cx++) {
       for (let cz = Math.floor((oeil.z - large) / pz); cz <= Math.floor((oeil.z + large) / pz); cz++) {
-        for (const { x, z, angle, r } of tombesDUneParcelle(cx, cz)) {
-          if (n >= places || Math.hypot(x - oeil.x, z - oeil.z) > large || !contours.some((contour) => dansUnContour(x, z, contour))) continue;
-          maillage.setMatrixAt(n++, pose.compose(place.set(x, solEn(x, z), z), tour.setFromAxisAngle(debout, -angle), taille.set(1, 0.3 + 0.4 * r[1], 1)));
-        }
+        relevees.push(parcelle(cx, cz));
+        yield;
       }
     }
-    maillage.count = n;
-    maillage.visible = n > 0;
+    const proches = relevees.flat().filter(({ x, z }) => Math.hypot(x - oeil.x, z - oeil.z) <= large).slice(0, places);
+    proches.forEach(({ x, y, z, angle, r }, n) => maillage.setMatrixAt(n, pose.compose(place.set(x, y, z), tour.setFromAxisAngle(debout, -angle), taille.set(1, 0.3 + 0.4 * r[1], 1))));
+    maillage.count = proches.length;
+    maillage.visible = proches.length > 0;
     maillage.instanceMatrix.needsUpdate = true;
   }
 
+  let releve = null;
+  function avancerLeReleve() {
+    const debut = performance.now();
+    while (releve && performance.now() - debut < BUDGET_MS) if (releve.next().done) releve = null;
+  }
+
   return (oeil) => {
+    if (releve) return avancerLeReleve();
     if (oeil.distanceTo(garni) < PAS_DU_VISITEUR) return;
     garni.copy(oeil);
     const auBord = Math.max(boite.min.x - oeil.x, oeil.x - boite.max.x, boite.min.y - oeil.z, oeil.z - boite.max.y);
-    if (auBord < portee && oeil.y - solEn(oeil.x, oeil.z) < portee) relever(oeil);
+    if (auBord < portee && oeil.y - solEn(oeil.x, oeil.z) < portee) releve = relever(garni);
     else maillage.visible = false;
   };
 }

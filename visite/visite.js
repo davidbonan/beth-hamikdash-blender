@@ -33,6 +33,7 @@ import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./l
 import { veillerAuxPannes } from "./pannes.js";
 import { confier, lireConfie, lireRetenu, oublier, oublierConfie, retenir } from "./memoire.js";
 import { laisserPeindre, parTranches } from "./fil.js";
+import { enPrechauffant } from "./compression.js";
 import { ecranDeChargement } from "./chargement.js";
 import { TROUPES, TROUPE_LIBRE, plafonnerLesFigurants, troupesDeFigurants } from "./figurants.js";
 import { eclairerLeTemple } from "./eclairage.js";
@@ -83,6 +84,9 @@ THREE.Mesh.prototype.raycast = raycastBorne;
 const $ = (s) => document.querySelector(s);
 const chargement = ecranDeChargement($("#chargement"));
 const pannes = veillerAuxPannes({ etat: $("#etat"), chargement: $("#chargement") });
+
+let fichiersRecus = () => {};
+if (PROFIL.textures.compressees) enPrechauffant(new Promise((recus) => { fichiersRecus = recus; }));
 
 const [textes, fiche, ...contenus] = await Promise.all([
   json("./textes.json"),
@@ -281,6 +285,8 @@ const [gltf, jeux, occlusions, lumieres] = await Promise.all([
   cartesOcclusion(reperes.occlusion),
   cartesLumiere(reperes.lumiere),
 ]);
+fichiersRecus();
+performance.mark("ouverture:fichiers");
 await chargement.preparer();
 scene.add(gltf.scene);
 // Three ne calcule les matrices monde qu'au premier rendu, et un rayon ne les calcule
@@ -423,6 +429,7 @@ scene.add(fenetresDuJour);
 
 const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
 const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
+performance.mark("ouverture:matieres");
 const arbresConstruits = parTranches(obstacles, chargement.enJaugeant("arbres", obstacles.length, construireArbre));
 let enCoulisse = null;
 if (PROFIL.coulisses && !brut) {

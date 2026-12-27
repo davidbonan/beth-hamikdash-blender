@@ -39,9 +39,9 @@ async function textureDeDirection(carte, canal) {
 
 async function encoder(compresseur, carte) {
   const image = await chargeur.loadAsync(carte);
-  const enCours = compresseur.encoder(image, { cote: PROFIL.textures.lumiere.cote });
+  const niveaux = await compresseur.encoder(image, { cote: PROFIL.textures.lumiere.cote });
   image.close();
-  return enCours;
+  return niveaux;
 }
 
 async function textureDeLumiere(compresseur, { carte, canal }) {

@@ -10,6 +10,7 @@
     if (!document.querySelector("#chargement.parti")) return;
     window.__voileLeve = performance.now();
     guet.disconnect();
+    raconterLOuverture();
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   const file = [];
   const noter = (type, donnees) => file.push({ client, ua, t: +((performance.now() - depart) / 1000).toFixed(2), type, ...donnees });
@@ -20,6 +21,31 @@
   };
   setInterval(vider, 500);
   addEventListener("pagehide", vider);
+
+  // Où passe l'attente : la fin de chaque étape, les gels de la page, et ce que le réseau a porté avant la première image.
+  const gels = [];
+  let battement = performance.now();
+  const battre = setInterval(() => {
+    const maintenant = performance.now();
+    if (maintenant - battement > 400) gels.push([Math.round(battement), Math.round(maintenant - battement)]);
+    battement = maintenant;
+  }, 50);
+  function raconterLOuverture() {
+    clearInterval(battre);
+    const etapes = {};
+    for (const { name, startTime } of performance.getEntriesByType("mark")) if (name.startsWith("ouverture:")) etapes[name.slice(10)] ??= Math.round(startTime);
+    const recus = performance.getEntriesByType("resource").filter((r) => r.responseEnd > 0 && r.responseEnd <= window.__voileLeve);
+    const temple = recus.find((r) => r.name.includes("temple.glb"));
+    noter("ouverture", { voile: Math.round(window.__voileLeve), etapes, gels, banc: window.__banc,
+                         mo: +(recus.reduce((somme, r) => somme + r.encodedBodySize, 0) / 1048576).toFixed(1),
+                         temple: temple && [Math.round(temple.startTime), Math.round(temple.responseEnd)], dernier: Math.round(Math.max(...recus.map((r) => r.responseEnd))) });
+  }
+
+  // Un doigt qui se pose sans que la tête tourne : le verrou que ce journal cherchait.
+  for (const type of ["pointerdown", "pointerup", "pointercancel"]) addEventListener(type, (e) => {
+    if (e.pointerType === "touch") noter("doigt", { geste: type, id: e.pointerId, premier: e.isPrimary, x: Math.round(e.clientX), y: Math.round(e.clientY), sur: e.target.id || e.target.tagName });
+  }, true);
+  document.addEventListener("visibilitychange", () => { noter("onglet", { cache: document.hidden }); vider(); });
 
   const texte = (v) => {
     if (v instanceof Error) return `${v.message}\n${v.stack ?? ""}`;

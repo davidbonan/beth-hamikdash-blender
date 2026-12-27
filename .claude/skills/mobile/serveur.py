@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""serveur.py [--port 8791] [--journal fichier.jsonl] [--reseau] — sert la visite telle qu'elle est dans l'arbre de travail, sonde injectée.
+"""serveur.py [--port 8791] [--journal fichier.jsonl] [--reseau] [--assemble dist] — sert la visite telle qu'elle est dans l'arbre de travail, sonde injectée.
 
 /visite/ sert visite/, / sert site/. index.html de la visite reçoit sonde.js avant son module : la page
 rapporte ses erreurs, ses pertes de contexte, son rythme d'images et sa mémoire GPU à /__journal, et
 exécute ce que ordre.py lui envoie. Écoute sur 127.0.0.1 seulement : le simulateur iOS partage le
 loopback du Mac ; --reseau l'ouvre au réseau local, pour un vrai appareil. Rien n'est mis en cache : un rechargement voit toujours le code du disque.
+--assemble sert le site construit par construire_site.sh, compressé et gardé en cache comme en ligne : pour juger d'une ouverture.
 """
 import argparse
 import json
@@ -30,6 +31,7 @@ clients = {}          # id -> {"vu": t, "ua": str, "ordres": Queue}
 resultats = {}        # id d'ordre -> (Event, [résultat])
 verrou = threading.Lock()
 journal = None
+assemble = None
 
 
 def remplacer_les_anciennes(nouvelle):
@@ -59,11 +61,14 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        signee = assemble and "v=" in urlparse(self.path).query
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable" if signee else "no-store")
         super().end_headers()
 
     def translate_path(self, chemin):
         chemin = "/" + posixpath.normpath("/" + urlparse(chemin).path).lstrip("/")
+        if assemble:
+            return str(assemble / chemin.lstrip("/"))
         if chemin.startswith("/visite/"):
             return str(RACINE / "visite" / chemin[len("/visite/"):])
         return str(RACINE / "site" / chemin.lstrip("/"))
@@ -91,7 +96,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         if url.path in ("/visite/", "/visite/index.html"):
-            page = (RACINE / "visite" / "index.html").read_bytes()
+            page = ((assemble or RACINE) / "visite" / "index.html").read_bytes()
             page = page.replace(b'<script type="importmap">', b'<script src="/__sonde.js"></script>\n<script type="importmap">', 1)
             return self.repondre(200, page, "text/html; charset=utf-8")
         return super().do_GET()
@@ -148,12 +153,14 @@ class Gestionnaire(SimpleHTTPRequestHandler):
 
 
 def main():
-    global journal
+    global journal, assemble
     arguments = argparse.ArgumentParser()
     arguments.add_argument("--port", type=int, default=8791)
     arguments.add_argument("--journal", default=str(Path.cwd() / "journal.jsonl"))
     arguments.add_argument("--reseau", action="store_true")
+    arguments.add_argument("--assemble", type=Path)
     options = arguments.parse_args()
+    assemble = options.assemble and options.assemble.resolve()
     journal = open(options.journal, "a", encoding="utf-8")
     serveur = ThreadingHTTPServer(("0.0.0.0" if options.reseau else "127.0.0.1", options.port), Gestionnaire)
     print(f"visite sondée sur http://localhost:{options.port}/visite/ — journal {options.journal}", flush=True)

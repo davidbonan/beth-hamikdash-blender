@@ -161,6 +161,8 @@ export function ecranDeChargement(ecran) {
   function avancer(travail, part = 1) {
     avancement[travail] = Math.max(avancement[travail], part);
     const e = montrer(travail);
+    // Lisible dans l'onglet Performances et par la sonde du téléphone.
+    if (part === 1) performance.mark(`ouverture:${travail}`);
     e.faite = e.part === 1;
     remplir(e.trait, e.part);
     annoncer();

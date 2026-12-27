@@ -1,5 +1,6 @@
 // Les cartes encodées en ASTC 4 × 4 par le GPU au chargement : un octet par texel au lieu de quatre, sans alourdir les WebP téléchargés.
 import { CompressedTexture, RGBA_ASTC_4x4_Format, SRGBColorSpace } from "three";
+import { rendreLaMain } from "./fil.js";
 
 const COTE_DU_BLOC = 4;
 const OCTETS_PAR_BLOC = 16;
@@ -97,7 +98,9 @@ function fragmentDe(sorte) {
   return ENTETE.replace("\n", `\n${lignes}\n`) + DROITE_DES_COULEURS;
 }
 
-function lierLEncodeur(gl, sorte) {
+const attendreUnPeu = () => new Promise((suite) => setTimeout(suite, RELEVE_MS));
+
+async function lierLEncodeur(gl, sorte) {
   const programme = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, SOMMET], [gl.FRAGMENT_SHADER, fragmentDe(sorte)]]) {
     const nuanceur = gl.createShader(type);
@@ -106,6 +109,9 @@ function lierLEncodeur(gl, sorte) {
     gl.attachShader(programme, nuanceur);
   }
   gl.linkProgram(programme);
+  // Demander le résultat avant qu'il soit prêt figeait la page d'un iPhone sept secondes, le temps des quatre encodeurs.
+  const parallele = gl.getExtension("KHR_parallel_shader_compile");
+  while (parallele && !gl.isContextLost() && !gl.getProgramParameter(programme, parallele.COMPLETION_STATUS_KHR)) await attendreUnPeu();
   if (!gl.getProgramParameter(programme, gl.LINK_STATUS)) return null;
   return { programme, uNiveau: gl.getUniformLocation(programme, "uNiveau") };
 }
@@ -130,11 +136,9 @@ function niveauxDe({ width: largeur, height: hauteur }, cote) {
 function ouvrirCompresseur() {
   const gl = document.createElement("canvas").getContext("webgl2", { antialias: false, depth: false });
   if (!gl?.getExtension("WEBGL_compressed_texture_astc")) return null;
-  const encodeurs = new Map();
-  const encodeurDe = (sorte) => {
-    if (!encodeurs.has(sorte)) encodeurs.set(sorte, lierLEncodeur(gl, sorte));
-    return encodeurs.get(sorte);
-  };
+  const encodeurs = new Map(Object.keys(SORTES).map((sorte) => [sorte, lierLEncodeur(gl, sorte)]));
+  let tour = Promise.resolve();
+  const monTour = () => (tour = tour.then(rendreLaMain));
   gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
 
   // Chaque lecture part dans un tampon : attendre le GPU à chaque niveau figeait la page pendant tout le chargement.
@@ -155,7 +159,7 @@ function ouvrirCompresseur() {
   async function lireLeTampon(tampon, octets) {
     const borne = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
-    while (!gl.isContextLost() && gl.getSyncParameter(borne, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, RELEVE_MS));
+    while (!gl.isContextLost() && gl.getSyncParameter(borne, gl.SYNC_STATUS) !== gl.SIGNALED) await attendreUnPeu();
     const lus = new Uint8Array(octets);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon);
     gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, lus);
@@ -166,10 +170,11 @@ function ouvrirCompresseur() {
   }
 
   return {
-    // `image` peut être fermée dès le retour de l'appel ; rend `null` si le contexte est tombé.
+    // `image` se ferme une fois les blocs rendus, pas avant ; `null` si le contexte est tombé.
     async encoder(image, { cote, sorte = "couleur", retourner = false }) {
-      const encodeur = encodeurDe(sorte);
-      if (!encodeur) return null;
+      const encodeur = await encodeurs.get(sorte);
+      await monTour();
+      if (!encodeur || gl.isContextLost()) return null;
       gl.useProgram(encodeur.programme);
       const carte = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, carte);
@@ -200,6 +205,9 @@ export async function avecLeCompresseur(travail) {
   if (usagers++ === 0) ouvert = ouvrirCompresseur();
   try { return await travail(ouvert); } finally { if (--usagers === 0) ouvert?.fermer(); }
 }
+
+/** Prépare les encodeurs pendant que les fichiers descendent, et les garde jusqu'à la fin de `travail`. */
+export const enPrechauffant = (travail) => avecLeCompresseur(() => travail);
 
 const BLOC_NOIR = [0xfc, 0xfd, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 255, 255];
 
