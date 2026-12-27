@@ -1,9 +1,10 @@
-// Précalcule visite/niveaux.bin : les niveaux allégés de chaque maillage, que detail.js calculait sinon à chaque ouverture.
+// Range visite/temple.glb s'il ne l'est pas (`ranger.mjs`), puis précalcule visite/niveaux.bin : les niveaux allégés de chaque maillage, que detail.js calculait sinon à chaque ouverture.
 import { readdirSync, existsSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { rangerLesTriangles } from './ranger.mjs'
 
 const options = process.argv.slice(2)
 const i = options.indexOf('--sortie')
@@ -55,6 +56,7 @@ async function archiverDepuisLaPage() {
 }
 
 const navigateur = await chromium.launch({ executablePath: trouverChrome(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+await rangerLesTriangles(navigateur, resolve(`${dirname(fileURLToPath(import.meta.url))}/../../../visite/temple.glb`))
 const parCle = new Map()
 const doubles = new Set()
 for (const qualite of ['haute']) {

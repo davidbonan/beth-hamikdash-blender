@@ -2,15 +2,13 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { PROFIL } from "./qualite.js";
+import { plages } from "./tuiles.js";
 
 // `?archiver` : tout se recalcule, et chaque résultat se garde pour niveaux.mjs.
 const ARCHIVER = new URLSearchParams(location.search).has("archiver");
 
 // Sous un pixel et demi de rayon, une silhouette lointaine ne se lit plus : elle ne vaut pas son appel de dessin.
 const RAYON_VISIBLE = 1.5;
-// Assez de triangles pour qu'une tuile vaille son appel de dessin, assez de tuiles pour que le lointain s'allège.
-const TRIANGLES_MIN = 16384;
-const TUILES_MAX = 16;
 const UVS = ["uv", "uv1", "uv2", "uv3"];
 // Deux calculs de front : le téléphone a des cœurs de reste, pas le fil de la page.
 const OUVRIERS = 2;
@@ -27,14 +25,6 @@ function copie(attribut) {
   };
 }
 
-// L'arbre de collision a trié l'index par voisinage : une tranche contiguë de triangles est un morceau d'un seul tenant.
-function plages(geometrie) {
-  const total = geometrie.index.count / 3;
-  const nombre = Math.max(TRIANGLES_MIN, Math.ceil(total / TUILES_MAX));
-  return Array.from({ length: Math.ceil(total / nombre) }, (_, i) =>
-    ({ debut: i * nombre, nombre: Math.min(nombre, total - i * nombre) }));
-}
-
 function demande(maillage) {
   const { attributes, index } = maillage.geometry;
   return {
@@ -42,7 +32,8 @@ function demande(maillage) {
     normales: attributes.normal && copie(attributes.normal),
     uvs: [...new Set(UVS.map((nom) => attributes[nom]))].filter(Boolean).map(copie),
     index: index.array.slice(),
-    tuiles: plages(maillage.geometry),
+    // Rangé au build ou trié par l'arbre de collision : une tranche contiguë de l'index est un morceau d'un seul tenant.
+    tuiles: plages(index.count / 3),
     metre: 1 / maillage.matrixWorld.getMaxScaleOnAxis(),
   };
 }

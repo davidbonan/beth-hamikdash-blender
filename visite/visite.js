@@ -64,6 +64,12 @@ const TRAVERSABLES = new Set(["parokhet", "chaines_devir", "soreg"]);
 // chargement, et sert aussi au rayon qui interroge sous le curseur.
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 // L'arbre ne regarde pas la sphère du maillage : chaque rayon inversait la matrice des sept cents obstacles, un tiers de l'image sur un téléphone.
+// Sans arbre encore, une géométrie rangée d'avance reçoit le sien au premier rayon qui l'approche : les construire tous retenait l'ouverture douze secondes sur un iPhone sans JIT.
+const arbresDus = new Set();
+function construireArbre({ geometry }) {
+  // Indirect, l'arbre laisse l'index en place : les tuiles de `detail.js` y sont déjà découpées.
+  geometry.computeBoundsTree({ maxLeafTris: 24, indirect: arbresDus.delete(geometry) });
+}
 const sphereDuMaillage = new THREE.Sphere(), entreeDansLaSphere = new THREE.Vector3();
 function raycastBorne(raycaster, intersects) {
   if (this.isSkinnedMesh) return acceleratedRaycast.call(this, raycaster, intersects);
@@ -74,6 +80,7 @@ function raycastBorne(raycaster, intersects) {
     if (ray.intersectSphere(sphereDuMaillage, entreeDansLaSphere) === null) return;
     if (ray.origin.distanceToSquared(entreeDansLaSphere) > far * far) return;
   }
+  if (arbresDus.has(this.geometry)) construireArbre(this);
   acceleratedRaycast.call(this, raycaster, intersects);
 }
 THREE.Mesh.prototype.raycast = raycastBorne;
@@ -273,8 +280,6 @@ if (guetteur) document.addEventListener("visibilitychange", guetteur.reprendre);
 // ---------------------------------------------------------------------------
 const obstacles = [];
 
-const construireArbre = (maillage) => maillage.geometry.computeBoundsTree({ maxLeafTris: 24 });
-const construireArbres = (maillages) => parTranches(maillages, construireArbre);
 
 // Les nappes descendent PENDANT le .glb : elles pèsent la moitié de son poids, et les
 // attendre ensuite doublerait l'attente d'un visiteur en 4G.
@@ -289,6 +294,7 @@ fichiersRecus();
 performance.mark("ouverture:fichiers");
 await chargement.preparer();
 scene.add(gltf.scene);
+if (gltf.asset.extras?.range) for (const { geometry } of maillagesDe(gltf.scene)) arbresDus.add(geometry);
 // Three ne calcule les matrices monde qu'au premier rendu, et un rayon ne les calcule
 // pas : sans ça le tout premier `poser` sonde une scène encore à l'origine, ne trouve
 // aucun sol, et la visite s'ouvrait un mètre au-dessus du dallage.
@@ -356,8 +362,9 @@ function lireLaCarteEnUv1(geometrie, { texture, direction, canal }) {
 
 gltf.scene.traverse((o) => {
   if (!o.isMesh) return;
-  o.geometry.computeBoundingBox();
-  o.geometry.computeBoundingSphere();
+  // Le .glb dit déjà ses bornes : les relire sur cinq millions de sommets prenait des secondes à un iPhone sans JIT.
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
   // Tout volume du blockout est une boîte fermée aux normales sortantes : ses faces
   // arrière ne sont jamais celles qu'on voit. Les afficher doublait le travail de
   // fragment, et faisait battre la face arrière du placage d'or contre la face avant
@@ -430,12 +437,13 @@ scene.add(fenetresDuJour);
 const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
 const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
 performance.mark("ouverture:matieres");
-const arbresConstruits = parTranches(obstacles, chargement.enJaugeant("arbres", obstacles.length, construireArbre));
+const sansOrdre = obstacles.filter(({ geometry }) => !arbresDus.has(geometry));
+const arbresConstruits = parTranches(sansOrdre, chargement.enJaugeant("arbres", sansOrdre.length, construireArbre)).then(() => chargement.avancer("arbres"));
 let enCoulisse = null;
 if (PROFIL.coulisses && !brut) {
   await arbresConstruits;
   vues.prendreVue(depart);
-  enCoulisse = coulisses({ renderer, rendu, camera, obstacles });
+  enCoulisse = coulisses({ renderer, rendu, camera, tete, obstacles });
 }
 // Les nuanceurs se compilent hors du fil de la page pendant que les arbres s'y construisent.
 await Promise.all([
@@ -529,13 +537,15 @@ addEventListener("keydown", (e) => {
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 let ville = null, passants = null, accueillirLaVille = null;
 async function poserLaVille(batie) {
-  await Promise.all([rendu.compiler(batie.groupe), construireArbres(batie.solides)]);
+  for (const { geometry } of batie.solides) arbresDus.add(geometry);
+  await rendu.compiler(batie.groupe);
   await rendu.amorcer(batie.groupe);
   obstacles.push(...batie.solides);
   murs.push(...batie.solides);
   scene.add(batie.groupe);
   ville = batie;
   accueillirLaVille?.(batie.groupe);
+  construireLesArbresDus();
   if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeur.loadAsync("./passants.glb") });
 }
 const faireVenirLaVille = () => batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
@@ -629,6 +639,15 @@ async function faireEntrerLesCoulisses() {
   }
   eclairage.retracerLOmbreLointaine();
   releverLesSondes();
+}
+
+// Un par image, les plus légers d'abord : le marcheur ne sent pas passer ceux qu'il n'a pas encore approchés.
+async function construireLesArbresDus() {
+  for (const maillage of [...obstacles].sort((a, b) => (a.geometry.index?.count ?? 0) - (b.geometry.index?.count ?? 0))) {
+    if (!arbresDus.has(maillage.geometry)) continue;
+    await new Promise(requestAnimationFrame);
+    if (arbresDus.has(maillage.geometry)) construireArbre(maillage);
+  }
 }
 
 // Demandé avant d'être prêt, il s'achève sous le voile.
@@ -1031,6 +1050,7 @@ async function ouvrir() {
   if (!demande) compagnon?.rejoindre();
   try {
     if (enCoulisse) await faireEntrerLesCoulisses();
+    await construireLesArbresDus();
     window.__complet = true;
     if (PROFIL.ville?.attend) {
       await troupes.chargements();

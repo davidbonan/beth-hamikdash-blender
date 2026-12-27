@@ -29,7 +29,7 @@ python3 modele/beit_hamikdash_partage.py --verifier                   # doit ré
 $BLENDER -b modele/beit_hamikdash.blend -P modele/beit_hamikdash_intersections.py   # si le .blend a bougé — 30 s ; doit finir par « intersections : aucune pénétration »
 node .claude/skills/publier/visibilite.mjs <url de la visite servie depuis l'arbre de travail> --etat   # si temple.glb a bougé — 1 min ; « à recuire » seulement → sans --etat : 30 min, GPU laissé libre, écrit visite/visibilite.json, puis --zone place_kotel : 5 min, y ajoute la place ; --verifier 400 chiffre ce qui est voilé à tort
 node .claude/skills/publier/visibilite.mjs <même url> --ville   # si temple.glb ou un pays*.glb a bougé — 5 min, puis --ville --zone place_kotel : 4 min, écrit visite/visibilite_ville.json
-node .claude/skills/publier/niveaux.mjs <même url>   # si temple.glb a bougé — 1 min, écrit visite/niveaux.bin ; sans lui, l'iPhone recalcule les niveaux à l'ouverture (minutes)
+node .claude/skills/publier/niveaux.mjs <même url>   # si temple.glb a bougé — 1 min, range les triangles de temple.glb sur place et écrit visite/niveaux.bin, à commiter ensemble ; sans lui, l'iPhone recalcule les niveaux à l'ouverture (minutes)
 ./construire_site.sh && (cd dist && python3 -m http.server 8790)   # relecture locale, facultative
 git add -u site visite && git commit && git push origin main
 ```
