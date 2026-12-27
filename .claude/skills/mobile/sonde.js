@@ -30,13 +30,20 @@
     if (maintenant - battement > 400) gels.push([Math.round(battement), Math.round(maintenant - battement)]);
     battement = maintenant;
   }, 50);
+  // Sans JIT (le mode Isolement d'iOS le coupe), le JavaScript va dix à trente fois moins vite : 300 000 tours prennent alors des dizaines de millisecondes au lieu d'une.
+  function dureeDUneBoucle() {
+    const debut = performance.now();
+    let somme = 0;
+    for (let i = 0; i < 3e5; i++) somme += Math.sqrt(i) * 0.5;
+    return somme > 0 && +(performance.now() - debut).toFixed(1);
+  }
   function raconterLOuverture() {
     clearInterval(battre);
     const etapes = {};
     for (const { name, startTime } of performance.getEntriesByType("mark")) if (name.startsWith("ouverture:")) etapes[name.slice(10)] ??= Math.round(startTime);
     const recus = performance.getEntriesByType("resource").filter((r) => r.responseEnd > 0 && r.responseEnd <= window.__voileLeve);
     const temple = recus.find((r) => r.name.includes("temple.glb"));
-    noter("ouverture", { voile: Math.round(window.__voileLeve), etapes, gels, banc: window.__banc,
+    noter("ouverture", { voile: Math.round(window.__voileLeve), etapes, gels, banc: window.__banc, boucles: [1, 2, 3, 4].map(dureeDUneBoucle),
                          mo: +(recus.reduce((somme, r) => somme + r.encodedBodySize, 0) / 1048576).toFixed(1),
                          temple: temple && [Math.round(temple.startTime), Math.round(temple.responseEnd)], dernier: Math.round(Math.max(...recus.map((r) => r.responseEnd))) });
   }
