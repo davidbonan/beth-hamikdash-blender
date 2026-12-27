@@ -5,11 +5,11 @@ import { lumiereDuSol } from "./lumiere_du_sol.js";
 import { appuyerAuSol } from "./ombre_de_contact.js";
 
 // Un homme marche moins vite que l'œil seul ne se déplace : au pas de la visite, ses jambes couraient.
-export const PAS_DU_COHEN = { pas: 2.0, course: 1.5 };
+export const PAS_DU_COHEN = { pas: 2.0, course: 2.4 };
 // m par cycle : FOULEE et FOULEE_DE_COURSE de modele/beit_hamikdash_marcheur.py ; à une autre cadence, le pied glisserait.
-const FOULEES = { pas: 1.5, course: 2.4 };
+const FOULEES = { pas: 1.5, course: 3.2 };
 const IMMOBILE = 0.12;             // m/s
-const IL_COURT = 2.5;              // m/s : entre son pas et sa course
+const IL_COURT = 3.2;              // m/s : entre son pas et sa course
 
 // Droit derrière lui, sinon d'un peu plus haut : sans écart de côté, il reste au milieu de l'image.
 const PLACES = [[0, 0.35, 3.0], [0, 0.9, 2.5]].map((place) => new THREE.Vector3(...place));

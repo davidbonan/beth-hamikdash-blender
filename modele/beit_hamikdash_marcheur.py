@@ -17,7 +17,7 @@ from figurants.mise_en_scene import IMAGES  # noqa: E402
 COHEN = Gabarit(1.72, age=0.58)
 # m : FOULEES dans visite/compagnon.js.
 FOULEE = 1.5
-FOULEE_DE_COURSE = 2.4
+FOULEE_DE_COURSE = 3.2
 DUREE_DU_PAS = 1.2
 DUREE_DE_LA_COURSE = 0.8
 DUREE_DE_L_ATTENTE = 12.0

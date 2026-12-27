@@ -160,7 +160,7 @@ def composer(*groupes):
 LATERAL = Vector((0.0, 1.0, 0.0))
 DOIGTS = ("index", "middle", "ring", "pinky")
 APPUI = 0.62
-APPUI_DE_COURSE = 0.36
+APPUI_DE_COURSE = 0.27
 RETRAIT_DE_COURSE = 0.06     # m : le pied se pose presque sous le corps, et pousse loin derrière
 # Part de la flexion d'un doigt à chaque phalange, et d'un doigt à l'autre : la main détendue plie plus vers l'auriculaire.
 PHALANGES = (0.8, 1.15, 0.75)
