@@ -122,9 +122,10 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
       camera.position.addScaledVector(recul, distance);
     }
     if (!corps) return;
+    const etaitCache = !corps.figure.visible;
     corps.figure.visible = distance > DOS_VISIBLE;
     if (!corps.figure.visible) return;
-    if (saute) {
+    if (saute || etaitCache) {
       tete.getWorldDirection(avant);
       corps.figure.rotation.y = Math.atan2(avant.x, avant.z);
     }
