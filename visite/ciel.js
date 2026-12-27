@@ -48,7 +48,7 @@ export const SOLEIL = new THREE.Vector3(...ASTRE_DU_JOUR.direction).normalize();
 // une ligne.
 // `lointain` : passé `pres` mètres, l'épaisseur croît `lointain` fois moins vite. Le Heikhal
 // vu de la place du Kotel, vingt-cinq mètres plus bas dans un air plus dense, en garde son relief.
-const AIR = { densite: 8e-4, epaisseur: 110, effacement: [3800, 5600], pres: 150, lointain: 0.25,
+const AIR = { densite: 8e-4, epaisseur: 110, effacement: [48000, 60000], pres: 150, lointain: 0.25, aLHorizon: { depuis: 3000, densite: 4e-5 },
               froid: [0.90, 0.94, 1.06], chaud: [1.20, 1.08, 0.92] };
 
 // Les nuages n'existent que sur le dôme VU : `couverture` 0..1, `lumiere` la face tournée vers l'astre, `ombre` l'autre, `argent` le liseré.
@@ -423,10 +423,12 @@ export function brumer(scene) {
           float longueur = length(rayon);
           vec3 d = rayon / max(longueur, 1e-4);
           // Moyenne de e^(-y/H) le long du rayon : (1 - e^-m)/m avec m = Δy/H, 1 - m/2 à plat.
-          float m = rayon.y / ${AIR.epaisseur.toFixed(1)};
+          // Au loin l'air s'étage : sans quoi la mer Morte, onze cents mètres plus bas, se perdait dans une brume sans fond.
+          float m = rayon.y / max(1.0, longueur / ${AIR.aLHorizon.depuis.toFixed(1)}) / ${AIR.epaisseur.toFixed(1)};
           float moyenne = abs(m) > 1e-3 ? (1.0 - exp(-m)) / m : 1.0 - 0.5 * m;
-          float traversee = min(longueur, ${AIR.pres.toFixed(1)}) + max(longueur - ${AIR.pres.toFixed(1)}, 0.0) * ${AIR.lointain.toFixed(3)};
-          float epaisseur = fogDensity * exp(-cameraPosition.y / ${AIR.epaisseur.toFixed(1)}) * traversee * moyenne;
+          float traversee = min(longueur, ${AIR.pres.toFixed(1)}) + clamp(longueur - ${AIR.pres.toFixed(1)}, 0.0, ${(AIR.aLHorizon.depuis - AIR.pres).toFixed(1)}) * ${AIR.lointain.toFixed(3)};
+          float epaisseur = fogDensity * exp(-cameraPosition.y / ${AIR.epaisseur.toFixed(1)}) * traversee * moyenne
+            + max(longueur - ${AIR.aLHorizon.depuis.toFixed(1)}, 0.0) * ${AIR.aLHorizon.densite.toExponential(2)};
           float transmis = exp(-epaisseur)
             * (1.0 - smoothstep(${AIR.effacement[0].toFixed(1)}, ${AIR.effacement[1].toFixed(1)}, longueur));
           float versSoleil = dot(d, ${litteral(SOLEIL.toArray())});

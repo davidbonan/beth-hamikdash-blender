@@ -131,7 +131,7 @@ async function regarderDepuisLaPage({ verifier, cuite, ville, zone }) {
   const marquage = new THREE.Scene().add(marques)
   const nulle = new THREE.Camera()
   // Le plan proche et le fond de l'œil de la visite ; un rien de plus que le quart de tour, pour que les faces se recouvrent.
-  const regard = new THREE.PerspectiveCamera(92, 1, 0.12, 6000)
+  const regard = new THREE.PerspectiveCamera(92, 1, 0.12, 90000)
   const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((axe) => new THREE.Vector3(...axe))
   const cible = new THREE.Vector3()
   renderer.autoClear = false

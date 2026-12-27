@@ -152,7 +152,8 @@ const appoint = new THREE.DirectionalLight(0xb9c6d4, cielDu("jour").lumieres.app
 appoint.position.set(-140, 70, -40);
 scene.add(appoint);
 
-const ciel = domeVu(renderer, 5700);
+const HORIZON = 90000;         // m : les monts de Moab ferment la vue à soixante kilomètres, le ciel est derrière eux
+const ciel = domeVu(renderer, HORIZON * 0.9);
 scene.add(ciel);
 
 // Le champ est fixé à l'HORIZONTALE, pas à la verticale. Un champ vertical constant
@@ -161,7 +162,7 @@ scene.add(ciel);
 // au-delà de 80° un portrait étroit tournerait au fisheye.
 const FOV_HORIZONTAL = 94;
 const FOV_VERTICAL = [50, 80];
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, 6000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, HORIZON);
 // La lampe de tête, là seulement où la lumière cuite laisse noir ; l'emprise du Heikhal couvre aussi ses cellules.
 const LAMPE_TETE = 6;
 // HaGola et les chambres sous l'Ezrat Israël ne voient le jour que par leur porte, et HaKelim, fermée, par la baie du don.

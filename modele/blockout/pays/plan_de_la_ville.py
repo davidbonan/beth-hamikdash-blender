@@ -4,6 +4,7 @@ import math
 
 from .bati import MODERNE, RUINE, VIEILLE_VILLE, VILLAGE, Maison, batir, rempart
 from .geometrie import centre, dans, distance_au_bord, tirage
+from .tombeaux_du_kidron import TOMBEAUX
 
 PORTEE_DU_DETAIL = 1100     # m depuis le rocher : au-delà, un parapet ne tient plus un pixel depuis l'esplanade
 TUILE = 480                 # m : les maisons sont fondues par tuile
@@ -72,7 +73,7 @@ def volumes_par_tuile(plan, maisons):
     tuiles = {}
     ranger = lambda p, volumes: tuiles.setdefault((math.floor(p[0] / TUILE), math.floor(p[1] / TUILE)), []).extend(volumes)
     for maison in maisons:
-        ranger(centre(maison.anneau), batir(maison))
+        ranger(centre(maison.anneau), TOMBEAUX.get(maison.cle, batir)(maison))
     for k, trace in enumerate(plan.murailles()):
         for milieu, volumes in rempart(trace, plan.coeur, plan.sol, f"muraille{k}"):
             ranger(milieu, volumes)

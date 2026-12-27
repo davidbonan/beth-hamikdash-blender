@@ -64,8 +64,8 @@ function cachesDepuis({ cellules }, objets) {
   };
 }
 
-// Les morceaux de ville que la carte connaît : ses terrains, ses maisons, ses bois, les menus objets de ses toits.
-export const morceauxDeVille = (groupe) => groupe.children.filter(({ name }) => /^(Relief|Ville|Bois)_/.test(name));
+// Les morceaux de ville que la carte connaît : ses terrains, ses maisons, ses bois, les menus objets de ses toits, et l'horizon.
+export const morceauxDeVille = (groupe) => groupe.children.filter(({ name }) => /^(Relief|Ville|Bois|Lointain)_/.test(name));
 
 async function voilerLaVille(groupe) {
   const cuite = await json("./visibilite_ville.json", false);

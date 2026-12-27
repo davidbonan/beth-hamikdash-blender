@@ -34,7 +34,8 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_marche.py` | **lit** la scène et rejoue la règle de marche de la visite : où l'on passe à pied, où l'on bute et pourquoi | `render/marche/marche.png` |
 | `modele/beit_hamikdash_visite.py` | exporte la visite 3D du navigateur | `visite/temple.glb`, `visite/reperes.json`, `visite/occlusion/` |
 | `modele/beit_hamikdash_visite.py -- --pays` | écrit le relevé de la ville que le blockout a gardé dans le .blend ; à relancer si la ville a bougé | `visite/ville.bin` |
-| `modele/beit_hamikdash_sol_de_la_ville.py` | peint les rues et plante les arbres depuis `modele/pays/`, sans scène | `visite/matieres/sol_de_la_ville.webp`, `visite/arbres.bin` |
+| `modele/beit_hamikdash_satellite.py` | `-b -P … [-- --teintes\|--arbres\|--lointain]`, sans scène : couleur du sol, arbres et horizon vus du ciel ; descend ~50 Mo la première fois (`modele/pays/.tuiles/`), accord d'abord | `modele/pays/*.npy`, `visite/lointain.bin`, `visite/matieres/lointain.webp` |
+| `modele/beit_hamikdash_sol_de_la_ville.py` | peint les rues et plante les arbres depuis `modele/pays/`, sans scène ; après le précédent | `visite/matieres/sol_de_la_ville.webp`, `visite/matieres/teintes_du_sol.webp`, `visite/cimetiere.json`, `visite/arbres.bin` |
 | `modele/beit_hamikdash_occlusion.py` | cuit l'occlusion du ciel ou la lumière dans Cycles, appelé par le précédent | `visite/occlusion/*.webp`, `visite/lumiere/*.webp` |
 | `modele/beit_hamikdash_recuisson.py` | ce que `--recuire` refait, et le verrou d'une cuisson à la fois | rien |
 | `modele/beit_hamikdash_collees.py`, `modele/beit_hamikdash_depliage.py` | faces collées de la scène, couche UV de chaque concept ; repris de la mémoire tant que maillages et module n'ont pas bougé | rien |

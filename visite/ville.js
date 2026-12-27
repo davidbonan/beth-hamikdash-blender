@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { parTranches } from "./fil.js";
 import { telecharger } from "./telechargement.js";
 import { planterLesArbres } from "./arbres.js";
+import { deroulerLeLointain } from "./lointain.js";
+import { dresserLesTombes } from "./tombes.js";
 import { peuplerLesRues } from "./vie_de_la_ville.js";
 import { FENETRES_ALLUMEES, SOL_DE_LA_VILLE, matiereDeLaVille, matiereDuSol } from "./matiere_de_la_ville.js";
 import { reduire } from "./textures.js";
@@ -220,15 +222,17 @@ const coteEn = (cotes, n, i, j) => {
 };
 
 async function chargerLaCarteDuSol(versLaCarte, cote) {
-  const carte = await new THREE.TextureLoader().loadAsync("./matieres/sol_de_la_ville.webp");
+  const [carte, teintes] = await Promise.all(["./matieres/sol_de_la_ville.webp", "./matieres/teintes_du_sol.webp"].map((adresse) => new THREE.TextureLoader().loadAsync(adresse)));
   carte.anisotropy = 8;
-  await reduire(carte, { cote, sorte: "couleur" });
-  SOL_DE_LA_VILLE.uCarteDuSol.value = carte;
+  teintes.colorSpace = THREE.SRGBColorSpace;
+  await Promise.all([reduire(carte, { cote, sorte: "couleur" }), reduire(teintes)]);
+  Object.assign(SOL_DE_LA_VILLE.uCarteDuSol, { value: carte });
+  Object.assign(SOL_DE_LA_VILLE.uTeintesDuSol, { value: teintes });
   SOL_DE_LA_VILLE.uVersLaCarte.value.copy(versLaCarte);
 }
 
 /** La ville et son relief : `groupe` à poser dans la scène, `solides` ce qu'on heurte, `suivre(oeil, astre)` à appeler avant chaque image. */
-export async function batirLaVille({ accessoires: avecAccessoires, feuilles, ombre, sol: coteDuSol, jeux, renderer, scene }) {
+export async function batirLaVille({ accessoires: avecAccessoires, feuilles, ombre, sol: coteDuSol, tombes, jeux, renderer, scene }) {
   const { entete, mots } = await lire("./ville.bin");
   const groupe = new THREE.Group();
   groupe.name = "pays";
@@ -268,8 +272,10 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
   });
   solides.forEach(porterSurLaVille);
 
-  const [suivreLesArbres, rues] = await Promise.all([planterLesArbres({ groupe, poser: placeDe, feuilles }),
-    avecAccessoires ? peuplerLesRues({ groupe, solEn, jeux }) : null, carteChargee]);
+  const [suivreLesArbres, rues, suivreLesTombes] = await Promise.all([planterLesArbres({ groupe, poser: placeDe, feuilles }),
+    avecAccessoires ? peuplerLesRues({ groupe, solEn, jeux }) : null,
+    tombes ? dresserLesTombes({ groupe, placeDe, solEn, portee: tombes, jeux }) : () => {},
+    deroulerLeLointain({ groupe, placeDe }), carteChargee]);
   if (rues) solides.push(...rues.solides);
   const ombrer = ombre ? ombreDeLaVille(renderer, scene, { cote: ombre, centre: new THREE.Vector3(rocher.x - 250, rocher.y, rocher.z) }) : () => {};
 
@@ -278,6 +284,7 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
     ombrer(versLAstre.copy(astre.position).sub(astre.target.position).normalize());
     FENETRES_ALLUMEES.value = 1 - THREE.MathUtils.smoothstep(astre.intensity, ...CREPUSCULE);
     suivreLesArbres(oeil);
+    suivreLesTombes(oeil);
     rues?.suivre(oeil);
     for (const m of accessoires) {
       const { center, radius } = m.geometry.boundingSphere;

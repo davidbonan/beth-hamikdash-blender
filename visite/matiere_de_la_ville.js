@@ -4,6 +4,7 @@ import { LECTURE_DE_L_OMBRE, OMBRE_DE_LA_VILLE } from "./ombre_de_la_ville.js";
 import { OMBRE_LOINTAINE, assemblage } from "./ombres.js";
 import { HAUTEUR_IMAGE } from "./matieres.js";
 import { PROFIL } from "./qualite.js";
+import { TOMBES } from "./mesures_des_tombes.js";
 
 export const FENETRES_ALLUMEES = { value: 0 };
 // xyz : la flamme ; w : ce qu'il lui reste d'éclat à cette distance de l'œil.
@@ -22,7 +23,7 @@ vec3 lueurDesLanternes(vec3 P, vec3 N){
   return vec3(1.0, 0.62, 0.30) * recu * uNuitDesRues * 1.6;
 }
 ` : "vec3 lueurDesLanternes(vec3 P, vec3 N){ return vec3(0.0); }";
-export const SOL_DE_LA_VILLE = { uCarteDuSol: { value: null }, uVersLaCarte: { value: new THREE.Matrix3() } };
+export const SOL_DE_LA_VILLE = { uCarteDuSol: { value: null }, uTeintesDuSol: { value: null }, uVersLaCarte: { value: new THREE.Matrix3() }, uPorteeDesTombes: { value: PROFIL.ville?.tombes ?? 0 } };
 
 const COMMUN = /* glsl */`
 varying vec3 vMonde;
@@ -291,22 +292,79 @@ Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
 }
 `;
 
-const SOL = /* glsl */`
-uniform sampler2D uCarteDuSol;       // r : la chaussée, g : le pavé au-dessus de 0,5 et la verdure en dessous, b : la part de ciel entre les maisons
+// Les dalles du mont des Oliviers, vues de loin : les mesures sont celles de tombes.js.
+const vec2Glsl = ([x, y]) => `vec2(${x.toFixed(3)}, ${y.toFixed(3)})`;
+const DALLES = /* glsl */`
+// Distance signée à la dalle la plus proche dans sa case ; r : son tirage.
+float horsDeLaTombe(vec2 p, out vec3 r){
+  const vec2 PARCELLE = ${vec2Glsl(TOMBES.parcelle)}, PAS_ = ${vec2Glsl(TOMBES.pas)};
+  vec2 case_ = floor(p / PARCELLE), q = p - (case_ + 0.5) * PARCELLE;
+  float angle = (hasard(vec3(case_, 21.0)).x - 0.5) * ${TOMBES.biais.toFixed(3)}, c = cos(angle), s = sin(angle);
+  vec2 t = vec2(q.x * c + q.y * s, -q.x * s + q.y * c), rang = floor(t / PAS_), milieu = (rang + 0.5) * PAS_;
+  r = hasard(vec3(rang + case_ * 64.0, 22.0));
+  vec2 centre = abs(vec2(milieu.x * c - milieu.y * s, milieu.x * s + milieu.y * c));
+  if (r.x < ${TOMBES.vides.toFixed(3)} || any(greaterThan(centre, PARCELLE * 0.5 - ${vec2Glsl(TOMBES.marge)}))) return 1.0;
+  vec2 d = abs(t - milieu) - ${vec2Glsl(TOMBES.demi)};
+  return max(d.x, d.y);
+}
+`;
+
+const SOL = DALLES + /* glsl */`
+uniform sampler2D uCarteDuSol;       // r : la chaussée, g : le pavé au-dessus de 0,5 et le cimetière en dessous, b : la part de ciel entre les maisons
+uniform sampler2D uTeintesDuSol;     // la couleur du sol nu, vue du ciel
 uniform mat3 uVersLaCarte;
+uniform float uPorteeDesTombes;
+// Le satellite voit les herbes sèches et les cailloux mêlés ; vus du sol, la terre est plus chaude et plus claire que leur mélange.
+const float CLARTE_DU_SOL = 1.30;
+// Les versants de Judée se tiennent par des murets de pierre sèche, qui suivent les courbes de niveau.
+void murerLesTerrasses(vec3 P, vec3 N, float petit, inout Surface s){
+  float raideur = sqrt(max(1.0 - N.y * N.y, 0.0)) / max(N.y, 0.2), versant = smoothstep(0.13, 0.22, raideur) * (1.0 - smoothstep(0.62, 0.8, raideur));
+  float garde = versant * smoothstep(0.42, 0.58, taches(P.xz * 0.011 + 31.0));
+  if (garde <= 0.0) return;
+  float hauteur = (P.y + 1.3 * bruit(P.xz * 0.045)) / 2.6, dans_ = fract(hauteur), pixel = max(vPixel * raideur / 2.6, 1e-4);
+  // Soixante-dix centimètres de mur vus de dessus, quelle que soit la pente ; plus mince qu'un pixel, il ne laisse que sa moyenne.
+  float epais = clamp(0.7 * raideur / 2.6, 0.03, 0.30);
+  float mur = couvre(dans_ - epais, pixel) * couvre(-dans_, pixel) * min(1.0, epais / pixel + epais);
+  vec3 r = hasard(vec3(floor(vec2(P.x + P.z, P.z - P.x) * 1.6), floor(hauteur * 11.0)));
+  float net = 1.0 - smoothstep(0.05, 0.3, vPixel);
+  vec3 pierre = vec3(0.50, 0.45, 0.37) * (0.86 + net * (r.x - 0.5) * 0.5 + 0.28 * (petit - 0.5));
+  float breche = smoothstep(0.30, 0.44, bruit(P.xz * 0.09 + floor(hauteur) * 9.0));
+  s.teinte = mix(s.teinte, pierre, mur * garde * breche * 0.8);
+  s.pente -= normalize(vec3(N.x, 0.0, N.z) + 1e-5) * mur * garde * breche * 0.55;
+  s.teinte *= 1.0 - 0.30 * garde * breche * couvre(abs(dans_ - 1.0 + 0.4 * epais) - 0.4 * epais, pixel);
+}
+
+void enterrer(vec3 P, vec3 soleilMonde, float cimetiere, inout Surface s){
+  float net = 1.0 - smoothstep(0.28, 1.1, vPixel);
+  if (net <= 0.0) return;
+  vec3 r, voisine;
+  float trait = max(vPixel, 0.02), dalle = couvre(horsDeLaTombe(P.xz, r), trait);
+  // Là où les tombes ont leur volume, la dalle peinte n'a plus à porter son ombre.
+  float peinte = smoothstep(uPorteeDesTombes * 0.7, uPorteeDesTombes, distance(P, cameraPosition));
+  vec2 recul = soleilMonde.xz / max(soleilMonde.y, 0.35) * 0.45;
+  float ombre = couvre(horsDeLaTombe(P.xz + min(1.0, 0.8 / max(length(recul), 1e-3)) * recul, voisine), trait) * (1.0 - dalle) * peinte;
+  vec3 pierre = mix(vec3(0.66, 0.61, 0.53), vec3(0.76, 0.73, 0.67), r.y) * (0.82 + 0.30 * r.z);
+  vec3 allee = s.teinte * 0.86;
+  s.teinte = mix(s.teinte, mix(allee * (1.0 - 0.5 * ombre), pierre, dalle), net * cimetiere);
+  s.soleil = mix(s.soleil, 1.0 - 0.6 * ombre, net * cimetiere);
+}
+
 Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
   Surface s = Surface(vec3(1.0), vec3(0.0), 0.95, 0.0, vec3(0.0), 1.0, 1.0);
   vec2 uv = (uVersLaCarte * vec3(P.x, -P.z, 1.0)).xy;
   vec3 carte = texture2D(uCarteDuSol, uv).rgb;
   float grand = taches(P.xz * 0.018), moyen = taches(P.xz * 0.16), petit = taches(P.xz * 1.9);
   float loin = smoothstep(30.0, 260.0, vPixel * 1000.0);
-  vec3 terre = mix(vec3(0.46, 0.37, 0.24), vec3(0.58, 0.49, 0.35), grand);
-  vec3 herbe = mix(vec3(0.34, 0.31, 0.15), vec3(0.20, 0.23, 0.10), moyen);
-  terre = mix(terre, herbe, 0.75 * smoothstep(0.46, 0.66, grand * 0.6 + moyen * 0.4));
+  vec3 vue = texture2D(uTeintesDuSol, uv).rgb * CLARTE_DU_SOL;
+  // Ce que dix mètres mêlent dans un pixel de satellite se démêle ici : la paille, la terre et la pierre, autour de la même moyenne.
+  float clairiere = smoothstep(0.40, 0.62, grand * 0.45 + moyen * 0.55) - 0.5;
+  vec3 terre = vue * mix(vec3(0.84, 0.80, 0.72), vec3(1.16, 1.18, 1.22), clairiere + 0.5);
   terre *= 0.80 + 0.40 * mix(petit, 0.5, loin);
-  float caillou = smoothstep(0.72, 0.82, bruit(P.xz * 5.0)) * (1.0 - loin);
-  terre = mix(terre, vec3(0.66, 0.60, 0.49), 0.7 * caillou);
-  float vert = 1.0 - smoothstep(0.36, 0.49, carte.g), plat = smoothstep(0.74, 0.88, N.y), pave = smoothstep(0.51, 0.56, carte.g) * plat;
+  // Le calcaire affleure par éclats de toutes tailles, plus serrés par plaques.
+  float eclats = mix(0.80, 0.66, taches(P.xz * 0.09 + 3.0)), net = 1.0 - smoothstep(0.03, 0.22, vPixel);
+  float caillou = max(smoothstep(eclats, eclats + 0.06, bruit(P.xz * 3.1)), smoothstep(eclats, eclats + 0.08, bruit(P.zx * 8.3 + 5.0))) * net;
+  terre = mix(terre, vec3(dot(terre, vec3(0.33))) * vec3(1.55, 1.47, 1.32), 0.55 * caillou * (0.6 + 0.8 * bruit(P.xz * 23.0)));
+  float vert = smoothstep(-0.012, 0.022, vue.g - vue.r), plat = smoothstep(0.74, 0.88, N.y), pave = smoothstep(0.51, 0.56, carte.g) * plat;
   vec3 verdure = mix(vec3(0.13, 0.16, 0.07), vec3(0.25, 0.25, 0.12), moyen) * (0.75 + 0.5 * petit);
   // De près, des brins et de la terre entre eux.
   float brins = 1.0 - smoothstep(0.004, 0.03, vPixel);
@@ -317,7 +375,8 @@ Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
     terre *= mix(1.0, 0.72 + 0.56 * brin, brins);
     s.pente = vec3(brin - 0.5, 0.0, motte - 0.5) * 0.9 * brins;
   }
-  s.teinte = mix(terre, verdure, vert * 0.85);
+  s.teinte = mix(terre, verdure, vert * 0.6);
+  murerLesTerrasses(P, N, petit, s);
   // Une pente raide perd sa terre : le calcaire y affleure par bancs.
   if (plat < 1.0) {
     float banc = P.y * 1.1 + 0.9 * bruit(P.xz * 0.35), lit = fract(banc), fente = bruit(vec2((P.x + P.z) * 0.8, floor(banc) * 5.0));
@@ -325,6 +384,9 @@ Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
     roche *= 1.0 - 0.45 * smoothstep(0.86, 1.0, lit) - 0.25 * smoothstep(0.62, 0.8, fente);
     s.teinte = mix(roche, s.teinte, plat);
   }
+
+  float cimetiere = smoothstep(0.49, 0.46, carte.g);
+  if (cimetiere > 0.0) enterrer(P, soleilMonde, cimetiere, s);
 
   if (pave > 0.0) {
     vec2 q = P.xz, d = vec2(0.62, 0.42);
@@ -345,6 +407,30 @@ Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
   s.teinte = mix(s.teinte, bitume, couvre(bordure, trait));
   s.rugosite = mix(s.rugosite, 0.85, couvre(bordure, trait));
   s.ciel = mix(0.60, 1.0, carte.b);
+  return s;
+}
+`;
+
+const LOINTAIN = /* glsl */`
+uniform sampler2D uTeintesDuLointain;
+varying vec2 vPlan;
+Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
+  Surface s = Surface(texture2D(uTeintesDuLointain, vPlan).rgb * 1.30, vec3(0.0), 0.95, 0.0, vec3(0.0), 1.0, 1.0);
+  s.teinte *= 0.86 + 0.28 * mix(taches(P.xz * 0.03), 0.5, smoothstep(6.0, 30.0, vPixel));
+  return s;
+}
+`;
+
+const TOMBE = /* glsl */`
+varying float vTombe;
+Surface surfaceDe(vec3 P, vec3 N, vec3 vueMonde, vec3 soleilMonde){
+  vec3 r = hasard(vec3(vTombe, 5.0, 23.0));
+  Surface s = Surface(mix(vec3(0.66, 0.61, 0.53), vec3(0.76, 0.73, 0.67), r.y) * (0.82 + 0.30 * r.z), vec3(0.0), 0.86, 0.0, vec3(0.0), 1.0, 1.0);
+  s.teinte *= 0.80 + 0.36 * taches(P.xz * 1.7 + r.xy * 20.0);
+  vec2 plan = abs(N.y) > 0.6 ? P.xz : vec2(P.x + P.z, P.y);
+  vec3 enBas = vec3(0.0, abs(N.y) > 0.6 ? 0.0 : 1.0, abs(N.y) > 0.6 ? 1.0 : 0.0);
+  photographier(plan, r.xy * 7.0, dFdx(plan), dFdy(plan), 0.8, 0.4, cross(enBas, N), enBas, s);
+  s.ciel = abs(N.y) > 0.6 ? 1.0 : 0.7;
   return s;
 }
 `;
@@ -461,6 +547,14 @@ export const matiereDeLaVille = (jeux) => matiere("Ville", {
 });
 
 export const matiereDuSol = (jeux) => matiere("Sol_de_la_ville", { surface: SOL, photo: pierre(jeux), uniformes: SOL_DE_LA_VILLE });
+
+export const matiereDuLointain = (teintes) => matiere("Lointain", {
+  surface: LOINTAIN, uniformes: { uTeintesDuLointain: { value: teintes } }, sommetEntete: "varying vec2 vPlan;\n", sommet: "vPlan = uv;",
+});
+
+export const matiereDesTombes = (jeux) => matiere("Tombes", {
+  surface: TOMBE, photo: pierre(jeux), sommetEntete: "varying float vTombe;\n", sommet: "vTombe = floor(instanceMatrix[3].x * 3.0) + floor(instanceMatrix[3].z * 3.0) * 57.0;",
+});
 
 export const matiereDeLaVie = (jeux) => Object.assign(matiere("Vie", {
   surface: VIE, photo: pierre(jeux), uniformes: { uFenetresAllumees: FENETRES_ALLUMEES }, sommetEntete: "attribute vec4 teinte;\nvarying vec4 vTeinte;\n", sommet: "vTeinte = teinte;",
