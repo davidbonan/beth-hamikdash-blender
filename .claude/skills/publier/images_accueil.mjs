@@ -1,8 +1,7 @@
 // node images_accueil.mjs <url de la visite> <dossier> [--seulement nom,nom]
 // Les images de l'accueil : l'affiche, l'image de partage, les degrés et la plongée sur les lishkot, prises dans la visite.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import { FORMAT_DE_PARTAGE, visiteAPhotographier } from "./prise_de_vue.mjs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { FORMAT_DE_PARTAGE, PLEIN_CADRE, agrandi, rangerEnWebp, visiteAPhotographier } from "./prise_de_vue.mjs";
 import { COUCHANT, LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
 
 const options = process.argv.slice(2);
@@ -15,9 +14,6 @@ if (!url || !dossier) {
 }
 
 const AMA = 0.48, OEIL = 1.55;
-const PLEIN_CADRE = { width: 2000, height: 1125 };
-// Tracée plus grande que rendue : moulures et colonnades n'y scintillent plus.
-const SURCROIT = 1.5;
 const FEU_VIF = { feu: 2 };
 const enMetres = ([est, nord, haut], hausse = 0) => [est * AMA, haut * AMA + hausse, -nord * AMA];
 
@@ -48,11 +44,6 @@ const VUES = [
 const LARGEURS = [1000, 2000];
 
 const { emprises } = JSON.parse(readFileSync(new URL("../../../visite/reperes.json", import.meta.url)));
-
-function rangerEnWebp(png, nom, largeurs) {
-  for (const largeur of largeurs) execFileSync("cwebp", ["-quiet", "-q", "84", "-sharp_yuv", "-resize", largeur, 0, png, "-o", `${dossier}/${nom}_${largeur}.webp`]);
-  rmSync(png);
-}
 
 // Où chaque chambre tombe dans le cadre, en % : ce que CHAMBRES demande dans site/accueil.py.
 const reperesDesChambres = (page) => page.evaluate(async (emprises) => {
@@ -96,7 +87,7 @@ async function prendre(visite, vue) {
   if (format === FORMAT_DE_PARTAGE) await photographier(`${dossier}/${nom}.jpg`, { qualite: 88, focale, tirage, lampes });
   else {
     await photographier(`${dossier}/${nom}.png`, { focale, tirage, lampes });
-    rangerEnWebp(`${dossier}/${nom}.png`, nom, largeurs);
+    rangerEnWebp(`${dossier}/${nom}.png`, largeurs.map((largeur) => ({ chemin: `${dossier}/${nom}_${largeur}.webp`, largeur })));
   }
   if (nom === "lishkot") console.log(await reperesDesChambres(page));
   console.log(nom);
@@ -104,7 +95,6 @@ async function prendre(visite, vue) {
 
 mkdirSync(dossier, { recursive: true });
 const voulues = VUES.filter(({ nom }) => !seulement || seulement.includes(nom));
-const agrandi = ({ width, height }) => ({ width: width * SURCROIT, height: Math.round(height * SURCROIT) });
 // Une visite ouverte par format : elle met quinze secondes à venir.
 for (const format of new Set(voulues.map(({ format = PLEIN_CADRE }) => format))) {
   const visite = await visiteAPhotographier(url, format === FORMAT_DE_PARTAGE ? format : agrandi(format));

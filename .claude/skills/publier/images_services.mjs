@@ -1,15 +1,16 @@
-// node images_services.mjs <url de la visite> <dossier> [--seulement id,id]
-// L'image de chaque service de la journée : là où « Y aller » mène, à l'instant où il se reconnaît.
+// node images_services.mjs <url de la visite> <dossier> [--accueil] [--seulement id,id]
+// L'image de chaque service de la journée : là où « Y aller » mène, à l'instant où il se reconnaît. `--accueil` : ceux que l'accueil montre, en plein cadre et resserrés pour le téléphone.
 import { readFileSync } from "node:fs";
-import { visiteAPhotographier } from "./prise_de_vue.mjs";
+import { FORMAT_DE_PARTAGE, PLEIN_CADRE, agrandi, rangerEnWebp, visiteAPhotographier } from "./prise_de_vue.mjs";
 import { LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
 
 const options = process.argv.slice(2);
 const i = options.indexOf("--seulement");
 const seulement = i < 0 ? null : options.splice(i, 2)[1].split(",");
-const [url, dossier] = options;
+const pourLAccueil = options.includes("--accueil");
+const [url, dossier] = options.filter((option) => option !== "--accueil");
 if (!url || !dossier) {
-  console.error("usage: node images_services.mjs <url de la visite> <dossier> [--seulement id,id]   (playwright-core installé dans le dossier courant)");
+  console.error("usage: node images_services.mjs <url de la visite> <dossier> [--accueil] [--seulement id,id]   (playwright-core installé dans le dossier courant)");
   process.exit(2);
 }
 
@@ -43,8 +44,15 @@ const CADRAGES = {
   nissoukh_hayayin: { tirage: { ...LEVANT, exposition: 1.3 } },
 };
 
+// Où se tient, en part de la largeur, ce que garde le cadre du téléphone sur l'accueil.
+const SUJETS = {
+  payis_rishon: 0.45, terumat_hadeshen: 0.6, barkai: 0.45, shechitat_hatamid: 0.52, ketoret: 0.48, birkat_cohanim: 0.55,
+  leviim: 0.4, shechita_bein_haarbayim: 0.5, nerot_bein_haarbayim: 0.62, hekter_halavim: 0.62,
+};
+const TELEPHONE = { format: 4 / 3, largeur: 1200 };
+
 const { services } = JSON.parse(readFileSync(new URL("../../../visite/journee.json", import.meta.url)));
-const { page, attendreLaScene, servir, quelquUnEstLa, photographier, fermer } = await visiteAPhotographier(url);
+const { page, attendreLaScene, servir, quelquUnEstLa, photographier, fermer } = await visiteAPhotographier(url, pourLAccueil ? agrandi(PLEIN_CADRE) : FORMAT_DE_PARTAGE);
 
 function tirageDe({ lieu, heure }) {
   if (lieu === "heikhal") return SALLE_D_OR;
@@ -53,12 +61,30 @@ function tirageDe({ lieu, heure }) {
   return heure < 8.5 || heure > 16.5 ? LEVANT : PLEIN_JOUR;
 }
 
+// La visite rejoint celui qui sert à son premier arrêt, parfois après la pose : on se repose jusqu'à y rester.
 async function seTenir({ pieds: [est, nord, haut], vise: [x, y, z] }) {
-  await page.evaluate((pose) => window.__poser(...pose), [est * AMA, haut * AMA + OEIL, -nord * AMA, x * AMA, z * AMA, -y * AMA]);
-  await page.waitForTimeout(250);
+  const oeil = [est * AMA, haut * AMA + OEIL, -nord * AMA];
+  for (let essai = 0; essai < 5; essai++) {
+    await page.evaluate((pose) => window.__poser(...pose), [...oeil, x * AMA, z * AMA, -y * AMA]);
+    await page.waitForTimeout(700);
+    await attendreLaScene();
+    const ici = await page.evaluate(() => { const { x, y, z } = window.__etat(); return [x, y, z]; });
+    if (Math.hypot(...ici.map((v, i) => v - oeil[i])) < 0.3) return;
+  }
+  throw new Error("la visite ne reste pas où l'on se tient");
 }
 
-for (const { id } of services.filter(({ id }) => !seulement || seulement.includes(id))) {
+function cadresDeLAccueil(id) {
+  const { width, height } = agrandi(PLEIN_CADRE), large = Math.round(height * TELEPHONE.format);
+  const gauche = Math.round(Math.min(Math.max(SUJETS[id] * width - large / 2, 0), width - large));
+  return [
+    ...[1200, 2000].map((largeur) => ({ chemin: `${dossier}/${id}_${largeur}.webp`, largeur })),
+    { chemin: `${dossier}/${id}_telephone.webp`, largeur: TELEPHONE.largeur, recadre: [gauche, 0, large, height] },
+  ];
+}
+
+const montres = services.filter(({ id }) => (!pourLAccueil || SUJETS[id]) && (!seulement || seulement.includes(id)));
+for (const { id } of montres) {
   const cadrage = CADRAGES[id] ?? {};
   await servir({ id, part: cadrage.part ?? INSTANTS[id] ?? 0.5 });
   await quelquUnEstLa();
@@ -68,7 +94,11 @@ for (const { id } of services.filter(({ id }) => !seulement || seulement.include
   await attendreLaScene();
   if (cadrage.heure) await page.evaluate((heure) => window.__moment(heure), cadrage.heure);
   const ici = await page.evaluate(() => ({ lieu: window.__etat().lieu, heure: window.__journee.cours.heure }));
-  await photographier(`${dossier}/${id}.jpg`, { qualite: 84, focale: cadrage.focale, tirage: cadrage.tirage ?? tirageDe(ici), lampes: cadrage.lampes });
+  const prise = { focale: cadrage.focale, tirage: cadrage.tirage ?? tirageDe(ici), lampes: cadrage.lampes };
+  if (pourLAccueil) {
+    await photographier(`${dossier}/${id}.png`, prise);
+    rangerEnWebp(`${dossier}/${id}.png`, cadresDeLAccueil(id));
+  } else await photographier(`${dossier}/${id}.jpg`, { ...prise, qualite: 84 });
   console.log(id, ici.heure.toFixed(2), ici.lieu);
 }
 await fermer();

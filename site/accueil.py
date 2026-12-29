@@ -59,18 +59,18 @@ CHAMBRES = [
 ]
 SOUTERRAINES = {"beit_hatevila"}
 
-# Ceux que l'accueil montre, du payis de l'aube aux feux de la nuit ; `ciel` : la couleur de leur heure sur le fil.
+# Ceux que l'accueil montre, du payis de l'aube aux feux de la nuit : la couleur de leur heure sur le fil, et les phrases de leur texte que la scène garde ; /journee/ le donne entier.
 SERVICES_MONTRES = [
-    ("payis_rishon", "#3b4577"),
-    ("terumat_hadeshen", "#4a5487"),
-    ("barkai", "#8a6a86"),
-    ("shechitat_hatamid", "#d08a4e"),
-    ("ketoret", "#e2b06a"),
-    ("birkat_cohanim", "#efd29a"),
-    ("leviim", "#f3e3b8"),
-    ("shechita_bein_haarbayim", "#eccb8b"),
-    ("nerot_bein_haarbayim", "#d8a552"),
-    ("hekter_halavim", "#4a5487"),
+    ("payis_rishon", "#5a66a8", [1]),
+    ("terumat_hadeshen", "#7480bf", [0]),
+    ("barkai", "#a8809f", [0, 1]),
+    ("shechitat_hatamid", "#d08a4e", [1]),
+    ("ketoret", "#e2b06a", [1]),
+    ("birkat_cohanim", "#efd29a", [0, 1]),
+    ("leviim", "#f3e3b8", [0]),
+    ("shechita_bein_haarbayim", "#eccb8b", [1]),
+    ("nerot_bein_haarbayim", "#d8a552", [0, 1]),
+    ("hekter_halavim", "#7480bf", [0]),
 ]
 
 TEXTES = {
@@ -421,37 +421,57 @@ def lire_l_heure(code, heure):
     return f"{h % 12 or 12}:{m:02} {'AM' if h < 12 else 'PM'}" if code == "en" else f"{h}:{m:02}"
 
 
-def service(t, nom, ciel):
+def phrases(texte, gardees):
+    toutes = re.split(r"(?<=[.])((?:[\s\u202f\u00a0]?[»”])?)\s+(?=\S)", texte)
+    entieres = [a + b for a, b in zip(toutes[::2], [*toutes[1::2], ""])]
+    return " ".join(entieres[rang] for rang in gardees)
+
+
+def service(t, nom, gardees):
     s, code = SERVICES[nom], t["code"]
-    titre, texte = (insecables(s[quoi][code]) if code == "fr" else s[quoi][code] for quoi in ("titre", "texte"))
+    titre, texte = s["titre"][code], phrases(s["texte"][code], gardees)
+    if code == "fr":
+        titre, texte = insecables(titre), insecables(texte)
     oeuvre = OEUVRES[code].get("oeuvres", {}).get(s["source"]["oeuvre"], s["source"]["oeuvre"])
     return f'''
-      <li style="--ciel: {ciel}">
-        <a href="/visite/?service={nom}" data-langue="{code}">
-          <span class="heure">{lire_l_heure(code, s["debut"])}</span>
-          <img src="/images/services/{nom}.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-{nom}">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/{nom}_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/{nom}_2000.webp" srcset="/images/journee/{nom}_1200.webp 1200w, /images/journee/{nom}_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">{lire_l_heure(code, s["debut"])}</p>
           <h3>{titre}</h3>
-          <p>{texte}</p>
+          <p class="texte">{texte}</p>
           <p class="source">{oeuvre} <bdi>{s["source"]["ref"]}</bdi></p>
-          <span class="entrer-ici">{t["assister"]}</span>
-        </a>
+          <a class="entrer" href="/visite/?service={nom}" data-langue="{code}">{t["assister"]}</a>
+        </div>
       </li>'''
 
 
+def heure_du_fil(t, nom, ciel):
+    s = SERVICES[nom]
+    return f'''
+        <li><a href="#service-{nom}" style="--ciel: {ciel}"><span class="heure">{lire_l_heure(t["code"], s["debut"])}</span> <span class="nom">{s["titre"][t["code"]]}</span></a></li>'''
+
+
 def journee(t):
-    services = "".join(service(t, nom, ciel) for nom, ciel in SERVICES_MONTRES)
+    services = "".join(service(t, nom, gardees) for nom, _, gardees in SERVICES_MONTRES)
+    fil = "".join(heure_du_fil(t, nom, ciel) for nom, ciel, _ in SERVICES_MONTRES)
     avant, apres = t["avancer"]
     return f'''<section class="jour" aria-labelledby="journee-titre">
-    <div class="ouverture">
+    <div class="entete">
       <h2 id="journee-titre">{t["journee_titre"]}</h2>
       <p>{t["journee_ouverture"]}</p>
+      <a class="entrer-ici" href="/{t["chemin"]}journee/">{t["journee_toute"].format(nombre=len(SERVICES))}</a>
     </div>
-    <ol class="frise" tabindex="0" aria-labelledby="journee-titre">{services}
+    <nav class="fil" aria-labelledby="journee-titre">
+      <ol>{fil}
+      </ol>
+    </nav>
+    <ol class="scenes" tabindex="0" aria-labelledby="journee-titre">{services}
     </ol>
-    <p class="suite">
-      <a class="entrer" href="/{t["chemin"]}journee/">{t["journee_toute"].format(nombre=len(SERVICES))}</a>
-      <span class="avancer" hidden><button type="button" data-sens="-1" aria-label="{avant}"></button><button type="button" data-sens="1" aria-label="{apres}"></button></span>
-    </p>
+    <p class="avancer" hidden><button type="button" data-sens="-1" aria-label="{avant}"></button><button type="button" data-sens="1" aria-label="{apres}"></button></p>
   </section>'''
 
 

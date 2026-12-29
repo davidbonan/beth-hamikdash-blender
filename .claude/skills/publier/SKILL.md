@@ -15,6 +15,7 @@ Un seul dépôt : Netlify déploie `main` à chaque push, en ~3 minutes.
 | `site/fiches.mjs` | une page par fiche et par langue (`/fiche/<id>/`, `/en/…`, `/he/…`) et `sitemap-fiches.xml`, **générées au build** dans `dist/`, jamais commitées ; style `site/fiche.css` |
 | `site/journee.mjs` | `/journee/`, `/en/…`, `/he/…` : les services de `visite/journee.json` heure par heure, générés au build ; style `site/journee.css`. `site/gabarit.mjs` : la tête, la barre et le plan de site communs aux deux |
 | `site/images/fiches/`, `site/images/services/` | l'image de chaque fiche et de chaque service, 1200 × 630 |
+| `site/images/journee/` | les dix services de l'accueil (`SERVICES_MONTRES` dans `site/accueil.py`) en plein cadre, et resserrés pour le téléphone |
 | `construire_site.sh` | assemble `dist/` = `site/` + `visite/` filtrée ; c'est la commande de build Netlify |
 | `netlify.toml` | dossier publié, redirection `www`, cache des assets |
 
@@ -76,6 +77,7 @@ cd "$TMPDIR" && npm i playwright-core                     # une fois par dossier
 P=<dépôt>/.claude/skills/publier URL=http://127.0.0.1:<port>/visite/
 node $P/images_accueil.mjs $URL <dossier> [--seulement nom,nom]    # affiche, partage, degrés, lishkot, apercu
 node $P/images_services.mjs $URL <dépôt>/site/images/services [--seulement id,id]
+node $P/images_services.mjs $URL <dépôt>/site/images/journee --accueil [--seulement id,id]   # un service ajouté à l'accueil : le placer dans SUJETS
 node $P/images_fiches.mjs $URL <dépôt>/site/images/fiches [--seulement id,id]
 ```
 

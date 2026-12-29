@@ -1,10 +1,22 @@
 // La visite ouverte pour qu'on la photographie : sous Metal, sans interface, l'heure à l'arrêt.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { SUR_LA_CARTE_GRAPHIQUE, trouverChrome } from "./chromium.mjs";
 
 export const FORMAT_DE_PARTAGE = { width: 1200, height: 630 };
+export const PLEIN_CADRE = { width: 2000, height: 1125 };
+// Tracée plus grande que rendue : moulures et colonnades n'y scintillent plus.
+const SURCROIT = 1.5;
+export const agrandi = ({ width, height }) => ({ width: width * SURCROIT, height: Math.round(height * SURCROIT) });
+
+/** `sorties` : { chemin, largeur, recadre }, où `recadre` est [x, y, largeur, hauteur] dans la prise ; la prise est effacée. */
+export function rangerEnWebp(png, sorties) {
+  for (const { chemin, largeur, recadre } of sorties)
+    execFileSync("cwebp", ["-quiet", "-q", "84", "-sharp_yuv", ...(recadre ? ["-crop", ...recadre] : []), "-resize", largeur, 0, png, "-o", chemin].map(String));
+  rmSync(png);
+}
 
 const FONDU_MS = 450;          // le voile se relève en 0,34 s
 const SECONDES_POUR_S_ADAPTER = 5;   // l'œil, les ombres et la lampe, à pas fixe

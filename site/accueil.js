@@ -27,19 +27,40 @@ const guetteur = new IntersectionObserver((entrees) => {
 }, { rootMargin: "-45% 0px -45% 0px" });
 for (const lieu of lieux) guetteur.observe(lieu);
 
-// La journée : deux boutons font défiler les services pour qui n'a pas de pavé tactile.
-const frise = document.querySelector(".frise");
-if (frise) {
+// La journée : une scène à la fois, au doigt, aux flèches ou par le fil des heures.
+const scenes = document.querySelector(".scenes");
+if (scenes) {
+  const services = [...scenes.children];
+  const fil = document.querySelector(".fil ol");
+  const heures = [...fil.querySelectorAll("a")];
   const boutons = [...document.querySelectorAll(".avancer button")];
-  const envers = document.dir === "rtl" ? -1 : 1;
-  const reste = { "-1": () => Math.abs(frise.scrollLeft), 1: () => frise.scrollWidth - frise.clientWidth - Math.abs(frise.scrollLeft) };
-  const accorder = () => boutons.forEach((bouton) => { bouton.disabled = reste[bouton.dataset.sens]() < 2; });
-  for (const bouton of boutons) bouton.addEventListener("click", () =>
-    frise.scrollBy({ left: envers * bouton.dataset.sens * frise.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
-  frise.addEventListener("scroll", accorder, { passive: true });
-  addEventListener("resize", accorder);
+  const allure = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const milieu = (element) => { const { left, width } = element.getBoundingClientRect(); return left + width / 2; };
+  // `scrollBy` s'arrêterait à la première scène traversée.
+  const centrer = (bande, element) => bande.scrollTo({ left: bande.scrollLeft + milieu(element) - milieu(bande), behavior: allure() });
+  let courant = 0;
+
+  function montrerLeService(rang) {
+    courant = rang;
+    heures.forEach((heure, i) => heure.toggleAttribute("aria-current", i === rang));
+    for (const bouton of boutons) bouton.disabled = !services[rang + Number(bouton.dataset.sens)];
+    centrer(fil, heures[rang]);
+  }
+
+  heures.forEach((heure, rang) => heure.addEventListener("click", (e) => { e.preventDefault(); centrer(scenes, services[rang]); }));
+  for (const bouton of boutons) bouton.addEventListener("click", () => centrer(scenes, services[courant + Number(bouton.dataset.sens)]));
+  const passage = new IntersectionObserver((entrees) => {
+    for (const e of entrees) if (e.isIntersecting) montrerLeService(services.indexOf(e.target));
+  }, { root: scenes, threshold: 0.55 });
+  for (const service of services) passage.observe(service);
+
+  // Une image demandée quand sa scène paraît laisse un cadre vide sous le doigt.
+  new IntersectionObserver(([e], observateur) => {
+    if (!e.isIntersecting) return;
+    observateur.disconnect();
+    for (const image of scenes.querySelectorAll("img")) image.loading = "eager";
+  }, { rootMargin: "50% 0px" }).observe(scenes);
   document.querySelector(".avancer").hidden = false;
-  accorder();
 }
 
 // Les lishkot : un repère choisi montre sa chambre ; tant qu'on n'a touché à rien, la plongée les parcourt d'elle-même.

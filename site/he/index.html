@@ -58,116 +58,158 @@
   </section>
 
   <section class="jour" aria-labelledby="journee-titre">
-    <div class="ouverture">
+    <div class="entete">
       <h2 id="journee-titre">יום במקדש</h2>
       <p>מתרומת הדשן שלפני עלות השחר ועד החלבים הנשרפים בלילה, היום הולך כסדר משנה תמיד. בסיור השעות עוברות מאליהן, והכהנים עושים כל עבודה מתחילתה ועד סופה.</p>
+      <a class="entrer-ici" href="/he/journee/">כל 34 העבודות, שעה אחר שעה</a>
     </div>
-    <ol class="frise" tabindex="0" aria-labelledby="journee-titre">
-      <li style="--ciel: #3b4577">
-        <a href="/visite/?service=payis_rishon" data-langue="he">
-          <span class="heure">4:00</span>
-          <img src="/images/services/payis_rishon.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+    <nav class="fil" aria-labelledby="journee-titre">
+      <ol>
+        <li><a href="#service-payis_rishon" style="--ciel: #5a66a8"><span class="heure">4:00</span> <span class="nom">הפיס הראשון</span></a></li>
+        <li><a href="#service-terumat_hadeshen" style="--ciel: #7480bf"><span class="heure">4:34</span> <span class="nom">תרומת הדשן</span></a></li>
+        <li><a href="#service-barkai" style="--ciel: #a8809f"><span class="heure">5:10</span> <span class="nom">«ברקאי!»</span></a></li>
+        <li><a href="#service-shechitat_hatamid" style="--ciel: #d08a4e"><span class="heure">5:21</span> <span class="nom">שחיטת התמיד</span></a></li>
+        <li><a href="#service-ketoret" style="--ciel: #e2b06a"><span class="heure">6:19</span> <span class="nom">הקטורת על מזבח הזהב</span></a></li>
+        <li><a href="#service-birkat_cohanim" style="--ciel: #efd29a"><span class="heure">6:33</span> <span class="nom">ברכת כהנים</span></a></li>
+        <li><a href="#service-leviim" style="--ciel: #f3e3b8"><span class="heure">7:06</span> <span class="nom">שירת הלויים</span></a></li>
+        <li><a href="#service-shechita_bein_haarbayim" style="--ciel: #eccb8b"><span class="heure">14:30</span> <span class="nom">תמיד של בין הערביים</span></a></li>
+        <li><a href="#service-nerot_bein_haarbayim" style="--ciel: #d8a552"><span class="heure">15:45</span> <span class="nom">הקטורת ונרות הערב</span></a></li>
+        <li><a href="#service-hekter_halavim" style="--ciel: #7480bf"><span class="heure">17:36</span> <span class="nom">הקטר חלבים ואברים</span></a></li>
+      </ol>
+    </nav>
+    <ol class="scenes" tabindex="0" aria-labelledby="journee-titre">
+      <li id="service-payis_rishon">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/payis_rishon_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/payis_rishon_2000.webp" srcset="/images/journee/payis_rishon_1200.webp 1200w, /images/journee/payis_rishon_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">4:00</p>
           <h3>הפיס הראשון</h3>
-          <p>הממונה דופק על פתח בית המוקד, והם פותחים לו: «מי שטבל יבוא ויפיס.» עומדים בעיגול, בחצי הקודש של הבית, וכל אחד מוציא אצבעו; מונים, ואחד זוכה: הוא תורם את המזבח. כך במשנה, קודם לבדיקת העזרה (תמיד א:ב-ג); לדעת הרמב״ם מפיסין בלשכת הגזית (תמידין ד:א).</p>
+          <p class="texte">עומדים בעיגול, בחצי הקודש של הבית, וכל אחד מוציא אצבעו; מונים, ואחד זוכה: הוא תורם את המזבח.</p>
           <p class="source">תמיד <bdi>1:2</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=payis_rishon" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #4a5487">
-        <a href="/visite/?service=terumat_hadeshen" data-langue="he">
-          <span class="heure">4:34</span>
-          <img src="/images/services/terumat_hadeshen.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-terumat_hadeshen">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/terumat_hadeshen_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/terumat_hadeshen_2000.webp" srcset="/images/journee/terumat_hadeshen_1200.webp 1200w, /images/journee/terumat_hadeshen_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">4:34</p>
           <h3>תרומת הדשן</h3>
-          <p>מחתת הכסף בידו, הוא עולה לראש המזבח, מפנה את הגחלים הילך והילך, חותה מן המאוכלות הפנימיות ויורד. הגיע לרצפה, הופך פניו לצפון, מהלך למזרחו של כבש כעשר אמות וצוברן על הרצפה רחוק מן הכבש שלושה טפחים: מקום הדשן.</p>
+          <p class="texte">מחתת הכסף בידו, הוא עולה לראש המזבח, מפנה את הגחלים הילך והילך, חותה מן המאוכלות הפנימיות ויורד.</p>
           <p class="source">תמיד <bdi>1:4</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=terumat_hadeshen" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #8a6a86">
-        <a href="/visite/?service=barkai" data-langue="he">
-          <span class="heure">5:10</span>
-          <img src="/images/services/barkai.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-barkai">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/barkai_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/barkai_2000.webp" srcset="/images/journee/barkai_1200.webp 1200w, /images/journee/barkai_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">5:10</p>
           <h3>«ברקאי!»</h3>
-          <p>אין שוחטין אלא ביום. הרואה עומד על הגג, עד שהאיר פני כל המזרח, «עד שהוא בחברון». אז שלוש תקיעות לפתיחת שערים (סוכה ה:ה), מביאים טלה מלשכת הטלאים, ומוציאים תשעים ושלושה כלי כסף וכלי זהב.</p>
+          <p class="texte">אין שוחטין אלא ביום. הרואה עומד על הגג, עד שהאיר פני כל המזרח, «עד שהוא בחברון».</p>
           <p class="source">תמיד <bdi>3:2-4</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=barkai" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #d08a4e">
-        <a href="/visite/?service=shechitat_hatamid" data-langue="he">
-          <span class="heure">5:21</span>
-          <img src="/images/services/shechitat_hatamid.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-shechitat_hatamid">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/shechitat_hatamid_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/shechitat_hatamid_2000.webp" srcset="/images/journee/shechitat_hatamid_1200.webp 1200w, /images/journee/shechitat_hatamid_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">5:21</p>
           <h3>שחיטת התמיד</h3>
-          <p>«ברקאי!» — האיר פני כל המזרח (תמיד ג:ב). לא היו כופתין את הטלה; מי שזכו באברים אוחזין בו, ראשו לדרום ופניו למערב. השוחט עומד במזרח, על טבעת שניה שבקרן צפונית מערבית, והמקבל מקבל את הדם.</p>
+          <p class="texte">לא היו כופתין את הטלה; מי שזכו באברים אוחזין בו, ראשו לדרום ופניו למערב.</p>
           <p class="source">תמיד <bdi>4:1</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=shechitat_hatamid" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #e2b06a">
-        <a href="/visite/?service=ketoret" data-langue="he">
-          <span class="heure">6:19</span>
-          <img src="/images/services/ketoret.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-ketoret">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/ketoret_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/ketoret_2000.webp" srcset="/images/journee/ketoret_1200.webp 1200w, /images/journee/ketoret_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">6:19</p>
           <h3>הקטורת על מזבח הזהב</h3>
-          <p>נוטלין את הטני, מדשנין שתי נרות, וצוברין את הגחלים על מזבח הזהב. מי שזכה בקטורת מקבלה בחפניו, פורשין העם, והוא מקטיר ומשתחווה ויוצא. במשנה שתי הנרות קודם הקטורת; ברמב״ם אחריה (תמידין ו:ד).</p>
+          <p class="texte">מי שזכה בקטורת מקבלה בחפניו, פורשין העם, והוא מקטיר ומשתחווה ויוצא.</p>
           <p class="source">תמיד <bdi>6:1-3</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=ketoret" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #efd29a">
-        <a href="/visite/?service=birkat_cohanim" data-langue="he">
-          <span class="heure">6:33</span>
-          <img src="/images/services/birkat_cohanim.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-birkat_cohanim">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/birkat_cohanim_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/birkat_cohanim_2000.webp" srcset="/images/journee/birkat_cohanim_1200.webp 1200w, /images/journee/birkat_cohanim_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">6:33</p>
           <h3>ברכת כהנים</h3>
-          <p>באו ועמדו על מעלות האולם, וברכו את העם ברכה אחת. במקדש נושאים את ידיהם על גבי ראשיהם, ואומרים את השם ככתבו.</p>
+          <p class="texte">באו ועמדו על מעלות האולם, וברכו את העם ברכה אחת. במקדש נושאים את ידיהם על גבי ראשיהם, ואומרים את השם ככתבו.</p>
           <p class="source">תמיד <bdi>7:2</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=birkat_cohanim" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #f3e3b8">
-        <a href="/visite/?service=leviim" data-langue="he">
-          <span class="heure">7:06</span>
-          <img src="/images/services/leviim.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-leviim">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/leviim_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/leviim_2000.webp" srcset="/images/journee/leviim_1200.webp 1200w, /images/journee/leviim_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">7:06</p>
           <h3>שירת הלויים</h3>
-          <p>משעלו האברים על האש מביאים את יין הנסך; הסגן מניף בסודרין, בן ארזא מקיש בצלצל והלויים מדברים בשיר. הגיעו לפרק — תקעו; ועל כל תקיעה — השתחוויה.</p>
+          <p class="texte">משעלו האברים על האש מביאים את יין הנסך; הסגן מניף בסודרין, בן ארזא מקיש בצלצל והלויים מדברים בשיר.</p>
           <p class="source">תמיד <bdi>7:3</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=leviim" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #eccb8b">
-        <a href="/visite/?service=shechita_bein_haarbayim" data-langue="he">
-          <span class="heure">14:30</span>
-          <img src="/images/services/shechita_bein_haarbayim.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-shechita_bein_haarbayim">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/shechita_bein_haarbayim_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/shechita_bein_haarbayim_2000.webp" srcset="/images/journee/shechita_bein_haarbayim_1200.webp 1200w, /images/journee/shechita_bein_haarbayim_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">14:30</p>
           <h3>תמיד של בין הערביים</h3>
-          <p>נשחט בשמונה ומחצה וקרב בתשע ומחצה: 14:30 ו־15:30 ביום של שתים עשרה שעות. של שחר במערב ושל בין הערביים במזרח, «כנגד השמש» (רמב״ם תמידין א:יא).</p>
+          <p class="texte">של שחר במערב ושל בין הערביים במזרח, «כנגד השמש» (רמב״ם תמידין א:יא).</p>
           <p class="source">פסחים <bdi>5:1</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=shechita_bein_haarbayim" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #d8a552">
-        <a href="/visite/?service=nerot_bein_haarbayim" data-langue="he">
-          <span class="heure">15:45</span>
-          <img src="/images/services/nerot_bein_haarbayim.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-nerot_bein_haarbayim">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/nerot_bein_haarbayim_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/nerot_bein_haarbayim_2000.webp" srcset="/images/journee/nerot_bein_haarbayim_1200.webp 1200w, /images/journee/nerot_bein_haarbayim_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">15:45</p>
           <h3>הקטורת ונרות הערב</h3>
-          <p>קטורת קודמת לנרות (פסחים נט ע״א): «ובהעלות אהרן את הנרות בין הערבים יקטירנה». המנורה דולקת «מערב עד בקר» (שמות כז:כא).</p>
+          <p class="texte">קטורת קודמת לנרות (פסחים נט ע״א): «ובהעלות אהרן את הנרות בין הערבים יקטירנה». המנורה דולקת «מערב עד בקר» (שמות כז:כא).</p>
           <p class="source">שמות <bdi>30:8</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=nerot_bein_haarbayim" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
-      <li style="--ciel: #4a5487">
-        <a href="/visite/?service=hekter_halavim" data-langue="he">
-          <span class="heure">17:36</span>
-          <img src="/images/services/hekter_halavim.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      <li id="service-hekter_halavim">
+        <picture>
+          <source media="(max-width: 860px)" srcset="/images/journee/hekter_halavim_telephone.webp" width="1200" height="900">
+          <img src="/images/journee/hekter_halavim_2000.webp" srcset="/images/journee/hekter_halavim_1200.webp 1200w, /images/journee/hekter_halavim_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+        </picture>
+        <div class="recit">
+          <p class="heure">17:36</p>
           <h3>הקטר חלבים ואברים</h3>
-          <p>הקטר חלבים ואברים מצוותן עד שיעלה עמוד השחר. משעה שמתחילין לקרות את שמע בערבית, הכהנים נכנסים לאכול בתרומתן.</p>
+          <p class="texte">הקטר חלבים ואברים מצוותן עד שיעלה עמוד השחר.</p>
           <p class="source">ברכות <bdi>1:1</bdi></p>
-          <span class="entrer-ici">לצפות בסיור</span>
-        </a>
+          <a class="entrer" href="/visite/?service=hekter_halavim" data-langue="he">לצפות בסיור</a>
+        </div>
       </li>
     </ol>
-    <p class="suite">
-      <a class="entrer" href="/he/journee/">כל 34 העבודות, שעה אחר שעה</a>
-      <span class="avancer" hidden><button type="button" data-sens="-1" aria-label="העבודות הקודמות"></button><button type="button" data-sens="1" aria-label="העבודות הבאות"></button></span>
-    </p>
+    <p class="avancer" hidden><button type="button" data-sens="-1" aria-label="העבודות הקודמות"></button><button type="button" data-sens="1" aria-label="העבודות הבאות"></button></p>
   </section>
 
   <section class="lishkot" aria-labelledby="lishkot-titre">
