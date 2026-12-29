@@ -93,9 +93,9 @@ REPERES = [
          cadre=["portes_heikhal"], cap=180, sol=Z_BAT, recul_max=17.0),
     dict(id="heikhal", nom="Dans le Heikhal",
          cadre=["menora", "shulchan", "mizbeach_hazahav"], cap=180, sol=Z_BAT, recul_max=24.0),
-    # Les badim touchent la parokhet (Yoma 54a) : l'Aron ne se voit entier que de flanc, depuis le mur sud.
+    # À la place du Cohen Gadol, entre les badim (Yoma 5:1) : de flanc, un téléphone coupait l'Arche.
     dict(id="kodesh_hakodashim", nom="Kodesh HaKodashim",
-         cadre=["aron", "kaporet", "even_hashetiya"], cap=90, sol=Z_BAT, recul_max=9.0),
+         position=(-141.2, 0.0, Z_BAT), cap=180, tangage=-9),
     # Au sud-ouest de la place : ailleurs, le Kotel et le nord cachent le Heikhal. La place est à
     # Z_PLACE_KOTEL du blockout : le dallage d'Hérode moins les dix-neuf mètres du mur.
     dict(id="place_kotel", nom="Place du Kotel",
@@ -120,8 +120,7 @@ VUES = [
          recul_max=24.0),
     dict(id="vue_tavla_hasota", position=(-105.0, 3.0, Z_BAT), cap=42, tangage=-24),
     dict(id="vue_kiyor", cadre=["kiyor"], cap=135, sol=Z_AZ, recul_max=8.0),
-    dict(id="vue_kodesh_hakodashim", cadre=["aron", "kaporet", "even_hashetiya"], cap=90, sol=Z_BAT,
-         recul_max=9.0),
+    dict(id="vue_kodesh_hakodashim", position=(-141.2, 0.0, Z_BAT), cap=180, tangage=-9),
     dict(id="vue_mizbeach", position=(-16.0, -35.4, Z_AZ), cap=130, tangage=3),
     dict(id="vue_oulam", position=(-45.8, 25.0, Z_AZ), cap=205, tangage=20),
     dict(id="vue_douze_marches_oulam", position=(-45.8, 18.75, Z_AZ), cap=219, tangage=2),

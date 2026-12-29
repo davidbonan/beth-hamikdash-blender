@@ -9,8 +9,10 @@
   --marge: clamp(20px, 5vw, 72px);
   --colonne: 1280px;
   --echelle: 16em;
+  --cote-echelle: 0%;
   --entre: clamp(24px, 4vw, 64px);
 }
+:root[dir="rtl"] { --cote-echelle: 100%; }
 * { box-sizing: border-box; }
 html { color-scheme: dark; scroll-behavior: smooth; scroll-snap-type: y proximity; }
 body {
@@ -230,7 +232,9 @@ img { display: block; }
 .scene .nuit-tombe { position: absolute; inset: 0; background: var(--nuit); opacity: 0; pointer-events: none; }
 .scene::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(16,14,11,.3) 0%, rgba(16,14,11,0) 22%, rgba(16,14,11,0) 48%, rgba(16,14,11,.7) 78%, rgba(16,14,11,.9) 100%);
+  background:
+    radial-gradient(28em 28em at var(--cote-echelle) 42%, rgba(16,14,11,.6) 0%, rgba(16,14,11,.42) 45%, rgba(16,14,11,0) 100%),
+    linear-gradient(to bottom, rgba(16,14,11,.3) 0%, rgba(16,14,11,0) 22%, rgba(16,14,11,0) 58%, rgba(16,14,11,.55) 80%, rgba(16,14,11,.88) 100%);
 }
 .echelle { position: absolute; z-index: 1; inset-inline-start: var(--marge); top: 42%; transform: translateY(-50%); width: var(--echelle); }
 .echelle::before {
@@ -290,7 +294,7 @@ img { display: block; }
 }
 @keyframes se-lever { from { opacity: 0; } to { opacity: 1; } }
 @keyframes avancer { from { transform: scale(1); } to { transform: scale(1.06); } }
-@keyframes tomber { from { opacity: 0; } to { opacity: .38; } }
+@keyframes tomber { from { opacity: 0; } to { opacity: .14; } }
 @keyframes grimper { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes s-effacer { from { opacity: 1; } to { opacity: 0; } }
 @keyframes s-eteindre { from { opacity: 1; } to { opacity: 0; } }

@@ -81,10 +81,14 @@ node $P/images_fiches.mjs $URL <dépôt>/site/images/fiches [--seulement id,id]
 
 Fiches : trois processus de front, un tiers des ids chacun (`--seulement`), 4 min ; services, 40 s.
 
-- **Accueil** : cadrages et heures dans `VUES`. Copier les `.webp` et `partage.jpg` dans `site/images/`,
+- **Lumière** : `tirages.mjs` donne faisceaux, halo, brume et tirage de chaque moment ; `pellicule.js`
+  les pose dans la page. Une vue ne nomme que ce qu'elle change.
+- **Accueil** : cadrages, heures, tirages et lampes dans `VUES`. Sous l'échelle des degrés (à gauche, à droite en hébreu)
+  pas de soleil ; au téléphone, seul le tiers du milieu se voit. `kodesh_hakodashim_*.webp` est l'image stylisée du film,
+  choisie par l'utilisateur : elle ne se reprend pas dans la visite. Copier les `.webp` et `partage.jpg` dans `site/images/`,
   `apercu.jpg` dans `visite/`. `lishkot` recadrée → reporter les repères qu'il écrit dans `CHAMBRES`
   (`site/accueil.py`), puis `python3 site/accueil.py`.
-- **Services** : `INSTANTS` dit à quelle part du service on prend l'image. `?service=<id>` ouvre la visite à cette heure.
+- **Services** : `INSTANTS` dit à quelle part du service on prend l'image ; `CADRAGES`, où « Y aller » ne donne pas la plus belle vue. `?service=<id>` ouvre la visite à cette heure.
 - **Fiches** : la vue de « Voir dans la visite », `?vue=<id>`. Un concept qu'une avoda joue n'a pas d'image à lui
   (`se voit au service <id>`) : `site/fiches.mjs` prend celle du service. Ni l'une ni l'autre : `partage.jpg`, et le
   build le dit (`sans image : <chemin>`).

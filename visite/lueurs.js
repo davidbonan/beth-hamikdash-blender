@@ -10,6 +10,8 @@ export const ETALONNAGES = {
   neutre: { froid: new THREE.Color(0.94, 0.97, 1.06), chaud: new THREE.Color(1.00, 1.00, 0.99), saturation: 1, contraste: 0.25, vignette: 0.12 },
   cour: { froid: new THREE.Color(0.89, 0.97, 1.11), chaud: new THREE.Color(1.02, 1.00, 0.97), saturation: 1, contraste: 0.36, vignette: 0.14 },
   or: { froid: new THREE.Color(1.01, 0.94, 0.98), chaud: new THREE.Color(1.07, 0.99, 0.86), saturation: 0.95, contraste: 0.42, vignette: 0.50 },
+  // Devant l'Arche le noir reste noir : sous l'étalonnage de l'or, la fumée et les murs tournaient à l'olive.
+  arche: { froid: new THREE.Color(0.88, 0.85, 0.88), chaud: new THREE.Color(1.08, 1.00, 0.84), saturation: 0.95, contraste: 0.50, vignette: 0.60 },
   nuit: { froid: new THREE.Color(0.86, 0.97, 1.16), chaud: new THREE.Color(1.05, 1.00, 0.92), saturation: 1, contraste: 0.25, vignette: 0.30 },
 };
 const HALO_DE_LA_SALLE = { seuil: 0.9, gain: 1.6 };
@@ -23,8 +25,8 @@ const ECLAT_DE_LA_PORTE = { jour: new THREE.Vector3(1.0, 0.70, 0.42).multiplySca
 
 /** Les passes de `chaine.js` que les lueurs règlent ; `nuees` et `jourDeLaPorte` sont nulles au profil sans lueurs, dont l'image reste neutre. */
 export function lueursDeCinema({ nuees, jourDeLaPorte, feu, tFeu, halo, airEclaire, etalonnage, sortie }) {
-  // `nuit` : la part du feu seul dans le noir ; `dedans` : celle de la salle d'or ; `cielOuvert` : celle du ciel au-dessus de l'œil ; `force` nulle, l'image est neutre.
-  const parts = { nuit: 0, dedans: 0, cielOuvert: 1, eclatDeLAir: 0, force: 1 };
+  // `nuit` : la part du feu seul dans le noir ; `dedans` : celle de la salle d'or ; `arche` : celle du Kodesh HaKodashim ; `cielOuvert` : celle du ciel au-dessus de l'œil ; `force` nulle, l'image est neutre.
+  const parts = { nuit: 0, dedans: 0, arche: 0, cielOuvert: 1, eclatDeLAir: 0, force: 1 };
   const teinteDeLAir = new THREE.Color();
   const braises = nuees && feu && escarbilles(PROFIL.lueurs.escarbilles, { tFeu });
   const poussieresDeLaNef = nuees && poussieresDOr(PROFIL.lueurs.poussieres);
@@ -47,7 +49,7 @@ export function lueursDeCinema({ nuees, jourDeLaPorte, feu, tFeu, halo, airEclai
     }
     if (airEclaire) airEclaire.uniforms.uTeinte.value.copy(AIR_NEUTRE).lerp(AIR_DORE, force * (1 - parts.nuit)).multiply(teinteDeLAir);
     // Une salle couverte garde le neutre : ses ombres ne voient ni le soleil ni la nuit du dehors.
-    etalonner([["cour", force * cielOuvert], ["nuit", nuit * cielOuvert], ["or", dedans]]);
+    etalonner([["cour", force * cielOuvert], ["nuit", nuit * cielOuvert], ["or", dedans], ["arche", parts.arche * force]]);
   }
 
   // Du neutre, chaque étalonnage recouvre les précédents de sa part.

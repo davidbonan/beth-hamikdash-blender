@@ -21,9 +21,12 @@ const SAUT = 1;
 // pas et dont la portée meurt avant les murs. Les braises de la ma'hta, elles, vacillent à
 // la mesure d'un bassin de charbons — pas d'une flamme : deux sinus incommensurables et un
 // peu de hasard, jamais une période. Elles ne sont plus que le point chaud de la pièce.
-const ARCHE = { ...LAMPES.arche, portee: 6, carte: 512 };
+const ARCHE = { ...LAMPES.arche, couleur: 0xffd9a6, intensite: 2.4, portee: 4.6, carte: 512 };
 // Remonter `intensite` rallume les stries d'auto-ombre sur la calotte des keruvim : les regarder avant de conclure.
-const BRAISE = { ...LAMPES.braise, portee: 8, carte: 512 };
+// Au rouge des charbons, l'or de l'Arche sortait en sang ; au ras d'eux, leur relief barrait sa face d'une ombre en triangle.
+const BRAISE = { ...LAMPES.braise, couleur: 0xffbe78, intensite: 0.35, portee: 6, carte: 512, hausse: 0.12 };
+// La fumée au-dessus de la ma'hta, prise dans la lumière de l'Arche, la rend d'en haut : sans elle les keruvim n'en recevaient que par-dessous. En mètres depuis l'Arche.
+const FUMEE_CLAIRE = { couleur: 0xffd9a6, intensite: 16, portee: 3.6, carte: 1, devant: 1.2, haut: 1.15 };
 // Le feu de l'autel, une lampe au-dessus des ma'arakhot : de nuit, la seule lumière de l'Azara (Tamid 1:4).
 const FEU = { couleur: 0xffa25a, intensite: 600, portee: 60, carte: 1024, hauteur: 3.0, biais: -0.0003, etendue: 24 };
 // Ce que la pierre d'une cour rend du feu à ce qu'il n'éclaire pas, au pied de l'autel ; une pierre blanche ouverte sur le ciel en reçoit de l'ordre d'un vingtième de la lumière directe.
@@ -66,7 +69,7 @@ const SANS_OMBRE = new THREE.MeshDistanceMaterial({ colorWrite: false, depthWrit
 
 export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { soleil, appoint, cielAmbiant }, ciel, brume, temple, sousSonde,
   emprises, reperes }) {
-  let braise = null;
+  let braise = null, fumeeClaire = null;
   let vacillement = 0;
   let feuDeLAutel = null;
   // L'or est métallique : sans environnement à réfléchir, il rend noir.
@@ -101,13 +104,15 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   function eclairerKodeshHakodashim(arche, braises) {
     if (!arche?.length || !braises?.length) return;
     const lumiereArche = poserLampe(ARCHE, new THREE.Vector3(...arche[0]), PROFIL.sanctuaire);
-    braise = poserLampe(BRAISE, new THREE.Vector3(...braises[0]), PROFIL.sanctuaire);
+    const foyer = new THREE.Vector3(...braises[0]);
+    braise = poserLampe(BRAISE, foyer.clone().setY(foyer.y + BRAISE.hausse), PROFIL.sanctuaire);
+    fumeeClaire = poserLampe(FUMEE_CLAIRE, lumiereArche.position.clone().add(new THREE.Vector3(FUMEE_CLAIRE.devant, FUMEE_CLAIRE.haut, 0)), { ombre: false, carte: 1 });
     // La pièce n'a aucune ouverture, mais le ciel y entrait quand même — par l'ambiance, par
     // le rebond, par l'or qui le réfléchit. La pénombre est dans la pièce, pas dans le
     // temps : elle se lit sur la position de chaque point, et la fumée y prend la lumière
     // des deux sources.
     assombrir(emprises.get("kodesh_hakodashim"));
-    rendu.enfumer(emprises.get("kodesh_hakodashim"), braise.position, lumiereArche.position);
+    rendu.enfumer(emprises.get("kodesh_hakodashim"), foyer, lumiereArche.position);
   }
 
   let releverLesAllumees = () => {};
@@ -128,6 +133,8 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     }
     feuDeLAutel.intensity = cielCourant.lumieres.feu * FEU.intensite * (0.9 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 6.1 + 1.3));
     REBOND_DU_FEU.value.w = PART_RENVOYEE * feuDeLAutel.intensity / FEU.intensite / Math.max(CUITE_DU_MOMENT.value, 1e-3);
+    // Éteinte hors de la salle close : allumée, chaque pixel du Temple la calculerait.
+    if (fumeeClaire) fumeeClaire.intensity = rendu.pieceEnfumeeVue() ? FUMEE_CLAIRE.intensite : 0;
     releverLesAllumees();
     if (!braise) return;
     const souffle = SOUFFLE_DES_BRAISES + 0.09 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 4.3 + 1.0) + 0.04 * (Math.random() - 0.5);

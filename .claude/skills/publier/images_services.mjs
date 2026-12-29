@@ -2,6 +2,7 @@
 // L'image de chaque service de la journée : là où « Y aller » mène, à l'instant où il se reconnaît.
 import { readFileSync } from "node:fs";
 import { visiteAPhotographier } from "./prise_de_vue.mjs";
+import { LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
 
 const options = process.argv.slice(2);
 const i = options.indexOf("--seulement");
@@ -21,27 +22,53 @@ const INSTANTS = {
   zerika_bein_haarbayim: 0.88, hefshet_bein_haarbayim: 0.4, haalaat_bein_haarbayim: 0.65, evarim_bein_haarbayim: 0.65, nerot_bein_haarbayim: 0.65,
   shirat_haleviim_bein_haarbayim: 0.65, hekter_halavim: 0.88,
 };
-const TOUR = 24;
-const heureDe = ({ id, debut, fin, reprises = 1 }) => (debut + ((fin - debut + TOUR) % TOUR) * (INSTANTS[id] ?? 0.5) / reprises) % TOUR;
+const AMA = 0.48, OEIL = 1.55;
+// Où « Y aller » ne donne pas la plus belle vue ; `pieds` et `vise` en amot : est, nord, hauteur ; `heure` : la lumière, qui peut devancer celle du service.
+const CADRAGES = {
+  barkai: { part: 0.12, pieds: [-117.5, 79.6, 25.4], vise: [-60, 84.5, 33], heure: 5.85, focale: 28, tirage: { ...LEVANT, exposition: 0.95 } },
+  birkat_cohanim: { pieds: [-84, 3, 6], vise: [-40, -2, 14], heure: 6.75, focale: 20, tirage: { ...LEVANT, exposition: 0.75 } },
+  leviim: { pieds: [-7, 25, 1], vise: [-52, -2, 12], heure: 7.2, focale: 22, tirage: { ...LEVANT, exposition: 0.8 } },
+  shechita_bein_haarbayim: { part: 0.65, pieds: [-17, 25, 0], vise: [-42, 14, 10], heure: 15.6 },
+  payis_rishon: { tirage: { ...NUIT, exposition: 1.25 } },
+  terumat_hadeshen: { tirage: { ...NUIT, exposition: 0.85 } },
+  mishmarot: { tirage: { ...NUIT, exposition: 0.6 } },
+  bedikat_haazara: { tirage: { ...NUIT, exposition: 1.5 } },
+  dishun_hamizbeach: { tirage: { ...NUIT, exposition: 0.42 } },
+  siddour_hamaarakha: { tirage: { ...NUIT, exposition: 0.75 } },
+  shechitat_hatamid: { tirage: { ...LEVANT, exposition: 1.15 } },
+  zerika: { tirage: { ...LEVANT, exposition: 1.15 } },
+  hefshet_venitouach: { tirage: { ...LEVANT, exposition: 1.5 } },
+  melihat_haevarim: { tirage: { ...LEVANT, exposition: 1.4 } },
+  haktarat_evarim: { part: 0.4, pieds: [-70, -4, 12], vise: [-20, -6, 16], heure: 6.35, focale: 20, tirage: { ...LEVANT, exposition: 0.68 }, lampes: { feu: 0.5 } },
+  nissoukh_hayayin: { tirage: { ...LEVANT, exposition: 1.3 } },
+};
 
 const { services } = JSON.parse(readFileSync(new URL("../../../visite/journee.json", import.meta.url)));
-const { page, attendreLaScene, photographier, fermer } = await visiteAPhotographier(url);
+const { page, attendreLaScene, servir, quelquUnEstLa, photographier, fermer } = await visiteAPhotographier(url);
 
-// L'avoda descend quand son heure vient ; les Léviim, eux, sont d'une troupe déjà là.
-const quelquUnSert = () => page.waitForFunction(() => {
-  let present = false;
-  window.__moteur.scene.traverseVisible((o) => { present ||= /^visage_\d$/.test(o.name); });
-  return present;
-}, null, { timeout: 15000 });
+function tirageDe({ lieu, heure }) {
+  if (lieu === "heikhal") return SALLE_D_OR;
+  if (lieu === "lishkat_hagazit") return { ...NUIT, exposition: 1.15, tirage: PAPIER_DORE };
+  if (heure < 5.6 || heure > 18.2) return NUIT;
+  return heure < 8.5 || heure > 16.5 ? LEVANT : PLEIN_JOUR;
+}
 
-for (const service of services.filter(({ id }) => !seulement || seulement.includes(id))) {
-  await page.evaluate(([id, heure]) => { window.__service(id); window.__journee.servirA(heure); }, [service.id, heureDe(service)]);
-  await attendreLaScene();
-  if (service.avoda !== undefined || !service.station || INSTANTS[service.id]) await quelquUnSert();
-  await page.evaluate(() => document.querySelector("#service .aller").click());
+async function seTenir({ pieds: [est, nord, haut], vise: [x, y, z] }) {
+  await page.evaluate((pose) => window.__poser(...pose), [est * AMA, haut * AMA + OEIL, -nord * AMA, x * AMA, z * AMA, -y * AMA]);
+  await page.waitForTimeout(250);
+}
+
+for (const { id } of services.filter(({ id }) => !seulement || seulement.includes(id))) {
+  const cadrage = CADRAGES[id] ?? {};
+  await servir({ id, part: cadrage.part ?? INSTANTS[id] ?? 0.5 });
+  await quelquUnEstLa();
+  if (cadrage.pieds) await seTenir(cadrage);
+  else await page.evaluate(() => document.querySelector("#service .aller").click());
   await page.waitForTimeout(250);
   await attendreLaScene();
-  await photographier(`${dossier}/${service.id}.jpg`);
-  console.log(service.id, heureDe(service).toFixed(2));
+  if (cadrage.heure) await page.evaluate((heure) => window.__moment(heure), cadrage.heure);
+  const ici = await page.evaluate(() => ({ lieu: window.__etat().lieu, heure: window.__journee.cours.heure }));
+  await photographier(`${dossier}/${id}.jpg`, { qualite: 84, focale: cadrage.focale, tirage: cadrage.tirage ?? tirageDe(ici), lampes: cadrage.lampes });
+  console.log(id, ici.heure.toFixed(2), ici.lieu);
 }
 await fermer();

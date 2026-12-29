@@ -160,7 +160,7 @@ const LAMPE_TETE = 6;
 // L'étage fait vingt amot sur soixante et une, haut de quarante, sans un jour : une lampe de tête n'en éclairait que le pied des murs.
 const LAMPE_ALIYAH = 70;
 // HaGola et les chambres sous l'Ezrat Israël ne voient le jour que par leur porte, HaKelim, fermée, par la baie du don, et la fosse des Shitin par sa trappe d'une ama.
-const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.5, taim: LAMPE_TETE, aliyah: LAMPE_ALIYAH, shit: LAMPE_TETE, lishkat_hagola: LAMPE_TETE,
+const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.08, taim: LAMPE_TETE, aliyah: LAMPE_ALIYAH, shit: LAMPE_TETE, lishkat_hagola: LAMPE_TETE,
   lishkat_hakelim: LAMPE_TETE, lishkot_haleviim: LAMPE_TETE, lishkat_chashaim: LAMPE_TETE, beit_hamoked: LAMPE_TETE,
   ...Object.fromEntries([...lieuxSouterrains(DESSIN_DU_PLAN)].map((lieu) => [lieu, LAMPE_TETE])) };
 const LAMPE_MAX = Math.max(...Object.values(LAMPE_PAR_LIEU));
@@ -895,13 +895,14 @@ function accorderLOeil(dt) {
 }
 // L'air ne rend que le ciel : sous un toit il n'a rien à rendre, et son voile couvrait le cèdre des lishkot.
 // Les faisceaux des fenêtres, flous à la taille de la carte d'ombre, voilaient d'une fumée les salles qui vivent à leurs lampes.
-let faisceaux = 1, cielOuvert = 1;
+let faisceaux = 1, cielOuvert = 1, devantLArche = 0;
 function accorderAir(part) {
   brume.density += (AIR_DEHORS * (1 - oeilAdapte.fermeture) - brume.density) * part;
   faisceaux += ((SANS_ADAPTATION.has(lieuPresent) ? 0 : 1) - faisceaux) * part;
   cielOuvert += (1 - oeilAdapte.fermeture - cielOuvert) * part;
   rendu.ouvrirLAir(faisceaux);
-  rendu.lueurs.regler({ dedans: 1 - faisceaux, cielOuvert });
+  devantLArche += ((lieuPresent === "kodesh_hakodashim" ? 1 : 0) - devantLArche) * part;
+  rendu.lueurs.regler({ dedans: 1 - faisceaux, arche: devantLArche, cielOuvert });
 }
 
 function releverLeLieu() {

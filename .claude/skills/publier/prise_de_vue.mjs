@@ -1,5 +1,5 @@
 // La visite ouverte pour qu'on la photographie : sous Metal, sans interface, l'heure à l'arrêt.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { SUR_LA_CARTE_GRAPHIQUE, trouverChrome } from "./chromium.mjs";
@@ -20,6 +20,12 @@ export async function visiteAPhotographier(url, format = FORMAT_DE_PARTAGE) {
     localStorage.setItem("visite.langue", "fr");
     localStorage.setItem("visite.initiation", "suivie");
     localStorage.setItem("visite.heure", "arretee");
+    // Sur une machine chargée, la boucle de la page retaillait l'image et reprenait sa focale entre la pose et la capture.
+    const enchainer = window.requestAnimationFrame.bind(window);
+    let retenues = null;
+    window.requestAnimationFrame = (suite) => (retenues ? (retenues.push(suite), 0) : enchainer(suite));
+    window.__retenirLaBoucle = () => new Promise((tenue) => { retenues = []; enchainer(() => enchainer(tenue)); });
+    window.__relacherLaBoucle = () => { const suites = retenues; retenues = null; suites.forEach((suite) => enchainer(suite)); };
   });
   page.on("pageerror", (e) => console.log("[erreur]", String(e).slice(0, 300)));
   const cdp = await page.context().newCDPSession(page);
@@ -31,20 +37,63 @@ export async function visiteAPhotographier(url, format = FORMAT_DE_PARTAGE) {
     await page.waitForTimeout(FONDU_MS);
   }
 
-  async function photographier(chemin, qualite = 80) {
-    await page.evaluate(([secondes, pas]) => {
+  // `focale` en mm, `tirage` pris dans tirages.mjs ; `lampes.feu` : celui de l'autel, que le jour éteint.
+  async function photographier(chemin, { qualite = 80, focale, tirage, lampes } = {}) {
+    // Posée, l'image se trace à sa définition la plus fine.
+    await page.waitForFunction(() => window.__etat().repos, null, { timeout: 20000 });
+    await page.evaluate(() => window.__retenirLaBoucle());
+    await page.evaluate(([secondes, pas, focale, tirage, lampes]) => {
+      window.__pellicule(tirage ?? {});
+      const { camera } = window.__moteur;
+      camera.userData.fov ??= camera.fov;
+      camera.fov = camera.userData.fov;
+      camera.updateProjectionMatrix();
+      if (focale) window.__focale(focale);
       for (let t = 0; t < secondes; t += pas) window.__image(pas);
       window.__temps(3);
-      window.__rendre();
-    }, [SECONDES_POUR_S_ADAPTER, PAS]);
+      if (lampes) reglerLesLampes(lampes);
+      for (let k = 0; k < 2; k++) window.__rendre();
+
+      function reglerLesLampes({ feu }) {
+        const { eclairage, rendu } = window.__moteur;
+        eclairage.lumieres.feu = feu;
+        rendu.lueurs.regler({ nuit: Math.min(feu, 0.6) });
+      }
+    }, [SECONDES_POUR_S_ADAPTER, PAS, focale, tirage, lampes]);
     const { data } = await cdp.send("Page.captureScreenshot", chemin.endsWith(".png") ? { format: "png" } : { format: "jpeg", quality: qualite });
     mkdirSync(dirname(chemin), { recursive: true });
     writeFileSync(chemin, Buffer.from(data, "base64"));
+    await page.evaluate(() => window.__relacherLaBoucle());
   }
+
+  // L'avoda descend quand son heure vient : on se place à une part de ce que dure le service.
+  async function servir({ id, part }) {
+    await page.evaluate(({ id, part }) => {
+      const { debut, fin, reprises = 1 } = window.__journee.journee.services.find((service) => service.id === id);
+      window.__service(id);
+      window.__journee.servirA((debut + ((fin - debut + 24) % 24) * part / reprises) % 24);
+    }, { id, part });
+    await attendreLaScene();
+  }
+
+  // Les Léviim et le peuple viennent par troupe, ceux qui servent par leur avoda.
+  const quelquUnEstLa = () => page.waitForFunction(() => {
+    let present = window.__figurantsVus().length > 0;
+    window.__moteur.scene.traverseVisible(({ name }) => { present ||= /^visage_\d$/.test(name); });
+    return present;
+  }, null, { timeout: 30000 });
 
   await page.goto(url, { waitUntil: "load", timeout: 90000 });
   await page.waitForFunction(() => window.__complet === true, null, { timeout: 180000 });
+  // La ville descend après le Temple : sans elle, l'horizon est vide.
+  await page.waitForFunction(() => {
+    let estLa = false;
+    window.__moteur.scene.traverse(({ name }) => { estLa ||= name.startsWith("Ville_"); });
+    return estLa;
+  }, null, { timeout: 120000 });
+  await page.addScriptTag({ type: "module", content: readFileSync(new URL("pellicule.js", import.meta.url), "utf8") });
+  await page.waitForFunction(() => window.__pellicule, null, { timeout: 15000 });
   // La classe du cinéma cache toute l'interface ; la visite, elle, reste en marche libre.
   await page.evaluate(() => document.documentElement.classList.add("cinema"));
-  return { page, attendreLaScene, photographier, fermer: () => navigateur.close() };
+  return { page, attendreLaScene, servir, quelquUnEstLa, photographier, fermer: () => navigateur.close() };
 }

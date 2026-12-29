@@ -196,8 +196,8 @@ const FUMEE = {
               uBoiteMin: { value: new THREE.Vector3() }, uBoiteMax: { value: new THREE.Vector3() },
               uBraise: { value: new THREE.Vector3() }, uArche: { value: new THREE.Vector3() },
               uTemps: { value: 0 },
-              uVoile: { value: 0.03 }, uVolutes: { value: 1.4 },
-              uLueur: { value: 0.11 }, uLueurArche: { value: 0.22 }, uLampe: { value: 0.06 } },
+              uVoile: { value: 0.03 }, uVolutes: { value: 2.1 },
+              uLueur: { value: 0.09 }, uLueurArche: { value: 0.27 }, uLampe: { value: 0.012 } },
   defines: { PAS: PROFIL.fumee.pas, OCTAVES: PROFIL.fumee.octaves },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
@@ -273,10 +273,10 @@ const FUMEE = {
     // la lampe de tête qui la fait voir autour de soi, et un fond presque noir.
     vec3 lumiere(vec3 p, vec3 o, vec3 d){
       float dc = max(distance(p, o), 0.6);
-      return source(p, d, uArche, vec3(1.0, 0.93, 0.82), uLueurArche)
+      return source(p, d, uArche, vec3(1.0, 0.92, 0.80), uLueurArche)
            + source(p, d, uBraise, vec3(1.0, 0.62, 0.36), uLueur)
            + vec3(1.0, 0.95, 0.88) * (uLampe / pow(dc, 1.7))
-           + vec3(0.010, 0.009, 0.008);
+           + vec3(0.005, 0.0045, 0.004);
     }
 
     void main(){
@@ -295,7 +295,7 @@ const FUMEE = {
       // détail, longs au loin, où elle ne couvre que quelques pixels. Un départ tiré au
       // hasard par pixel, sinon les pas se liraient en strates.
       float etendue = t1 - t0;
-      float hasard = fract(sin(dot(vUv * 977.0 + fract(uTemps), vec2(12.9898, 78.233))) * 43758.5453);
+      float hasard = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 17.0 * fract(uTemps), vec2(0.06711056, 0.00583715))));
       float T = 1.0;
       vec3 L = vec3(0.0);
       for (int i = 0; i < PAS; i++) {
@@ -313,8 +313,8 @@ const FUMEE = {
     }`,
 };
 
-// Le départ tiré au hasard de chaque texel, agrandi deux fois, marbrerait la fumée : quatre
-// prises bilinéaires décalées d'un texel le fondent.
+// Le départ tiré au hasard de chaque texel, agrandi deux fois, marbrerait la fumée : neuf prises
+// bilinéaires le fondent ; à quatre, une trame se lisait devant les braises.
 const VOILE = {
   uniforms: { tDiffuse: { value: null }, tFumee: { value: null }, uPas: { value: new THREE.Vector2() } },
   vertexShader: OCCLUSION.vertexShader,
@@ -324,8 +324,8 @@ const VOILE = {
     varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
-      vec4 f = 0.25 * (texture2D(tFumee, vUv + uPas * vec2(-1.0, -1.0)) + texture2D(tFumee, vUv + uPas * vec2(1.0, -1.0))
-                     + texture2D(tFumee, vUv + uPas * vec2(-1.0, 1.0)) + texture2D(tFumee, vUv + uPas * vec2(1.0, 1.0)));
+      vec4 f = vec4(0.0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) f += texture2D(tFumee, vUv + uPas * 1.5 * vec2(i, j)) / 9.0;
       gl_FragColor = vec4(c.rgb * f.a + f.rgb, c.a);
     }`,
 };
@@ -1190,5 +1190,5 @@ export function chaine(renderer, scene, camera) {
     }
   }
 
-  return { rendre, redimensionner, quitterLImage, laisserLImage, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, amorcer, amorcerSansBouger, lier, preparer, get mesure() { return photometre.mesure; } };
+  return { composeur, rendre, redimensionner, quitterLImage, laisserLImage, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, pieceEnfumeeVue, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, amorcer, amorcerSansBouger, lier, preparer, get mesure() { return photometre.mesure; } };
 }

@@ -1726,14 +1726,13 @@
     {
       "id": "kodesh_hakodashim",
       "nom": "Kodesh HaKodashim",
-      "cadre": [
-        "aron",
-        "kaporet",
-        "even_hashetiya"
-      ],
-      "cap": 90,
-      "sol": 2.88,
-      "recul_max": 4.32
+      "cap": 180,
+      "tangage": -9,
+      "position": [
+        -67.776,
+        2.88,
+        -0.0
+      ]
     },
     {
       "id": "place_kotel",
@@ -1847,14 +1846,13 @@
     },
     {
       "id": "vue_kodesh_hakodashim",
-      "cadre": [
-        "aron",
-        "kaporet",
-        "even_hashetiya"
-      ],
-      "cap": 90,
-      "sol": 2.88,
-      "recul_max": 4.32
+      "cap": 180,
+      "tangage": -9,
+      "position": [
+        -67.776,
+        2.88,
+        -0.0
+      ]
     },
     {
       "id": "vue_mizbeach",
