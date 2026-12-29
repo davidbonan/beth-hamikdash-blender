@@ -5,7 +5,7 @@
 
 L'accueil est une montée en images : l'affiche en seuil, puis les degrés de sainteté
 (Kelim 1:8-9) un à un sur une scène épinglée, chacun par l'image prise dans la visite de ce
-point (site/images/<degré>_1000 et _2000.webp) qui se fond dans la suivante au fil du
+point (site/images/<degré>_*.webp) qui se fond dans la suivante au fil du
 défilement, et le Kodesh HaKodashim en finale. Chaque légende mène à la visite, à la vue du
 même point.
 
@@ -275,10 +275,9 @@ SERVICES = {s["id"]: {**STATIONS.get(s.get("station"), {}), **s} for s in json.l
 OEUVRES = json.loads((VISITE / "textes.json").read_text(encoding="utf-8"))
 
 DEPOT = "https://github.com/davidbonan/beth-hamikdash-blender"
-TAILLES = "100vw"
-# L'affiche couvre l'écran : sur un cadre plus haut qu'elle, c'est la hauteur qui dit sa largeur.
-AFFICHE_COUCHEE = "max(100vw, 178vh)"
-AFFICHE_DEBOUT = "max(100vw, 57vh)"
+# L'image couvre l'écran : sur un cadre plus haut qu'elle, c'est la hauteur qui dit sa largeur.
+PLEIN_ECRAN = "max(100vw, 178vh)"
+PLEIN_ECRAN_DEBOUT = "max(100vw, 57vh)"
 
 MARQUE_GITHUB = (
     '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">'
@@ -316,19 +315,17 @@ def echelon(t, rang, degre):
     return f'\n      <li data-degre="{degre}"><a href="#{degre}"{courant}><span class="rang">{rang}</span>{nom}</a></li>'
 
 
-def image(t, degre, taille="2000", differe=True, decorative=False):
-    nom = "" if decorative else t["degres"][degre][0]
-    charge = ' loading="lazy"' if differe else ' fetchpriority="high"'
-    return (f'<img src="/images/{degre}_{taille}.webp" srcset="/images/{degre}_1000.webp 1000w, /images/{degre}_2000.webp 2000w" '
-            f'sizes="{TAILLES}" alt="{nom}" decoding="async"{charge}>')
-
-
 def tailles_de(nom, *largeurs):
     return ", ".join(f"/images/{nom}_{largeur}.webp {largeur}w" for largeur in largeurs)
 
 
 def vue(t, rang, degre):
-    return f'\n        <div class="vue" data-degre="{degre}" style="--fil: --{degre}">{image(t, degre, differe=rang > 1, decorative=True)}</div>'
+    charge = ' loading="lazy"' if rang > 1 else ' fetchpriority="high"'
+    return f'''
+        <div class="vue" data-degre="{degre}" style="--fil: --{degre}"><picture>
+          <source media="(max-width: 860px)" srcset="/images/{degre}_telephone.webp">
+          <img src="/images/{degre}_2000.webp" srcset="{tailles_de(degre, 1000, 2000, 2880)}" sizes="{PLEIN_ECRAN}" alt="" decoding="async"{charge}>
+        </picture></div>'''
 
 
 def titre_degre(t, degre):
@@ -359,6 +356,8 @@ def degre(t, degre, vue):
 
 
 def sanctuaire(t, degre, vue):
+    fond = (f'<img src="/images/{degre}_2000.webp" srcset="{tailles_de(degre, 1000, 2000)}" sizes="{PLEIN_ECRAN}" '
+            f'alt="{t["degres"][degre][0]}" decoding="async" loading="lazy">')
     action = (f'\n          <p class="action"><a class="entrer" href="/visite/?vue={vue}" data-langue="{t["code"]}">{t["entrer"]}</a></p>')
     fumee = "".join('<span class="fumee"></span>' for _ in range(3))
     volutes = ('<svg width="0" height="0" aria-hidden="true"><filter id="volutes" x="-20%" y="-20%" width="140%" height="140%">'
@@ -366,7 +365,7 @@ def sanctuaire(t, degre, vue):
                '<feDisplacementMap in="SourceGraphic" scale="160" xChannelSelector="R" yChannelSelector="G"/></filter></svg>')
     return f'''<section class="sanctuaire" id="{degre}" aria-labelledby="{degre}-titre">
     {volutes}
-    <div class="fond">{image(t, degre)}{fumee}<span class="braise"></span><span class="reflet"></span></div>
+    <div class="fond">{fond}{fumee}<span class="braise"></span><span class="reflet"></span></div>
     {legende(t, degre, action=action).replace("<h3>", f'<h3 id="{degre}-titre">', 1)}
   </section>'''
 
@@ -443,8 +442,8 @@ def service(t, nom, gardees):
     return f'''
       <li id="service-{nom}">
         <picture>
-          <source media="(max-width: 860px)" srcset="/images/journee/{nom}_telephone.webp" width="1200" height="900">
-          <img src="/images/journee/{nom}_2000.webp" srcset="/images/journee/{nom}_1200.webp 1200w, /images/journee/{nom}_2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
+          <source media="(max-width: 860px)" srcset="/images/journee/{nom}_telephone.webp" width="1640" height="1230">
+          <img src="/images/journee/{nom}_2000.webp" srcset="{tailles_de(f"journee/{nom}", 1200, 2000, 2880)}" sizes="118vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">
         </picture>
         <div class="recit">
           <p class="heure">{lire_l_heure(code, s["debut"])}</p>
@@ -488,7 +487,7 @@ def lishkot(t):
     return f'''<section class="lishkot" aria-labelledby="lishkot-titre">
     <div class="plongee">
       <div class="cadre">
-        <img src="/images/lishkot_2000.webp" srcset="/images/lishkot_1000.webp 1000w, /images/lishkot_2000.webp 2000w" sizes="(max-width: 860px) 170vw, (min-aspect-ratio: 16/9) 100vw, 180vh" alt="" decoding="async" loading="lazy">{reperes}
+        <img src="/images/lishkot_2000.webp" srcset="{tailles_de("lishkot", 1000, 2000, 2880)}" sizes="(max-width: 860px) 170vw, (min-aspect-ratio: 16/9) 100vw, 180vh" alt="" decoding="async" loading="lazy">{reperes}
       </div>
       <div class="entete">
         <h2 id="lishkot-titre">{t["lishkot_titre"]}</h2>
@@ -535,14 +534,14 @@ def page(code):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" as="image" href="/images/{affiche}_2000.webp" imagesrcset="{tailles_de(affiche, 1000, 2000, 2880)}" imagesizes="{AFFICHE_COUCHEE}" media="(min-aspect-ratio: 4/5)">
-<link rel="preload" as="image" href="/images/affiche_portrait_1080.webp" imagesrcset="{tailles_de("affiche_portrait", 1080, 1620)}" imagesizes="{AFFICHE_DEBOUT}" media="(max-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="/images/{affiche}_2000.webp" imagesrcset="{tailles_de(affiche, 1000, 2000, 2880)}" imagesizes="{PLEIN_ECRAN}" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="/images/affiche_portrait_1080.webp" imagesrcset="{tailles_de("affiche_portrait", 1080, 1620)}" imagesizes="{PLEIN_ECRAN_DEBOUT}" media="(max-aspect-ratio: 4/5)">
 
 <main>
   <header class="seuil">
     <picture class="affiche">
-      <source media="(max-aspect-ratio: 4/5)" srcset="{tailles_de("affiche_portrait", 1080, 1620)}" sizes="{AFFICHE_DEBOUT}">
-      <img src="/images/{affiche}_2000.webp" srcset="{tailles_de(affiche, 1000, 2000, 2880)}" sizes="{AFFICHE_COUCHEE}" alt="" fetchpriority="high">
+      <source media="(max-aspect-ratio: 4/5)" srcset="{tailles_de("affiche_portrait", 1080, 1620)}" sizes="{PLEIN_ECRAN_DEBOUT}">
+      <img src="/images/{affiche}_2000.webp" srcset="{tailles_de(affiche, 1000, 2000, 2880)}" sizes="{PLEIN_ECRAN}" alt="" fetchpriority="high">
     </picture>
     <div class="barre">
       <nav aria-label="{t["nav_langue"]}">

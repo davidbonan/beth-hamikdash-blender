@@ -19,8 +19,6 @@ const enMetres = ([est, nord, haut], hausse = 0) => [est * AMA, haut * AMA + hau
 
 // La façade au soleil du matin, le feu de l'autel, et le pays derrière les portiques. Le Temple se tient à droite du titre.
 const AU_GRAND_JOUR = { cours: 9.1, heure: 8.8, pieds: [36, 160, 84], vise: [-36, -44, 45], focale: 26, tirage: GRAND_JOUR };
-// À la taille des écrans denses, où l'affiche paraissait étirée.
-const AFFICHE = { format: { width: 2880, height: 1620 }, largeurs: [1000, 2000, 2880] };
 const AFFICHE_DEBOUT = { format: { width: 1620, height: 2880 }, largeurs: [1080, 1620] };
 // Par la porte ouverte, tout ce qui est au-delà du mur éclaire.
 const PAR_LA_PORTE = { ...COUCHANT, exposition: 0.92, source: enMetres([135, 0, 3]), derriere: 40, faisceaux: 0.35, stries: 0.12, largeur: 0.09 };
@@ -30,21 +28,21 @@ const VU_DU_CIEL = { ...PLEIN_JOUR, exposition: 1, faisceaux: 0, aureole: 0, bru
 
 // L'accueil montre les lieux, jamais ceux qui y servent. `pieds` et `vise` en amot : est, nord, hauteur au-dessus de l'Azara ; `cours` : l'heure des feux et des lampes, entre deux avodot pour que rien ne reste en l'air ; `heure` : la lumière, si elle en diffère ; `sujet` : ce que garde le téléphone, en part de la largeur.
 const DEGRES = [
-  { nom: "affiche", ...AU_GRAND_JOUR, ...AFFICHE },
+  { nom: "affiche", ...AU_GRAND_JOUR },
   // Pour la page hébraïque, au titre à droite.
-  { nom: "affiche_temple_a_gauche", ...AU_GRAND_JOUR, ...AFFICHE, pieds: [36, -160, 84], vise: [-36, 44, 45] },
+  { nom: "affiche_temple_a_gauche", ...AU_GRAND_JOUR, pieds: [36, -160, 84], vise: [-36, 44, 45] },
   { nom: "affiche_portrait", ...AU_GRAND_JOUR, ...AFFICHE_DEBOUT, pieds: [46, 190, 90], vise: [-56, -22, 8], focale: 50 },
   { nom: "partage", ...AU_GRAND_JOUR, format: FORMAT_DE_PARTAGE },
-  { nom: "har_habayit", cours: 17.55, pieds: [262, -135, 46], vise: [-40, -96, 22], focale: 24, tirage: { ...COUCHANT, exposition: 0.6 }, lampes: FEU_VIF },
-  { nom: "heil", cours: 17.5, heure: 17.3, pieds: [166, -3, -18], vise: [132, 1, 3], focale: 20, tirage: PAR_LA_PORTE },
+  { nom: "har_habayit", sujet: 0.5, cours: 17.55, pieds: [262, -135, 46], vise: [-40, -96, 22], focale: 24, tirage: { ...COUCHANT, exposition: 0.6 }, lampes: FEU_VIF },
+  { nom: "heil", sujet: 0.5, cours: 17.5, heure: 17.3, pieds: [166, -3, -18], vise: [132, 1, 3], focale: 20, tirage: PAR_LA_PORTE },
   // Les candélabres ne se dressent qu'à la fête.
-  { nom: "ezrat_nashim", parcours: ["simhat_beit_hashoeva", 4], heure: "nuit", pieds: [93, 18.5, -11.6], vise: [40, 6, 6], focale: 22, tirage: NUIT },
-  { nom: "azara", cours: 5.33, heure: 5.32, pieds: [-16, 20, 14], vise: [-66, -10, 20], tirage: NUIT },
-  { nom: "mizbeach", cours: 6.87, heure: 6.35, pieds: [-70, -4, 12], vise: [-20, -6, 16], focale: 20, tirage: { ...LEVANT, exposition: 0.68 }, lampes: { feu: 0.5 } },
-  { nom: "oulam", cours: 6.87, heure: 7.3, pieds: [-56.5, 3, 0.5], vise: [-78, -1, 15], tirage: { ...LEVANT, exposition: 0.68 } },
-  { nom: "heikhal", cours: 6.87, heure: 6.3, pieds: [-128, 1.5, 7], vise: [-90, 0, 12], tirage: { ...SALLE_D_OR, couleur: [1, 0.72, 0.46], tirage: { ...PAPIER_DORE, saturation: 0.88 } } },
+  { nom: "ezrat_nashim", sujet: 0.5, parcours: ["simhat_beit_hashoeva", 4], heure: "nuit", pieds: [93, 18.5, -11.6], vise: [40, 6, 6], focale: 22, tirage: NUIT },
+  { nom: "azara", sujet: 0.5, cours: 5.33, heure: 5.32, pieds: [-16, 20, 14], vise: [-66, -10, 20], tirage: NUIT },
+  { nom: "mizbeach", sujet: 0.5, cours: 6.87, heure: 6.35, pieds: [-70, -4, 12], vise: [-20, -6, 16], focale: 20, tirage: { ...LEVANT, exposition: 0.68 }, lampes: { feu: 0.5 } },
+  { nom: "oulam", sujet: 0.5, cours: 6.87, heure: 7.3, pieds: [-56.5, 3, 0.5], vise: [-78, -1, 15], tirage: { ...LEVANT, exposition: 0.68 } },
+  { nom: "heikhal", sujet: 0.5, cours: 6.87, heure: 6.3, pieds: [-128, 1.5, 7], vise: [-90, 0, 12], tirage: { ...SALLE_D_OR, couleur: [1, 0.72, 0.46], tirage: { ...PAPIER_DORE, saturation: 0.88 } } },
   // Presque à la verticale : de plus bas, le Heikhal cache les chambres d'un côté. Décalée à droite, le texte tient à gauche.
-  { nom: "lishkot", cours: 9.1, pieds: [-100, -60, 360], vise: [-106, -4, 0], heure: 9.5, objectif: { zoom: 1.04, decalage: 0.115 }, format: { width: 2000, height: 1117 }, tirage: VU_DU_CIEL },
+  { nom: "lishkot", cours: 9.1, pieds: [-100, -60, 360], vise: [-106, -4, 0], heure: 9.5, objectif: { zoom: 1.04, decalage: 0.115 }, format: { width: 2880, height: 1608 }, tirage: VU_DU_CIEL },
   // Le fond d'écran de l'ouverture : la scène y succède, sans tirage.
   { nom: "apercu", cours: 6.87, pieds: [-57, 10, 3], vise: [-84, -2, 32], heure: 6.35, format: FORMAT_DE_PARTAGE },
 ];
@@ -60,10 +58,10 @@ const JOURNEE = [
   { nom: "shechita_bein_haarbayim", sujet: 0.6, cours: 14.4, heure: 16.3, pieds: [-70, 12, 18], vise: [-20, -8, 9], focale: 20, tirage: { ...PLEIN_JOUR, exposition: 1 } },
   { nom: "nerot_bein_haarbayim", sujet: 0.5, cours: 15.97, heure: "nuit", pieds: [-117.5, -9, 4.4], vise: [-125, -7.2, 8.2], focale: 32, tirage: { ...SALLE_D_OR, exposition: 0.9 } },
   { nom: "hekter_halavim", sujet: 0.5, cours: 17.55, heure: 19.5, pieds: [-14, -26, 8], vise: [-70, 6, 19], focale: 18, tirage: { ...NUIT, exposition: 0.7 } },
-].map((vue) => ({ ...vue, nom: `journee/${vue.nom}`, largeurs: [1200, 2000] }));
+].map((vue) => ({ ...vue, nom: `journee/${vue.nom}`, largeurs: [1200, 2000, 2880] }));
 const VUES = [...DEGRES, ...JOURNEE];
-const LARGEURS = [1000, 2000];
-const TELEPHONE = { format: 4 / 3, largeur: 1200 };
+const LARGEURS = [1000, 2000, 2880];
+const TELEPHONE = { format: 4 / 3, largeur: 1640 };
 
 const { emprises } = JSON.parse(readFileSync(new URL("../../../visite/reperes.json", import.meta.url)));
 

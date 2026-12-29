@@ -267,6 +267,7 @@ img { display: block; }
 }
 .ascension:has(.entrer-ici:hover) .scene { filter: brightness(1.08); }
 .scene .vue { position: absolute; inset: 0; }
+.scene .vue picture { display: contents; }
 .scene .vue img { width: 100%; height: 100%; object-fit: cover; transform-origin: center 60%; }
 .scene .nuit-tombe { position: absolute; inset: 0; background: var(--nuit); opacity: 0; pointer-events: none; }
 .scene::after {

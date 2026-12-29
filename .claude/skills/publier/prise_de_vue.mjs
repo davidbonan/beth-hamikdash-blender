@@ -6,7 +6,8 @@ import { dirname } from "node:path";
 import { SUR_LA_CARTE_GRAPHIQUE, trouverChrome } from "./chromium.mjs";
 
 export const FORMAT_DE_PARTAGE = { width: 1200, height: 630 };
-export const PLEIN_CADRE = { width: 2000, height: 1125 };
+// La taille des écrans denses : plus petite, l'image s'y étirait.
+export const PLEIN_CADRE = { width: 2880, height: 1620 };
 // Tracée plus grande que rendue : moulures et colonnades n'y scintillent plus.
 const SURCROIT = 1.5;
 export const agrandi = ({ width, height }) => ({ width: width * SURCROIT, height: Math.round(height * SURCROIT) });

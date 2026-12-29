@@ -10,7 +10,7 @@ Un seul dépôt : Netlify déploie `main` à chaque push, en ~3 minutes.
 | Chemin | Rôle |
 |---|---|
 | `site/` | l'accueil (fr, en, he), robots, sitemap, favicon, feuille de style, `accueil.js`. Les trois `index.html` sont **générés** par `python3 site/accueil.py` depuis ses textes : modifier le script, pas les pages |
-| `site/images/` | l'affiche (`affiche_*.webp`), l'image de partage (`partage.jpg`), la plongée (`lishkot_*.webp`) et les huit images des degrés (`<degré>_1000` et `_2000.webp`), voir « Les images du site » |
+| `site/images/` | l'affiche (`affiche_*.webp`), l'image de partage (`partage.jpg`), la plongée (`lishkot_*.webp`) et les huit images des degrés (`<degré>_*.webp`), voir « Les images du site » |
 | `visite/` | la visite, servie à `/visite/` |
 | `site/fiches.mjs` | une page par fiche et par langue (`/fiche/<id>/`, `/en/…`, `/he/…`) et `sitemap-fiches.xml`, **générées au build** dans `dist/`, jamais commitées ; style `site/fiche.css` |
 | `site/journee.mjs` | `/journee/`, `/en/…`, `/he/…` : les services de `visite/journee.json` heure par heure, générés au build ; style `site/journee.css`. `site/gabarit.mjs` : la tête, la barre et le plan de site communs aux deux |
