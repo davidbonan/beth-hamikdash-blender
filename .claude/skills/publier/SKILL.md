@@ -75,9 +75,8 @@ Toutes se prennent dans la visite, à refaire quand la scène, un cadrage, une s
 ```bash
 cd "$TMPDIR" && npm i playwright-core                     # une fois par dossier jetable
 P=<dépôt>/.claude/skills/publier URL=http://127.0.0.1:<port>/visite/
-node $P/images_accueil.mjs $URL <dossier> [--seulement nom,nom]    # affiche, partage, degrés, lishkot, apercu
+node $P/images_accueil.mjs $URL <dossier> [--seulement nom,journee/nom]    # affiche, partage, degrés, lishkot, apercu, carrousel
 node $P/images_services.mjs $URL <dépôt>/site/images/services [--seulement id,id]
-node $P/images_services.mjs $URL <dépôt>/site/images/journee --accueil [--seulement id,id]   # un service ajouté à l'accueil : le placer dans SUJETS
 node $P/images_fiches.mjs $URL <dépôt>/site/images/fiches [--seulement id,id]
 ```
 
@@ -85,9 +84,10 @@ Fiches : trois processus de front, un tiers des ids chacun (`--seulement`), 4 mi
 
 - **Lumière** : `tirages.mjs` donne faisceaux, halo, brume et tirage de chaque moment ; `pellicule.js`
   les pose dans la page. Une vue ne nomme que ce qu'elle change.
-- **Accueil** : cadrages, heures, tirages et lampes dans `VUES`. Sous l'échelle des degrés (à gauche, à droite en hébreu)
+- **Accueil** : cadrages, heures, tirages et lampes dans `DEGRES` et `JOURNEE` (le carrousel). Toujours sans
+  personnages, choix de l'utilisateur : le script les cache. Sous l'échelle des degrés (à gauche, à droite en hébreu)
   pas de soleil ; au téléphone, seul le tiers du milieu se voit. `kodesh_hakodashim_*.webp` est l'image stylisée du film,
-  choisie par l'utilisateur : elle ne se reprend pas dans la visite. Copier les `.webp` et `partage.jpg` dans `site/images/`,
+  choisie par l'utilisateur : elle ne se reprend pas dans la visite. Copier les `.webp`, `journee/` et `partage.jpg` dans `site/images/`,
   `apercu.jpg` dans `visite/`. `lishkot` recadrée → reporter les repères qu'il écrit dans `CHAMBRES`
   (`site/accueil.py`), puis `python3 site/accueil.py`.
 - **Services** : `INSTANTS` dit à quelle part du service on prend l'image ; `CADRAGES`, où « Y aller » ne donne pas la plus belle vue. `?service=<id>` ouvre la visite à cette heure.

@@ -1,5 +1,5 @@
 // node images_accueil.mjs <url de la visite> <dossier> [--seulement nom,nom]
-// Les images de l'accueil : l'affiche, l'image de partage, les degrés et la plongée sur les lishkot, prises dans la visite.
+// Les images de l'accueil : l'affiche, l'image de partage, les degrés, la plongée sur les lishkot et le carrousel de la journée, prises dans la visite.
 import { mkdirSync, readFileSync } from "node:fs";
 import { FORMAT_DE_PARTAGE, PLEIN_CADRE, agrandi, rangerEnWebp, visiteAPhotographier } from "./prise_de_vue.mjs";
 import { COUCHANT, LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
@@ -17,31 +17,47 @@ const AMA = 0.48, OEIL = 1.55;
 const FEU_VIF = { feu: 2 };
 const enMetres = ([est, nord, haut], hausse = 0) => [est * AMA, haut * AMA + hausse, -nord * AMA];
 
-const DU_LEVANT = { pieds: [170, -28, 60], vise: [-76, -8, 50], heure: 17.35, focale: 26, tirage: COUCHANT, lampes: FEU_VIF };
+const DU_LEVANT = { pieds: [170, -28, 60], vise: [-76, -8, 50], cours: 17.35, focale: 26, tirage: COUCHANT, lampes: FEU_VIF };
 // Par la porte ouverte, tout ce qui est au-delà du mur éclaire.
-const PAR_LA_PORTE = { ...COUCHANT, exposition: 0.72, source: enMetres([135, 0, 3]), derriere: 40, faisceaux: 0.5, stries: 0.3, largeur: 0.09 };
+const PAR_LA_PORTE = { ...COUCHANT, exposition: 0.92, source: enMetres([135, 0, 3]), derriere: 40, faisceaux: 0.35, stries: 0.12, largeur: 0.09 };
 
 // De si haut, brume et faisceaux n'ont rien à dorer et voileraient les chambres.
 const VU_DU_CIEL = { ...PLEIN_JOUR, exposition: 1, faisceaux: 0, aureole: 0, brume: {}, tirage: { ...PLEIN_JOUR.tirage, chaud: [1.05, 1, 0.94] } };
 
-// `pieds` et `vise` en amot : est, nord, hauteur au-dessus de l'Azara ; `service` ou `parcours` : qui l'on y voit ; `heure` : la lumière, qui peut n'être pas celle du service.
-const VUES = [
+// L'accueil montre les lieux, jamais ceux qui y servent. `pieds` et `vise` en amot : est, nord, hauteur au-dessus de l'Azara ; `cours` : l'heure des feux et des lampes, entre deux avodot pour que rien ne reste en l'air ; `heure` : la lumière, si elle en diffère ; `sujet` : ce que garde le téléphone, en part de la largeur.
+const DEGRES = [
   { nom: "affiche", ...DU_LEVANT },
   { nom: "affiche_portrait", ...DU_LEVANT, vise: [-76, -10, 58], focale: 40, format: { width: 720, height: 1280 }, largeurs: [720] },
   { nom: "partage", ...DU_LEVANT, format: FORMAT_DE_PARTAGE },
-  { nom: "har_habayit", pieds: [330, -190, 64], vise: [-40, -128, 22], heure: 17.55, tirage: { ...COUCHANT, exposition: 0.62 }, lampes: FEU_VIF },
-  { nom: "heil", parcours: ["bikkourim", 0], pieds: [196, -4, -18], vise: [135, 0, -1], heure: 17.5, focale: 28, tirage: PAR_LA_PORTE },
-  { nom: "ezrat_nashim", parcours: ["simhat_beit_hashoeva", 4], pieds: [93, 18.5, -11.6], vise: [40, 6, 6], heure: "nuit", focale: 22, tirage: NUIT },
-  { nom: "azara", service: { id: "siddour_hamaarakha", part: 0.6 }, pieds: [-16, 20, 14], vise: [-66, -10, 20], heure: 5.32, tirage: NUIT },
-  { nom: "mizbeach", service: { id: "haktarat_evarim", part: 0.4 }, pieds: [-70, -4, 12], vise: [-20, -6, 16], heure: 6.35, focale: 20, tirage: { ...LEVANT, exposition: 0.68 }, lampes: { feu: 0.5 } },
-  { nom: "oulam", service: { id: "birkat_cohanim", part: 0.45 }, pieds: [-56.5, 3, 0.5], vise: [-78, -1, 15], heure: 6.55, tirage: { ...LEVANT, exposition: 0.85 } },
-  { nom: "heikhal", service: { id: "hishtachavaya", part: 0.4 }, pieds: [-128, 1.5, 7], vise: [-90, 0, 12], heure: 6.3, tirage: { ...SALLE_D_OR, couleur: [1, 0.72, 0.46], tirage: { ...PAPIER_DORE, saturation: 0.88 } } },
+  { nom: "har_habayit", cours: 17.55, pieds: [262, -135, 46], vise: [-40, -96, 22], focale: 24, tirage: { ...COUCHANT, exposition: 0.6 }, lampes: FEU_VIF },
+  { nom: "heil", cours: 17.5, heure: 17.3, pieds: [166, -3, -18], vise: [132, 1, 3], focale: 20, tirage: PAR_LA_PORTE },
+  // Les candélabres ne se dressent qu'à la fête.
+  { nom: "ezrat_nashim", parcours: ["simhat_beit_hashoeva", 4], heure: "nuit", pieds: [93, 18.5, -11.6], vise: [40, 6, 6], focale: 22, tirage: NUIT },
+  { nom: "azara", cours: 5.33, heure: 5.32, pieds: [-16, 20, 14], vise: [-66, -10, 20], tirage: NUIT },
+  { nom: "mizbeach", cours: 6.87, heure: 6.35, pieds: [-70, -4, 12], vise: [-20, -6, 16], focale: 20, tirage: { ...LEVANT, exposition: 0.68 }, lampes: { feu: 0.5 } },
+  { nom: "oulam", cours: 6.87, heure: 6.55, pieds: [-56.5, 3, 0.5], vise: [-78, -1, 15], tirage: { ...LEVANT, exposition: 0.85 } },
+  { nom: "heikhal", cours: 6.87, heure: 6.3, pieds: [-128, 1.5, 7], vise: [-90, 0, 12], tirage: { ...SALLE_D_OR, couleur: [1, 0.72, 0.46], tirage: { ...PAPIER_DORE, saturation: 0.88 } } },
   // Presque à la verticale : de plus bas, le Heikhal cache les chambres d'un côté. Décalée à droite, le texte tient à gauche.
-  { nom: "lishkot", pieds: [-100, -60, 360], vise: [-106, -4, 0], heure: 9.5, objectif: { zoom: 1.04, decalage: 0.115 }, format: { width: 2000, height: 1117 }, tirage: VU_DU_CIEL },
+  { nom: "lishkot", cours: 9.1, pieds: [-100, -60, 360], vise: [-106, -4, 0], heure: 9.5, objectif: { zoom: 1.04, decalage: 0.115 }, format: { width: 2000, height: 1117 }, tirage: VU_DU_CIEL },
   // Le fond d'écran de l'ouverture : la scène y succède, sans tirage.
-  { nom: "apercu", pieds: [-57, 10, 3], vise: [-84, -2, 32], heure: 6.35, format: FORMAT_DE_PARTAGE },
+  { nom: "apercu", cours: 6.87, pieds: [-57, 10, 3], vise: [-84, -2, 32], heure: 6.35, format: FORMAT_DE_PARTAGE },
 ];
+// Le carrousel : le lieu de chaque avoda de SERVICES_MONTRES (site/accueil.py), à sa lumière.
+const JOURNEE = [
+  { nom: "payis_rishon", sujet: 0.5, cours: 4.11, pieds: [-16.6, 48, -1], vise: [-17, 72, 4], focale: 17, tirage: { ...NUIT, exposition: 1.6 } },
+  { nom: "terumat_hadeshen", sujet: 0.55, cours: 4.48, pieds: [-20, -57, 1.5], vise: [-58, 2, 22], focale: 18, tirage: { ...NUIT, exposition: 1.05 } },
+  { nom: "barkai", sujet: 0.5, cours: 5.197, heure: 6.15, pieds: [-73, 6, 44], vise: [60, -4, 40], focale: 20, tirage: { ...LEVANT, exposition: 0.62 } },
+  { nom: "shechitat_hatamid", sujet: 0.55, cours: 5.33, heure: 6.6, pieds: [-58, 16, 3], vise: [-10, 8, 14], focale: 18, tirage: { ...LEVANT, exposition: 0.95 } },
+  { nom: "ketoret", sujet: 0.5, cours: 6.502, heure: "nuit", pieds: [-111.5, 0, 4.2], vise: [-126, 0, 7.6], focale: 22, tirage: { ...SALLE_D_OR, exposition: 1.15 } },
+  { nom: "birkat_cohanim", sujet: 0.5, cours: 6.67, heure: 6.95, pieds: [-20, 0.5, 13], vise: [-80, 0, 39], focale: 17, tirage: { ...LEVANT, exposition: 0.68 } },
+  { nom: "leviim", sujet: 0.55, cours: 7, heure: 7.3, pieds: [22, 46, 44], vise: [-60, -6, 26], focale: 21, tirage: { ...LEVANT, exposition: 0.68 } },
+  { nom: "shechita_bein_haarbayim", sujet: 0.6, cours: 14.4, heure: 16.3, pieds: [-70, 12, 18], vise: [-20, -8, 9], focale: 20, tirage: { ...PLEIN_JOUR, exposition: 1 } },
+  { nom: "nerot_bein_haarbayim", sujet: 0.5, cours: 15.97, heure: "nuit", pieds: [-117.5, -9, 4.4], vise: [-125, -7.2, 8.2], focale: 32, tirage: { ...SALLE_D_OR, exposition: 0.9 } },
+  { nom: "hekter_halavim", sujet: 0.5, cours: 17.55, heure: 19.5, pieds: [-14, -26, 8], vise: [-70, 6, 19], focale: 18, tirage: { ...NUIT, exposition: 0.7 } },
+].map((vue) => ({ ...vue, nom: `journee/${vue.nom}`, largeurs: [1200, 2000] }));
+const VUES = [...DEGRES, ...JOURNEE];
 const LARGEURS = [1000, 2000];
+const TELEPHONE = { format: 4 / 3, largeur: 1200 };
 
 const { emprises } = JSON.parse(readFileSync(new URL("../../../visite/reperes.json", import.meta.url)));
 
@@ -55,17 +71,13 @@ const reperesDesChambres = (page) => page.evaluate(async (emprises) => {
   }).join("\n");
 }, emprises);
 
-async function mettreEnScene({ page, attendreLaScene, servir, quelquUnEstLa }, { service, parcours, heure }) {
+async function mettreEnScene({ page, attendreLaScene }, { parcours, cours, heure }) {
   await page.evaluate(() => { if (window.__parcours.ouvert()) window.__parcours.fermer(); });
-  if (service) await servir(service);
   if (parcours) await page.evaluate((station) => window.__parcours.ouvrir(...station), parcours);
-  if (service || parcours) {
-    await page.waitForTimeout(500);
-    await attendreLaScene();
-    await quelquUnEstLa();
-    // Leur heure reste la leur : seule la lumière change.
-    if (heure !== undefined) await page.evaluate((heure) => window.__moment(heure), heure);
-  } else await page.evaluate((heure) => window.__journee.servirA(heure), heure);
+  else await page.evaluate((cours) => window.__journee.servirA(cours), cours);
+  await page.waitForTimeout(500);
+  await attendreLaScene();
+  if (heure !== undefined) await page.evaluate((heure) => window.__moment(heure), heure);
   await attendreLaScene();
 }
 
@@ -76,18 +88,26 @@ const decaler = (page, objectif) => page.evaluate(({ zoom, decalage }) => {
   camera.setViewOffset(innerWidth, innerHeight, -decalage * innerWidth, 0, innerWidth, innerHeight);
 }, objectif);
 
+function resserre(sujet) {
+  const { width, height } = agrandi(PLEIN_CADRE), large = Math.round(height * TELEPHONE.format);
+  return [Math.round(Math.min(Math.max(sujet * width - large / 2, 0), width - large)), 0, large, height];
+}
+
 async function prendre(visite, vue) {
-  const { nom, pieds, vise, objectif, format = PLEIN_CADRE, largeurs = LARGEURS, focale, tirage, lampes } = vue;
-  const { page, attendreLaScene, photographier } = visite;
+  const { nom, pieds, vise, objectif, format = PLEIN_CADRE, largeurs = LARGEURS, sujet, focale, tirage, lampes } = vue;
+  const { page, attendreLaScene, viderLesLieux, photographier } = visite;
   await mettreEnScene(visite, vue);
   await page.evaluate((pose) => window.__poser(...pose), [...enMetres(pieds, OEIL), ...enMetres(vise)]);
   await page.waitForTimeout(500);
   await attendreLaScene();
   if (objectif) await decaler(page, objectif);
+  await viderLesLieux();
   if (format === FORMAT_DE_PARTAGE) await photographier(`${dossier}/${nom}.jpg`, { qualite: 88, focale, tirage, lampes });
   else {
     await photographier(`${dossier}/${nom}.png`, { focale, tirage, lampes });
-    rangerEnWebp(`${dossier}/${nom}.png`, largeurs.map((largeur) => ({ chemin: `${dossier}/${nom}_${largeur}.webp`, largeur })));
+    const sorties = largeurs.map((largeur) => ({ chemin: `${dossier}/${nom}_${largeur}.webp`, largeur }));
+    if (sujet) sorties.push({ chemin: `${dossier}/${nom}_telephone.webp`, largeur: TELEPHONE.largeur, recadre: resserre(sujet) });
+    rangerEnWebp(`${dossier}/${nom}.png`, sorties);
   }
   if (nom === "lishkot") console.log(await reperesDesChambres(page));
   console.log(nom);

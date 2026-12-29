@@ -95,6 +95,20 @@ export async function visiteAPhotographier(url, format = FORMAT_DE_PARTAGE) {
     return present;
   }, null, { timeout: 30000 });
 
+  // Verrouillés invisibles : la visite les remontre à chaque image. Les flammes des torches, jetées en l'air, ne tiennent pas à leur main.
+  const viderLesLieux = () => page.evaluate(() => {
+    const { scene } = window.__moteur, presents = new Set(window.__figurantsVus()), places = [], troupes = new Set();
+    scene.updateMatrixWorld();
+    scene.traverse((o) => {
+      if (!/^visage_\d/.test(o.name) && !presents.has(o.name)) return;
+      places.push(o.getWorldPosition(o.position.clone()));
+      while (o.parent !== scene) o = o.parent;
+      troupes.add(o);
+    });
+    const tenue = ({ geometry, position }) => geometry?.type === "LatheGeometry" && places.some(({ x, z }) => Math.hypot(x - position.x, z - position.z) < 3);
+    for (const o of [...troupes, ...scene.children.filter(tenue)]) Object.defineProperty(o, "visible", { configurable: true, get: () => false, set() {} });
+  });
+
   await page.goto(url, { waitUntil: "load", timeout: 90000 });
   await page.waitForFunction(() => window.__complet === true, null, { timeout: 180000 });
   // La ville descend après le Temple : sans elle, l'horizon est vide.
@@ -107,5 +121,5 @@ export async function visiteAPhotographier(url, format = FORMAT_DE_PARTAGE) {
   await page.waitForFunction(() => window.__pellicule, null, { timeout: 15000 });
   // La classe du cinéma cache toute l'interface ; la visite, elle, reste en marche libre.
   await page.evaluate(() => document.documentElement.classList.add("cinema"));
-  return { page, attendreLaScene, servir, quelquUnEstLa, photographier, fermer: () => navigateur.close() };
+  return { page, attendreLaScene, servir, quelquUnEstLa, viderLesLieux, photographier, fermer: () => navigateur.close() };
 }

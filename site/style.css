@@ -119,13 +119,13 @@ img { display: block; }
 .scenes { position: absolute; inset: 0; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
 .scenes:focus-visible { outline-offset: -4px; }
 .scenes li { position: relative; flex: 0 0 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
-/* Plus large que son cadre : la dérive d'une scène à l'autre n'en découvre pas le bord. */
-.scenes img { position: absolute; top: 0; left: -6%; width: 112%; max-width: none; height: 100%; object-fit: cover; object-position: center 30%; background: #1b1814; }
+/* Plus large que son cadre et calée du côté du texte : son milieu se dégage de l'autre côté, dans les deux sens de lecture. */
+.scenes img { position: absolute; top: 0; inset-inline-start: 0; width: 118%; max-width: none; height: 100%; object-fit: cover; object-position: center; background: #1b1814; }
 .scenes li::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
     radial-gradient(ellipse 60% 62% at var(--cote-echelle) 0%, rgba(16,14,11,.86) 20%, rgba(16,14,11,0)),
-    radial-gradient(ellipse 66% 70% at var(--cote-echelle) 100%, rgba(16,14,11,.8) 25%, rgba(16,14,11,0)),
+    radial-gradient(ellipse 72% 80% at var(--cote-echelle) 100%, rgba(16,14,11,.88) 28%, rgba(16,14,11,0)),
     linear-gradient(to bottom, var(--nuit) 0%, rgba(16,14,11,0) 14%, rgba(16,14,11,0) 62%, rgba(16,14,11,.82) 86%, var(--nuit) 100%);
 }
 .jour .entete, .recit { text-shadow: 0 1px 12px rgba(16,14,11,.7); }
@@ -133,6 +133,7 @@ img { display: block; }
 .jour .entete h2 { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; }
 .jour .entete p { margin-top: 10px; font-size: 16px; color: rgba(246, 241, 230, .84); }
 .recit { display: flex; flex-direction: column; align-items: flex-start; position: absolute; z-index: 1; inset-inline-start: var(--marge); bottom: calc(var(--haut-du-fil) + clamp(36px, 6vh, 64px)); max-width: min(36em, 58vw); }
+.recit .texte { max-width: 29em; }
 .recit .heure, .fil .heure { font-family: "Marcellus", serif; font-variant-numeric: lining-nums tabular-nums; }
 .recit .heure { font-size: 20px; line-height: 1; color: var(--or-clair); }
 .recit h3 { margin-top: 10px; font-size: clamp(30px, 3.8vw, 56px); line-height: 1.08; text-wrap: balance; }
@@ -386,11 +387,12 @@ img { display: block; }
   .scenes li { display: flex; flex-direction: column; }
   .scenes li::after { content: none; }
   .scenes picture { position: relative; display: block; overflow: hidden; height: clamp(240px, 44svh, 100vw); }
+  .scenes img { inset-inline-start: -6%; width: 112%; }
   .scenes picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(16,14,11,0) 72%, var(--nuit) 100%); }
   .recit { position: static; flex: 1; max-width: none; padding: 4px var(--marge) 0; }
   .recit .heure { display: none; }
   .recit h3 { margin-top: 0; font-size: 28px; }
-  .recit .texte { margin-top: 8px; font-size: 16px; }
+  .recit .texte { margin-top: 8px; max-width: none; font-size: 16px; }
   .recit .source { margin-bottom: 16px; }
   .recit .entrer { margin-top: auto; }
   .jour .avancer { bottom: clamp(48px, 8vh, 80px); }
