@@ -497,6 +497,8 @@ def page(code):
     t = {**TEXTES[code], "code": code}
     url = f'{DOMAINE}/{t["chemin"]}'
     *montee, dernier = DEGRES
+    # Le Temple se tient en face du titre, qui change de côté avec le sens de lecture.
+    affiche = "affiche" if t["sens"] == "ltr" else "affiche_temple_a_gauche"
     echelle = "".join(echelon(t, rang, d) for rang, (d, _) in enumerate(DEGRES, 1))
     vues = "".join(vue(t, rang, d) for rang, (d, _) in enumerate(montee, 1))
     fils = ", ".join(f"--{d}" for d, _ in montee)
@@ -526,14 +528,14 @@ def page(code):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" as="image" href="/images/affiche_2000.webp" imagesrcset="/images/affiche_1000.webp 1000w, /images/affiche_2000.webp 2000w" imagesizes="100vw" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="/images/{affiche}_2000.webp" imagesrcset="/images/{affiche}_1000.webp 1000w, /images/{affiche}_2000.webp 2000w" imagesizes="100vw" media="(min-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="/images/affiche_portrait_720.webp" media="(max-aspect-ratio: 4/5)">
 
 <main>
   <header class="seuil">
     <picture class="affiche">
       <source media="(max-aspect-ratio: 4/5)" srcset="/images/affiche_portrait_720.webp">
-      <img src="/images/affiche_2000.webp" srcset="/images/affiche_1000.webp 1000w, /images/affiche_2000.webp 2000w" sizes="100vw" alt="" fetchpriority="high">
+      <img src="/images/{affiche}_2000.webp" srcset="/images/{affiche}_1000.webp 1000w, /images/{affiche}_2000.webp 2000w" sizes="100vw" alt="" fetchpriority="high">
     </picture>
     <div class="barre">
       <nav aria-label="{t["nav_langue"]}">

@@ -45,6 +45,14 @@ img { display: block; }
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, rgba(16,14,11,.36) 0%, rgba(16,14,11,0) 24%, rgba(16,14,11,.1) 48%, rgba(16,14,11,.78) 76%, var(--nuit) 100%);
 }
+/* Au large, l'ombre reste du côté du titre : le feu de l'autel brûle de l'autre. */
+@media (min-width: 861px) {
+  .seuil::after {
+    background:
+      radial-gradient(ellipse 58% 96% at var(--cote-echelle) 100%, rgba(16,14,11,.9) 26%, rgba(16,14,11,0)),
+      linear-gradient(to bottom, rgba(16,14,11,.4) 0%, rgba(16,14,11,0) 20%, rgba(16,14,11,0) 82%, var(--nuit) 100%);
+  }
+}
 .barre { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: calc(14px + env(safe-area-inset-top, 0px)) 0 0; font-size: 14px; }
 .barre nav { display: flex; gap: 2px; }
 .barre a { padding: 6px 10px; text-decoration: none; opacity: .72; border-bottom: 1px solid transparent; }
