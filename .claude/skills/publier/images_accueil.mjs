@@ -2,7 +2,7 @@
 // Les images de l'accueil : l'affiche, l'image de partage, les degrés, la plongée sur les lishkot et le carrousel de la journée, prises dans la visite.
 import { mkdirSync, readFileSync } from "node:fs";
 import { FORMAT_DE_PARTAGE, PLEIN_CADRE, agrandi, rangerEnWebp, visiteAPhotographier } from "./prise_de_vue.mjs";
-import { COUCHANT, LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
+import { COUCHANT, GRAND_JOUR, LEVANT, NUIT, PAPIER_DORE, PLEIN_JOUR, SALLE_D_OR } from "./tirages.mjs";
 
 const options = process.argv.slice(2);
 const i = options.indexOf("--seulement");
@@ -17,8 +17,11 @@ const AMA = 0.48, OEIL = 1.55;
 const FEU_VIF = { feu: 2 };
 const enMetres = ([est, nord, haut], hausse = 0) => [est * AMA, haut * AMA + hausse, -nord * AMA];
 
-// Avant le soleil : le feu de l'autel éclaire la façade, la ville est encore allumée. Le Temple se tient à droite du titre.
-const A_L_AUBE = { cours: 5.33, heure: 5.85, pieds: [84, 66, 68], vise: [-70, -36, 39], focale: 20, tirage: { ...LEVANT, exposition: 1.05 }, lampes: { feu: 1.4 } };
+// La façade au soleil du matin, le feu de l'autel, et le pays derrière les portiques. Le Temple se tient à droite du titre.
+const AU_GRAND_JOUR = { cours: 9.1, heure: 8.8, pieds: [36, 160, 84], vise: [-36, -44, 45], focale: 26, tirage: GRAND_JOUR };
+// À la taille des écrans denses, où l'affiche paraissait étirée.
+const AFFICHE = { format: { width: 2880, height: 1620 }, largeurs: [1000, 2000, 2880] };
+const AFFICHE_DEBOUT = { format: { width: 1620, height: 2880 }, largeurs: [1080, 1620] };
 // Par la porte ouverte, tout ce qui est au-delà du mur éclaire.
 const PAR_LA_PORTE = { ...COUCHANT, exposition: 0.92, source: enMetres([135, 0, 3]), derriere: 40, faisceaux: 0.35, stries: 0.12, largeur: 0.09 };
 
@@ -27,11 +30,11 @@ const VU_DU_CIEL = { ...PLEIN_JOUR, exposition: 1, faisceaux: 0, aureole: 0, bru
 
 // L'accueil montre les lieux, jamais ceux qui y servent. `pieds` et `vise` en amot : est, nord, hauteur au-dessus de l'Azara ; `cours` : l'heure des feux et des lampes, entre deux avodot pour que rien ne reste en l'air ; `heure` : la lumière, si elle en diffère ; `sujet` : ce que garde le téléphone, en part de la largeur.
 const DEGRES = [
-  { nom: "affiche", ...A_L_AUBE },
+  { nom: "affiche", ...AU_GRAND_JOUR, ...AFFICHE },
   // Pour la page hébraïque, au titre à droite.
-  { nom: "affiche_temple_a_gauche", ...A_L_AUBE, pieds: [84, -66, 68], vise: [-70, 36, 39] },
-  { nom: "affiche_portrait", ...A_L_AUBE, pieds: [62, 52, 60], vise: [-70, -4, 36], focale: 38, format: { width: 720, height: 1280 }, largeurs: [720] },
-  { nom: "partage", ...A_L_AUBE, pieds: [62, 52, 60], vise: [-70, -16, 40], focale: 23, format: FORMAT_DE_PARTAGE },
+  { nom: "affiche_temple_a_gauche", ...AU_GRAND_JOUR, ...AFFICHE, pieds: [36, -160, 84], vise: [-36, 44, 45] },
+  { nom: "affiche_portrait", ...AU_GRAND_JOUR, ...AFFICHE_DEBOUT, pieds: [46, 190, 90], vise: [-56, -22, 8], focale: 50 },
+  { nom: "partage", ...AU_GRAND_JOUR, format: FORMAT_DE_PARTAGE },
   { nom: "har_habayit", cours: 17.55, pieds: [262, -135, 46], vise: [-40, -96, 22], focale: 24, tirage: { ...COUCHANT, exposition: 0.6 }, lampes: FEU_VIF },
   { nom: "heil", cours: 17.5, heure: 17.3, pieds: [166, -3, -18], vise: [132, 1, 3], focale: 20, tirage: PAR_LA_PORTE },
   // Les candélabres ne se dressent qu'à la fête.

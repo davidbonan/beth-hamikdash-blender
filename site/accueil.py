@@ -276,6 +276,9 @@ OEUVRES = json.loads((VISITE / "textes.json").read_text(encoding="utf-8"))
 
 DEPOT = "https://github.com/davidbonan/beth-hamikdash-blender"
 TAILLES = "100vw"
+# L'affiche couvre l'écran : sur un cadre plus haut qu'elle, c'est la hauteur qui dit sa largeur.
+AFFICHE_COUCHEE = "max(100vw, 178vh)"
+AFFICHE_DEBOUT = "max(100vw, 57vh)"
 
 MARQUE_GITHUB = (
     '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">'
@@ -318,6 +321,10 @@ def image(t, degre, taille="2000", differe=True, decorative=False):
     charge = ' loading="lazy"' if differe else ' fetchpriority="high"'
     return (f'<img src="/images/{degre}_{taille}.webp" srcset="/images/{degre}_1000.webp 1000w, /images/{degre}_2000.webp 2000w" '
             f'sizes="{TAILLES}" alt="{nom}" decoding="async"{charge}>')
+
+
+def tailles_de(nom, *largeurs):
+    return ", ".join(f"/images/{nom}_{largeur}.webp {largeur}w" for largeur in largeurs)
 
 
 def vue(t, rang, degre):
@@ -528,14 +535,14 @@ def page(code):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" as="image" href="/images/{affiche}_2000.webp" imagesrcset="/images/{affiche}_1000.webp 1000w, /images/{affiche}_2000.webp 2000w" imagesizes="100vw" media="(min-aspect-ratio: 4/5)">
-<link rel="preload" as="image" href="/images/affiche_portrait_720.webp" media="(max-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="/images/{affiche}_2000.webp" imagesrcset="{tailles_de(affiche, 1000, 2000, 2880)}" imagesizes="{AFFICHE_COUCHEE}" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="/images/affiche_portrait_1080.webp" imagesrcset="{tailles_de("affiche_portrait", 1080, 1620)}" imagesizes="{AFFICHE_DEBOUT}" media="(max-aspect-ratio: 4/5)">
 
 <main>
   <header class="seuil">
     <picture class="affiche">
-      <source media="(max-aspect-ratio: 4/5)" srcset="/images/affiche_portrait_720.webp">
-      <img src="/images/{affiche}_2000.webp" srcset="/images/{affiche}_1000.webp 1000w, /images/{affiche}_2000.webp 2000w" sizes="100vw" alt="" fetchpriority="high">
+      <source media="(max-aspect-ratio: 4/5)" srcset="{tailles_de("affiche_portrait", 1080, 1620)}" sizes="{AFFICHE_DEBOUT}">
+      <img src="/images/{affiche}_2000.webp" srcset="{tailles_de(affiche, 1000, 2000, 2880)}" sizes="{AFFICHE_COUCHEE}" alt="" fetchpriority="high">
     </picture>
     <div class="barre">
       <nav aria-label="{t["nav_langue"]}">

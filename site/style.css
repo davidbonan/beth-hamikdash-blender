@@ -43,13 +43,13 @@ img { display: block; }
 .seuil .affiche img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; animation: lever 2.4s ease both; }
 .seuil::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(16,14,11,.36) 0%, rgba(16,14,11,0) 24%, rgba(16,14,11,.1) 48%, rgba(16,14,11,.78) 76%, var(--nuit) 100%);
+  background: linear-gradient(to bottom, rgba(16,14,11,.36) 0%, rgba(16,14,11,0) 24%, rgba(16,14,11,.1) 44%, rgba(16,14,11,.78) 74%, var(--nuit) 100%);
 }
 /* Au large, l'ombre reste du côté du titre : le feu de l'autel brûle de l'autre. */
 @media (min-width: 861px) {
   .seuil::after {
     background:
-      radial-gradient(ellipse 58% 96% at var(--cote-echelle) 100%, rgba(16,14,11,.9) 26%, rgba(16,14,11,0)),
+      radial-gradient(ellipse 60% 98% at var(--cote-echelle) 100%, rgba(16,14,11,.92) 30%, rgba(16,14,11,.55) 68%, rgba(16,14,11,0)),
       linear-gradient(to bottom, rgba(16,14,11,.4) 0%, rgba(16,14,11,0) 20%, rgba(16,14,11,0) 82%, var(--nuit) 100%);
   }
 }
