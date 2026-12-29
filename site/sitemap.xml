@@ -8,4 +8,11 @@
   <url><loc>https://bethhamikdach.com/en/</loc></url>
   <url><loc>https://bethhamikdach.com/he/</loc></url>
   <url><loc>https://bethhamikdach.com/visite/</loc></url>
+  <url><loc>https://bethhamikdach.com/journee/</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bethhamikdach.com/journee/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bethhamikdach.com/en/journee/"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://bethhamikdach.com/he/journee/"/>
+  </url>
+  <url><loc>https://bethhamikdach.com/en/journee/</loc></url>
+  <url><loc>https://bethhamikdach.com/he/journee/</loc></url>
 </urlset>

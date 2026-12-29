@@ -27,6 +27,21 @@ const guetteur = new IntersectionObserver((entrees) => {
 }, { rootMargin: "-45% 0px -45% 0px" });
 for (const lieu of lieux) guetteur.observe(lieu);
 
+// La journée : deux boutons font défiler les services pour qui n'a pas de pavé tactile.
+const frise = document.querySelector(".frise");
+if (frise) {
+  const boutons = [...document.querySelectorAll(".avancer button")];
+  const envers = document.dir === "rtl" ? -1 : 1;
+  const reste = { "-1": () => Math.abs(frise.scrollLeft), 1: () => frise.scrollWidth - frise.clientWidth - Math.abs(frise.scrollLeft) };
+  const accorder = () => boutons.forEach((bouton) => { bouton.disabled = reste[bouton.dataset.sens]() < 2; });
+  for (const bouton of boutons) bouton.addEventListener("click", () =>
+    frise.scrollBy({ left: envers * bouton.dataset.sens * frise.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  frise.addEventListener("scroll", accorder, { passive: true });
+  addEventListener("resize", accorder);
+  document.querySelector(".avancer").hidden = false;
+  accorder();
+}
+
 // Les lishkot : un repère choisi montre sa chambre ; tant qu'on n'a touché à rien, la plongée les parcourt d'elle-même.
 const lishkot = document.querySelector(".lishkot");
 if (lishkot) {

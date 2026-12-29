@@ -1,5 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs'
 
+export const SUR_LA_CARTE_GRAPHIQUE = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
+
 export function trouverChrome() {
   if (process.env.CHROME) return process.env.CHROME
   const cache = `${process.env.HOME}/Library/Caches/ms-playwright`

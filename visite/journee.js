@@ -36,3 +36,6 @@ export function journeeDuTemple({ secondesParHeure, services }) {
 /** Un service qui a sa station dans le parcours du tamid lui prend son titre, son texte, sa source et l'endroit d'où on le voit. */
 export const avecLeurStation = (services, stations) => services.map((service) =>
   (service.station ? { ...stations.find(({ id }) => id === service.station), ...service } : service));
+
+/** Le service fait-il paraître cet élément, par un figurant ou par ce qu'il `montre` ? */
+export const joue = ({ figurants, montre = [] }, id) => montre.includes(id) || figurants.some((nom) => nom === id || nom.replace(/_\d+$/, "") === id);

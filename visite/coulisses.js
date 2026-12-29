@@ -113,9 +113,10 @@ export function coulisses({ renderer, rendu, camera, tete, obstacles, jeux }) {
   }
   // Rend ce que chaque tracé a retenu l'image, en ms : rien quand le programme sert déjà ailleurs.
   async function faireEntrer(matieres, patience) {
+    await lier(matieres);
+    // Le temps de les lier, un fondu a pu en faire entrer.
     const attendues = matieres.filter((matiere) => enAttente.has(matiere));
     if (!attendues.length) return 0;
-    await lier(attendues);
     const retenue = await rendu.amorcerSansBouger(porteursDe(attendues), { patience });
     for (const matiere of attendues) {
       enAttente.delete(matiere);

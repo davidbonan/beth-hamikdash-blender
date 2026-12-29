@@ -1,7 +1,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { trouverChrome } from './chromium.mjs'
+import { SUR_LA_CARTE_GRAPHIQUE, trouverChrome } from './chromium.mjs'
 import { AMA } from '../../../visite/partage.js'
 
 const options = process.argv.slice(2)
@@ -25,7 +25,7 @@ const { chromium } = requis('playwright-core')
 
 const navigateur = await chromium.launch({
   executablePath: trouverChrome(),
-  args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
+  args: SUR_LA_CARTE_GRAPHIQUE,
 })
 const page = await navigateur.newPage(mobile
   ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
@@ -42,8 +42,7 @@ page.on('pageerror', (e) => console.log('[erreur]', String(e).slice(0, 300)))
 page.on('requestfailed', (r) => console.log('[echec]', r.url().slice(0, 120), r.failure()?.errorText))
 
 // La capture passe par CDP et non par `page.screenshot` : celle-ci attend une image
-// stable, et une scène qui rend en continu — quelques images par seconde sous
-// SwiftShader — ne lui en donne jamais. Elle expirait à trente secondes sur une page
+// stable, et une scène qui rend en continu ne lui en donne jamais. Elle expirait à trente secondes sur une page
 // pourtant prête, et emportait le code de sortie avec elle.
 async function capturer(chemin, cible = page, format = { format: 'png' }) {
   const cdp = await cible.context().newCDPSession(cible)

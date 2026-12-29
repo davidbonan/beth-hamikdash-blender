@@ -4,17 +4,22 @@
     python3 site/accueil.py
 
 L'accueil est une montée en images : l'affiche en seuil, puis les degrés de sainteté
-(Kelim 1:8-9) un à un sur une scène épinglée, chacun par l'image du film prise de ce point
-(site/images/<degré>_1000 et _2000.webp) qui se fond dans la suivante au fil du défilement,
-et le Kodesh HaKodashim en finale. Chaque légende mène à la visite, à la vue du même point.
+(Kelim 1:8-9) un à un sur une scène épinglée, chacun par l'image prise dans la visite de ce
+point (site/images/<degré>_1000 et _2000.webp) qui se fond dans la suivante au fil du
+défilement, et le Kodesh HaKodashim en finale. Chaque légende mène à la visite, à la vue du
+même point.
 
-Avant la montée, les lishkot : une plongée sur les cours (site/images/lishkot_*.webp, caméra
-ACC_09_Lishkot), un repère par chambre à sa place projetée dans le cadre.
+Avant la montée, la journée du Temple : quelques services de visite/journee.json, à leur
+heure, chacun par son image (site/images/services/) ; tous sont sur /journee/ (journee.mjs).
+Puis les lishkot : une plongée sur les cours (site/images/lishkot_*.webp), un repère par
+chambre à sa place projetée dans le cadre. Toutes ces images se prennent avec
+images_accueil.mjs et images_services.mjs (skill publier).
 
 Deux kavanot en encadrent le parcours, sur fond nuit : Choulhan Aroukh OH 95:2 après le seuil,
 Berakhot 30a avant le Kodesh HaKodashim.
 """
 import json
+import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
@@ -32,27 +37,41 @@ DEGRES = [
     ("kodesh_hakodashim", "kodesh_hakodashim"),
 ]
 
-# Chaque chambre à la place où la caméra ACC_09_Lishkot la projette, en % du cadre, dans l'ordre de la marche.
+# Chaque chambre à sa place dans site/images/lishkot, en % du cadre (images_accueil.mjs les écrit), dans l'ordre de la marche.
 CHAMBRES = [
-    ("lishkat_hanezirim", 72.2, 90.9),
-    ("lishkat_haetzim", 79.4, 65.1),
-    ("lishkat_hametzoraim", 64.2, 51.4),
-    ("lishkat_beit_shemanya", 56.3, 75.5),
-    ("lishkat_pinchas", 56.9, 53.6),
-    ("lishkat_osei_chavitin", 54.7, 60.0),
-    ("beit_hamoked", 61.0, 36.2),
-    ("beit_hatevila", 35.6, 28.2),
-    ("beit_hanitzotz", 45.3, 22.4),
-    ("lishkat_hagazit", 40.8, 19.9),
-    ("lishkat_hagola", 37.9, 14.7),
-    ("lishkat_haetz", 41.0, 12.9),
-    ("lishkat_hamelach", 45.3, 68.7),
-    ("lishkat_haparva", 37.8, 60.8),
-    ("lishkat_hamedichin", 34.6, 58.0),
-    ("lishkat_parhedrin", 43.9, 74.0),
-    ("beit_avtinas", 47.4, 75.1),
+    ("lishkat_hanezirim", 91.8, 66.1),
+    ("lishkat_haetzim", 92.0, 43.5),
+    ("lishkat_hametzoraim", 79.4, 41.2),
+    ("lishkat_beit_shemanya", 78.7, 63.6),
+    ("lishkat_pinchas", 75.9, 47.7),
+    ("lishkat_osei_chavitin", 75.7, 53.9),
+    ("beit_hamoked", 74.7, 32.7),
+    ("beit_hatevila", 53.7, 37.0),
+    ("beit_hanitzotz", 60.8, 27.7),
+    ("lishkat_hagazit", 57.1, 29.5),
+    ("lishkat_hagola", 53.3, 30.8),
+    ("lishkat_haetz", 53.6, 26.7),
+    ("lishkat_hamelach", 70.8, 65.9),
+    ("lishkat_haparva", 63.9, 64.8),
+    ("lishkat_hamedichin", 61.2, 63.4),
+    ("lishkat_parhedrin", 70.7, 70.3),
+    ("beit_avtinas", 74.5, 71.1),
 ]
 SOUTERRAINES = {"beit_hatevila"}
+
+# Ceux que l'accueil montre, du payis de l'aube aux feux de la nuit ; `ciel` : la couleur de leur heure sur le fil.
+SERVICES_MONTRES = [
+    ("payis_rishon", "#3b4577"),
+    ("terumat_hadeshen", "#4a5487"),
+    ("barkai", "#8a6a86"),
+    ("shechitat_hatamid", "#d08a4e"),
+    ("ketoret", "#e2b06a"),
+    ("birkat_cohanim", "#efd29a"),
+    ("leviim", "#f3e3b8"),
+    ("shechita_bein_haarbayim", "#eccb8b"),
+    ("nerot_bein_haarbayim", "#d8a552"),
+    ("hekter_halavim", "#4a5487"),
+]
 
 TEXTES = {
     "fr": {
@@ -60,12 +79,12 @@ TEXTES = {
         "sens": "ltr",
         "nom_langue": "Français",
         "titre": "Beit HaMikdach, le Temple de Jérusalem en trois dimensions",
-        "description": "Le Temple de Jérusalem reconstruit aux cotes de la Mishna. Une visite libre, du Har HaBayit au Kodesh HaKodashim, où chaque pierre cite sa source.",
+        "description": "Le Temple de Jérusalem reconstruit aux cotes de la Mishna. Une visite libre, du Har HaBayit au Kodesh HaKodashim, où les services du jour se jouent à leur heure et où chaque pierre cite sa source.",
         "nav_langue": "Langue",
         "nav_depot": "Le projet sur GitHub",
         "hebreu": "בית המקדש",
         "latin": "Beit HaMikdach",
-        "accroche": "Le Temple de Jérusalem, reconstruit en trois dimensions aux cotes de la Mishna. On y entre à pied, on y marche librement, et chaque pierre dit d'où elle vient.",
+        "accroche": "Le Temple de Jérusalem, reconstruit en trois dimensions aux cotes de la Mishna. On y marche librement, la journée passe, les cohanim servent, et chaque pierre dit d'où elle vient.",
         "entrer": "Entrer dans la visite",
         "entrer_note": "Gratuit, sans installation. Dix minutes ou une heure.",
         "kavanot": {
@@ -76,6 +95,11 @@ TEXTES = {
         "ouverture": "Du Har HaBayit au Kodesh HaKodashim, la Mishna Kelim compte les degrés de sainteté. À chacun, moins de monde entre.",
         "voir": "Voir dans la visite",
         "mishna": "Mishna Kelim",
+        "journee_titre": "Une journée au Temple",
+        "journee_ouverture": "De la cendre retirée avant l'aube aux graisses qui brûlent la nuit, le jour suit l'ordre de la Mishna Tamid. Dans la visite, l'heure avance d'elle-même et les cohanim accomplissent chaque service de bout en bout.",
+        "journee_toute": "Les {nombre} services, heure par heure",
+        "assister": "Y assister",
+        "avancer": ("Services précédents", "Services suivants"),
         "lishkot_titre": "Les lishkot",
         "lishkot_ouverture": "Autour des cours, dix-sept chambres, chacune à son service. Le Sanhédrin siège dans l'une, on sale les peaux dans une autre, le Cohen Gadol s'immerge sur un toit. Toutes sont bâties dans la visite.",
         "sous_terre": "sous terre",
@@ -114,12 +138,12 @@ TEXTES = {
         "sens": "ltr",
         "nom_langue": "English",
         "titre": "Beit HaMikdach, the Temple of Jerusalem in three dimensions",
-        "description": "The Temple of Jerusalem rebuilt to the measurements of the Mishnah. A free walk from the Har HaBayit to the Kodesh HaKodashim, where every stone cites its source.",
+        "description": "The Temple of Jerusalem rebuilt to the measurements of the Mishnah. A free walk from the Har HaBayit to the Kodesh HaKodashim, where the day's services are played at their hour and every stone cites its source.",
         "nav_langue": "Language",
         "nav_depot": "The project on GitHub",
         "hebreu": "בית המקדש",
         "latin": "Beit HaMikdach",
-        "accroche": "The Temple of Jerusalem, rebuilt in three dimensions to the measurements of the Mishnah. You enter on foot, walk where you like, and every stone tells you where it comes from.",
+        "accroche": "The Temple of Jerusalem, rebuilt in three dimensions to the measurements of the Mishnah. You walk where you like, the day goes by, the kohanim serve, and every stone tells you where it comes from.",
         "entrer": "Enter the tour",
         "entrer_note": "Free, nothing to install. Ten minutes or an hour.",
         "kavanot": {
@@ -130,6 +154,11 @@ TEXTES = {
         "ouverture": "From the Har HaBayit to the Kodesh HaKodashim, Mishnah Kelim counts the degrees of holiness. At each one, fewer may enter.",
         "voir": "See it in the tour",
         "mishna": "Mishnah Kelim",
+        "journee_titre": "A day in the Temple",
+        "journee_ouverture": "From the ashes removed before dawn to the fats that burn through the night, the day follows the order of Mishnah Tamid. In the tour, the hours pass on their own and the kohanim perform each service from beginning to end.",
+        "journee_toute": "All {nombre} services, hour by hour",
+        "assister": "Watch it",
+        "avancer": ("Previous services", "Next services"),
         "lishkot_titre": "The lishkot",
         "lishkot_ouverture": "Around the courts, seventeen chambers, each with its own service. The Sanhedrin sits in one, hides are salted in another, the Kohen Gadol immerses on a rooftop. Every one of them is built in the tour.",
         "sous_terre": "underground",
@@ -168,12 +197,12 @@ TEXTES = {
         "sens": "rtl",
         "nom_langue": "עברית",
         "titre": "בית המקדש, סיור תלת־ממדי",
-        "description": "בית המקדש משוחזר לפי מידות המשנה. סיור חופשי מהר הבית ועד קודש הקודשים, שבו כל אבן מציינת את מקורה.",
+        "description": "בית המקדש משוחזר לפי מידות המשנה. סיור חופשי מהר הבית ועד קודש הקודשים, שבו עבודות היום נעשות בשעתן וכל אבן מציינת את מקורה.",
         "nav_langue": "שפה",
         "nav_depot": "הפרויקט בגיטהאב",
         "hebreu": "בית המקדש",
         "latin": "Beit HaMikdach",
-        "accroche": "בית המקדש, משוחזר בתלת־ממד לפי מידות המשנה. נכנסים ברגל, מהלכים בחופשיות, וכל אבן אומרת מניין היא באה.",
+        "accroche": "בית המקדש, משוחזר בתלת־ממד לפי מידות המשנה. מהלכים בו בחופשיות, היום עובר, הכהנים עובדים את עבודתם, וכל אבן אומרת מניין היא באה.",
         "entrer": "כניסה לסיור",
         "entrer_note": "חינם, ללא התקנה. עשר דקות או שעה.",
         "kavanot": {
@@ -184,6 +213,11 @@ TEXTES = {
         "ouverture": "מהר הבית ועד קודש הקודשים מונה משנה כלים את מעלות הקדושה. בכל מעלה נכנסים פחות.",
         "voir": "לראות בסיור",
         "mishna": "משנה כלים",
+        "journee_titre": "יום במקדש",
+        "journee_ouverture": "מתרומת הדשן שלפני עלות השחר ועד החלבים הנשרפים בלילה, היום הולך כסדר משנה תמיד. בסיור השעות עוברות מאליהן, והכהנים עושים כל עבודה מתחילתה ועד סופה.",
+        "journee_toute": "כל {nombre} העבודות, שעה אחר שעה",
+        "assister": "לצפות בסיור",
+        "avancer": ("העבודות הקודמות", "העבודות הבאות"),
         "lishkot_titre": "הלשכות",
         "lishkot_ouverture": "סביב העזרות שבע־עשרה לשכות, לכל אחת עבודתה. באחת יושבת הסנהדרין, באחרת מולחים עורות, ועל גג אחת טובל הכהן הגדול. כולן בנויות בסיור.",
         "sous_terre": "מתחת לקרקע",
@@ -219,8 +253,26 @@ TEXTES = {
     },
 }
 
+
+def insecables(texte):
+    """Le français colle ses signes doubles et ses guillemets au mot : sans ça, un « ; » commence une ligne."""
+    if isinstance(texte, str):
+        return re.sub(r" (?=[;:!?»])|(?<=«) ", "\u00a0", texte)
+    if isinstance(texte, dict):
+        return {cle: insecables(valeur) for cle, valeur in texte.items()}
+    return tuple(insecables(valeur) for valeur in texte) if isinstance(texte, tuple) else texte
+
+
+TEXTES["fr"] = insecables(TEXTES["fr"])
+
 FICHES = {code: json.loads((SITE.parent / "visite" / f"contenu_a{'' if code == 'fr' else '.' + code}.json").read_text(encoding="utf-8"))
           for code in TEXTES}
+
+VISITE = SITE.parent / "visite"
+STATIONS = {s["id"]: s for p in json.loads((VISITE / "parcours.json").read_text(encoding="utf-8"))["parcours"] if p["id"] == "tamid" for s in p["stations"]}
+# Un service qui a sa station dans le parcours du tamid lui prend ses textes (visite/journee.js, avecLeurStation).
+SERVICES = {s["id"]: {**STATIONS.get(s.get("station"), {}), **s} for s in json.loads((VISITE / "journee.json").read_text(encoding="utf-8"))["services"]}
+OEUVRES = json.loads((VISITE / "textes.json").read_text(encoding="utf-8"))
 
 DEPOT = "https://github.com/davidbonan/beth-hamikdash-blender"
 TAILLES = "100vw"
@@ -363,6 +415,46 @@ def carte_chambre(t, rang, chambre):
         </li>'''
 
 
+def lire_l_heure(code, heure):
+    """Comme le curseur de la visite l'écrit."""
+    h, m = divmod(round(heure * 60), 60)
+    return f"{h % 12 or 12}:{m:02} {'AM' if h < 12 else 'PM'}" if code == "en" else f"{h}:{m:02}"
+
+
+def service(t, nom, ciel):
+    s, code = SERVICES[nom], t["code"]
+    titre, texte = (insecables(s[quoi][code]) if code == "fr" else s[quoi][code] for quoi in ("titre", "texte"))
+    oeuvre = OEUVRES[code].get("oeuvres", {}).get(s["source"]["oeuvre"], s["source"]["oeuvre"])
+    return f'''
+      <li style="--ciel: {ciel}">
+        <a href="/visite/?service={nom}" data-langue="{code}">
+          <span class="heure">{lire_l_heure(code, s["debut"])}</span>
+          <img src="/images/services/{nom}.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async">
+          <h3>{titre}</h3>
+          <p>{texte}</p>
+          <p class="source">{oeuvre} <bdi>{s["source"]["ref"]}</bdi></p>
+          <span class="entrer-ici">{t["assister"]}</span>
+        </a>
+      </li>'''
+
+
+def journee(t):
+    services = "".join(service(t, nom, ciel) for nom, ciel in SERVICES_MONTRES)
+    avant, apres = t["avancer"]
+    return f'''<section class="jour" aria-labelledby="journee-titre">
+    <div class="ouverture">
+      <h2 id="journee-titre">{t["journee_titre"]}</h2>
+      <p>{t["journee_ouverture"]}</p>
+    </div>
+    <ol class="frise" tabindex="0" aria-labelledby="journee-titre">{services}
+    </ol>
+    <p class="suite">
+      <a class="entrer" href="/{t["chemin"]}journee/">{t["journee_toute"].format(nombre=len(SERVICES))}</a>
+      <span class="avancer" hidden><button type="button" data-sens="-1" aria-label="{avant}"></button><button type="button" data-sens="1" aria-label="{apres}"></button></span>
+    </p>
+  </section>'''
+
+
 def lishkot(t):
     reperes = "".join(repere(t, rang, c, x, y) for rang, (c, x, y) in enumerate(CHAMBRES, 1))
     chambres = "".join(carte_chambre(t, rang, c) for rang, (c, _, _) in enumerate(CHAMBRES, 1))
@@ -437,6 +529,8 @@ def page(code):
   </header>
 
   {kavana(t, "amida")}
+
+  {journee(t)}
 
   {lishkot(t)}
 

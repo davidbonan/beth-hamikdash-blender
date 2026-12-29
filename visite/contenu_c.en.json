@@ -74,7 +74,7 @@
   "mukhni": {
     "nom": "Mukhni of the Kiyor",
     "translit": "Mukhni",
-    "resume": "The mechanism installed by Ben Katin at the edge of the Kiyor: a wheel that lowers the basin into its well every evening, “so that its water not be disqualified by the night.” The Gemara names only the wheel (Yoma 37a); the well comes from Rashi. The tour shows it by day, the Kiyor hanging above its well: post, crossbeam and pulley, a wheel with handles whose drum winds the rope, four chains to the handles of the basin.",
+    "resume": "The mechanism installed by Ben Katin at the edge of the Kiyor: a wheel that lowers the basin into its well every evening, “so that its water not be disqualified by the night.” The Gemara names only the wheel (Yoma 37a); the well comes from Rashi. Before dawn, the tour shows the wheel raising it; by day, the Kiyor stays hanging above its well: post, crossbeam and pulley, a wheel with handles whose drum winds the rope, four chains to the handles of the basin.",
     "sources": [
       {"oeuvre": "Yoma", "ref": "3:10", "citation": "שֶׁלֹּא יִהְיוּ מֵימָיו נִפְסָלִין בְּלִינָה"},
       {"oeuvre": "Yoma", "ref": "37a", "citation": "מַאי מוּכְנִי? אָמַר אַבָּיֵי: גִּילְגְּלָא דַּהֲוָה מְשַׁקְּעָא לֵיהּ"},
@@ -89,7 +89,7 @@
   "magrefa": {
     "nom": "Magrefa",
     "translit": "Magrefa",
-    "resume": "When the kohanim reach the space between the Ulam and the Mizbeach, one of them takes the magrefa and throws it to the ground. In Jerusalem no one can hear his neighbour over it, and the crash serves as a signal: the kohanim come to bow down, the Levites to sing, and the head of the ma'amad stands the impure at the eastern gate (Tamid 5:6). It is a large utensil thrown to make a noise (Bartenura); Tosafot Yom Tov and the Rosh give it the shape of an ash shovel. The model lays it on the ground where it falls.",
+    "resume": "When the kohanim reach the space between the Ulam and the Mizbeach, one of them takes the magrefa and throws it to the ground. In Jerusalem no one can hear his neighbour over it, and the crash serves as a signal: the kohanim come to bow down, the Levites to sing, and the head of the ma'amad stands the impure at the eastern gate (Tamid 5:6). It is a large utensil thrown to make a noise (Bartenura); Tosafot Yom Tov and the Rosh give it the shape of an ash shovel. The tour shows it on the ground, where it falls; before the morning incense, a kohen is seen throwing it.",
     "cotes": [
       "on the ground between the Ulam and the Mizbeach, where it is thrown",
       "shaped like an ash shovel: a lid of thin metal, with a handle"
@@ -294,7 +294,7 @@
   "cohanim": {
     "nom": "Kohanim in their service garments",
     "translit": "Bigdei kehuna",
-    "resume": "An ordinary kohen serves in four garments of white linen: the kutonet, the mikhnasayim, the migba'at and the avnet. The kutonet falls to just above the heel and its sleeves to the wrist; the mikhnasayim reach from above the navel to the knee; the migba'at is a strip of linen that the sons of Aharon wind “like a hat”; the avnet, thirty-two amot long, is wound turn over turn at the height of the elbows. The kohen serves barefoot: nothing may come between him and the pavement. The tamid tour dresses its six kohanim this way: at the Kiyor, on the kevesh, at the altar's corner, on the altar and in the Heikhal — each has his own entry.",
+    "resume": "An ordinary kohen serves in four garments of white linen: the kutonet, the mikhnasayim, the migba'at and the avnet. The kutonet falls to just above the heel and its sleeves to the wrist; the mikhnasayim reach from above the navel to the knee; the migba'at is a strip of linen that the sons of Aharon wind “like a hat”; the avnet, thirty-two amot long, is wound turn over turn at the height of the elbows. The kohen serves barefoot: nothing may come between him and the pavement. The tour dresses all who serve this way, from the removal of the ashes before dawn to the limbs burning through the night; each main act has its own entry.",
     "cotes": [
       "kutonet: to just above the heel; sleeve to the wrist, as wide as the hand",
       "mikhnasayim: from above the navel to the knee",
@@ -342,7 +342,7 @@
   "kiddoush_yadayim": {
     "nom": "Kiddush yadayim veraglayim",
     "translit": "Kiddush yadayim veraglayim",
-    "resume": "Before any service, the kohen sanctifies his hands and feet with the water of the Kiyor: right hand laid on the right foot, left hand on the left foot, bending over, according to the Rambam. The Torah makes it a perpetual law, “that they die not,” and a service performed without this washing is invalid. It is the first act of the morning tamid: the one who won the removal of the ashes is told “take care not to touch the vessel before you have sanctified your hands and feet from the Kiyor.” The tamid tour places this kohen south of the Kiyor, bent over his feet.",
+    "resume": "Before any service, the kohen sanctifies his hands and feet with the water of the Kiyor: right hand laid on the right foot, left hand on the left foot, bending over, according to the Rambam. The Torah makes it a perpetual law, “that they die not,” and a service performed without this washing is invalid. It is the first act of the morning tamid: the one who won the removal of the ashes is told “take care not to touch the vessel before you have sanctified your hands and feet from the Kiyor.” The tamid tour places this kohen south of the Kiyor, bent over his feet; the free visit follows him from the start, alone, before dawn.",
     "cotes": [
       "hands and feet together, bending over",
       "right hand on the right foot, left hand on the left foot",
@@ -362,7 +362,7 @@
   "aliyat_hakevesh": {
     "nom": "Going up the kevesh",
     "translit": "Aliyat hakevesh",
-    "resume": "One does not go up to the altar by steps — “you shall not go up by steps to My altar” — but by the kevesh, the ramp thirty-two amot by sixteen set against the south of the altar. All who go up to the altar go up by the right, go around and come down by the left, except for three services where one returns the way one came. The tamid tour has this kohen go up the east side of the ramp and down the west, in a loop: he is the kohen of the terumat hadeshen, going up with the silver machta in hand, alone, by the light of the ma'arakha (Tamid 1:4).",
+    "resume": "One does not go up to the altar by steps — “you shall not go up by steps to My altar” — but by the kevesh, the ramp thirty-two amot by sixteen set against the south of the altar. All who go up to the altar go up by the right, go around and come down by the left, except for three services where one returns the way one came. The tamid tour has this kohen go up the east side of the ramp and down the west, in a loop: he is the kohen of the terumat hadeshen, going up with the silver machta in hand, alone, by the light of the ma'arakha (Tamid 1:4). Before dawn, the free visit plays his whole service: the coals taken from the altar, then set down on the floor, three tefachim from the kevesh.",
     "cotes": [
       "kevesh: 32 amot long, 16 wide, south of the altar",
       "up by the right, down by the left",
@@ -375,13 +375,13 @@
       {"oeuvre": "Zeva'him", "ref": "6:3", "citation": "כָּל הָעוֹלִים לַמִּזְבֵּחַ, עוֹלִין דֶּרֶךְ יָמִין, וּמַקִּיפִין וְיוֹרְדִין דֶּרֶךְ שְׂמֹאל"},
       {"oeuvre": "Tamid", "ref": "1:4", "citation": "נָטַל מַחְתַּת הַכֶּסֶף וְעָלָה לְרֹאשׁ הַמִּזְבֵּחַ… אֵין אָדָם נִכְנָס עִמּוֹ, וְלֹא נֵר בְּיָדוֹ, אֶלָּא מְהַלֵּךְ לְאוֹר הַמַּעֲרָכָה"}
     ],
-    "note": "Tour's choice: the machta keeps its coals on the way up as on the way down, though he goes up with the pan empty and comes down loaded; and he circles the ramp in a loop, to show its direction."
+    "note": "Tour's choice: on the guided route, the machta keeps its coals on the way up as on the way down, though he goes up with the pan empty and comes down loaded; and he circles the ramp in a loop, to show its direction."
   },
 
   "zerika": {
     "nom": "Zerikat hadam",
     "translit": "Zerikat hadam",
-    "resume": "The blood of the tamid, received in the mizrak at the slaughter, is carried to the north-east corner of the altar, then to the south-west corner: two applications “that are four,” each touching two faces of the altar. The rest of the blood is poured on the southern yesod. The free visit, at the hour of the zerika, and the tamid tour place this kohen at the north-east corner, the mizrak in his right hand.",
+    "resume": "The blood of the tamid, received in the mizrak at the slaughter, is carried to the north-east corner of the altar, then to the south-west corner: two applications “that are four,” each touching two faces of the altar. The rest of the blood is poured on the southern yesod. The tamid tour places this kohen at the north-east corner, the mizrak in his right hand; the free visit, at the hour of the zerika, plays both applications and the pouring of the remaining blood.",
     "cotes": [
       "north-east corner, then south-west",
       "two applications that are four",
@@ -391,13 +391,13 @@
       {"oeuvre": "Tamid", "ref": "4:1", "citation": "שָׁחַט הַשּׁוֹחֵט, וְקִבֵּל הַמְקַבֵּל. בָּא לוֹ לְקֶרֶן מִזְרָחִית צְפוֹנִית, וְנוֹתֵן מִזְרָחָה צָפוֹנָה. מַעֲרָבִית דְּרוֹמִית, וְנוֹתֵן מַעֲרָבָה דָרוֹמָה. שְׁיָרֵי הַדָּם הָיָה שׁוֹפֵךְ עַל יְסוֹד דְּרוֹמִית"},
       {"oeuvre": "Zeva'him", "ref": "5:4", "citation": "הָעוֹלָה, קָדְשֵׁי קָדָשִׁים, שְׁחִיטָתָהּ בַּצָּפוֹן… וְדָמָהּ טָעוּן שְׁתֵּי מַתָּנוֹת שֶׁהֵן אַרְבַּע"}
     ],
-    "note": "Tour's choice: the kohen holds the mizrak before him, between two applications; the Mishna gives the corners and the order, not the gesture. The shape of the mizrak is also a choice."
+    "note": "Tour's choice: on the guided route, the kohen holds the mizrak before him, between two applications; the Mishna gives the corners and the order, not the gesture. The shape of the mizrak is also a choice."
   },
 
   "melihat_haevarim": {
     "nom": "Salting the limbs",
     "translit": "Melichat haevarim",
-    "resume": "“With all your offerings you shall offer salt.” The nine kohanim who received the limbs of the tamid carry them to the kevesh, lay them on its lower half, on the west side, and salt them: that is where a heap of salt sits on the ramp. The limbs wait there while the kohanim recite the Shema in the Lishkat HaGazit; they go up onto the fire only after the incense. The tamid tour places a kohen on the ramp, a foreleg in hand, taking the salt and scattering it.",
+    "resume": "“With all your offerings you shall offer salt.” The nine kohanim who received the limbs of the tamid carry them to the kevesh, lay them on its lower half, on the west side, and salt them: that is where a heap of salt sits on the ramp. The limbs wait there while the kohanim recite the Shema in the Lishkat HaGazit; they go up onto the fire only after the incense. The tamid tour places a kohen on the ramp, a foreleg in hand, taking the salt and scattering it; the free visit shows all nine, in line.",
     "cotes": [
       "lower half of the kevesh, west side",
       "salt in three places: the Lishkat HaMelach, the kevesh, the top of the altar",
@@ -409,13 +409,13 @@
       {"oeuvre": "Mena'hot", "ref": "21b", "citation": "בִּשְׁלֹשָׁה מְקוֹמוֹת הַמֶּלַח נְתוּנָה: בְּלִשְׁכַּת הַמֶּלַח, וְעַל גַּבֵּי הַכֶּבֶשׁ, וּבְרֹאשׁוֹ שֶׁל מִזְבֵּחַ"},
       {"oeuvre": "Tamid", "ref": "7:3", "citation": "וְכָךְ הָיוּ מוֹשִׁיטִין לוֹ שְׁאָר כָּל הָאֵבָרִין, וְהוּא סוֹמֵךְ עֲלֵיהֶן וְזוֹרְקָן"}
     ],
-    "note": "Tour's choice: a single kohen and a single foreleg, for the gesture; the Mishna lines up nine, each with his share — the second carries the two forelegs."
+    "note": "Tour's choice: on the guided route, a single kohen and a single foreleg, for the gesture; the Mishna lines up nine, each with his share — the second carries the two forelegs."
   },
 
   "siddour_hamaarakha": {
     "nom": "Siddur hama'arakha",
     "translit": "Siddur hama'arakha",
-    "resume": "“The kohen shall burn wood on it every morning.” The ashes removed, the kohanim carry the logs up onto the altar to set up the great ma'arakha, on the east of the hearth, its face turned eastward. Any wood is fit except olive and vine; they usually took young branches of fig, of nut and of pine. The tamid tour places a kohen on the altar, a log in his arms, lowering it toward the pile before straightening up.",
+    "resume": "“The kohen shall burn wood on it every morning.” The ashes removed, the kohanim carry the logs up onto the altar to set up the great ma'arakha, on the east of the hearth, its face turned eastward. Any wood is fit except olive and vine; they usually took young branches of fig, of nut and of pine. The tamid tour places a kohen on the altar, a log in his arms, lowering it toward the pile before straightening up; the free visit shows the whole work, the great ma'arakha, the one for the incense and the two logs laid on top.",
     "cotes": [
       "the great ma'arakha on the eastern side of the altar top, facing east",
       "any wood except olive and vine",
@@ -426,13 +426,13 @@
       {"oeuvre": "Tamid", "ref": "2:3", "citation": "הֵחֵלּוּ מַעֲלִין בְּגִזְרִין לְסַדֵּר אֵשׁ הַמַּעֲרָכָה… כָּל הָעֵצִים כְּשֵׁרִין לַמַּעֲרָכָה, חוּץ מִשֶּׁל זַיִת וְשֶׁל גֶּפֶן"},
       {"oeuvre": "Tamid", "ref": "2:4", "citation": "סִדֵּר הַמַּעֲרָכָה גְדוֹלָה מִזְרָחָה, וַחֲזִיתָהּ מִזְרָחָה"}
     ],
-    "note": "Tour's choice: a single kohen; the Mishna says “they began to bring up the logs,” in the plural."
+    "note": "Tour's choice: on the guided route, a single kohen; the Mishna says “they began to bring up the logs,” in the plural."
   },
 
   "hatavat_hanerot": {
     "nom": "Hatavat hanerot",
     "translit": "Hatavat hanerot",
-    "resume": "The one who won the cleaning of the Menorah enters the Heikhal. If he finds the two eastern lamps burning, he cleans the other five — burnt wicks and ashes into the kuz, fresh oil and wick — and leaves those two; he then returns to the two eastern lamps: according to Tamid 6:1, before the incense, he cleans the eastern one and leaves the western one burning; according to the Rambam (Temidin 6:4), after the incense, he tends both. Before the Menorah stands a stone with three steps on which he stands; he sets the kuz on the second. The tamid tour places this kohen on the top step of the stone, facing the lamps; the kuz waits on the second step.",
+    "resume": "The one who won the cleaning of the Menorah enters the Heikhal. If he finds the two eastern lamps burning, he cleans the other five — burnt wicks and ashes into the kuz, fresh oil and wick — and leaves those two; he then returns to the two eastern lamps: according to Tamid 6:1, before the incense, he cleans the eastern one and leaves the western one burning; according to the Rambam (Temidin 6:4), after the incense, he tends both. Before the Menorah stands a stone with three steps on which he stands; he sets the kuz on the second. The tamid tour places this kohen on the top step of the stone, facing the lamps; the kuz waits on the second step; the free visit shows him lamp after lamp, at dawn and again before the incense.",
     "cotes": [
       "five lamps, then two",
       "the kuz set on the second step of the stone",
@@ -478,7 +478,7 @@
       {"oeuvre": "Middot", "ref": "1:2", "citation": "אִישׁ הַר הַבַּיִת הָיָה מְחַזֵּר עַל כָּל מִשְׁמָר וּמִשְׁמָר, וַאֲבוּקוֹת דּוֹלְקִין לְפָנָיו… נִכָּר שֶׁהוּא יָשֵׁן, חוֹבְטוֹ בְמַקְלוֹ"},
       {"oeuvre": "Tamid", "ref": "1:1", "citation": "בִּשְׁלשָׁה מְקוֹמוֹת הַכֹּהֲנִים שׁוֹמְרִים בְּבֵית הַמִּקְדָּשׁ. בְּבֵית אַבְטִינָס, בְּבֵית הַנִּיצוֹץ וּבְבֵית הַמּוֹקֵד"}
     ],
-    "note": "Tour's choice: the Nikanor Gate for this post, one of the five; the Mishna's watch is at night, and the tour shows him by day. His linen kutonet is a choice, as for the singers."
+    "note": "Tour's choice: the Nikanor Gate for this post, one of the five. His linen kutonet is a choice, as for the singers."
   },
 
   "anshei_maamad": {
@@ -1243,7 +1243,7 @@
       {"oeuvre": "Rambam 'Haguiga", "ref": "3:3", "citation": "בְּמוֹצָאֵי יוֹם טוֹב הָרִאשׁוֹן שֶׁל חַג הַסֻּכּוֹת שֶׁהוּא תְּחִלַּת יְמֵי חֻלּוֹ שֶׁל מוֹעֵד שֶׁל שָׁנָה שְׁמִינִית. וְהַמֶּלֶךְ הוּא שֶׁיִּקְרָא בְּאָזְנֵיהֶם. וּבְעֶזְרַת הַנָּשִׁים הָיוּ קוֹרִין"},
       {"oeuvre": "Rambam 'Haguiga", "ref": "3:4", "citation": "תּוֹקְעִין בַּחֲצוֹצְרוֹת בְּכָל יְרוּשָׁלַיִם כְּדֵי לְהַקְהִיל אֶת הָעָם"}
     ],
-    "note": "Tour's choice: the hour — no source gives it, and the tour only has morning light."
+    "note": "Tour's choice: the hour — no source gives it; the tour shows it by day."
   },
 
   "bimat_hamelekh": {
@@ -1665,7 +1665,7 @@
         "citation": "תָּמִיד נִשְׁחָט בִּשְׁמוֹנֶה וּמֶחֱצָה וְקָרֵב בְּתֵשַׁע וּמֶחֱצָה"
       }
     ],
-    "note": "Kept for the ring: the first of the second row, following the Mefaresh; others read the second of the first row. The tour's choice: three kohanim, only one of those who hold the lamb."
+    "note": "Kept for the ring: the first of the second row, following the Mefaresh; others read the second of the first row. The tour's choice: only one of those who hold the lamb."
   },
   "birkat_cohanim": {
     "nom": "Birkat kohanim",
@@ -1693,6 +1693,6 @@
         "citation": "וּמַגְבִּיהִין יְדֵיהֶם לְמַעְלָה עַל גַּבֵּי רָאשֵׁיהֶן וְאֶצְבְּעוֹתֵיהֶן פְּשׁוּטוֹת"
       }
     ],
-    "note": "Kept: the Rambam's order (Temidin 6:5), after the limbs go up and before the wine; the Mishnah tells it before the limbs. The tour's choice: six kohanim, on the highest step; the five who hold the vessels to the south of their brothers are not shown."
+    "note": "Kept: the Rambam's order (Temidin 6:5), after the limbs go up and before the wine; the Mishnah tells it before the limbs. The tour's choice: nine kohanim on the highest step; the five who hold the vessels stand to the south of their brothers (Tamid 7:2)."
   }
 }

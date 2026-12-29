@@ -643,12 +643,25 @@
         "tzoarei_haleviim",
         "anshei_maamad"
       ],
-      "station": "leviim"
+      "station": "leviim",
+      "point": [
+        -20,
+        17
+      ],
+      "sol": 0,
+      "cible": [
+        -10,
+        3.2,
+        8
+      ]
     },
     {
       "id": "korbanot_hayakhid",
       "debut": 9.2,
       "fin": 11.6,
+      "montre": [
+        "cohanim"
+      ],
       "figurants": [
         "zerika",
         "kiddoush_yadayim",

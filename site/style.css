@@ -107,6 +107,39 @@ img { display: block; }
   .kavana > *, .kavana blockquote > * { animation: paraitre linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
 }
 
+/* ---- la journée ---- */
+.jour { padding: clamp(72px, 12vh, 140px) 0 clamp(72px, 12vh, 140px); scroll-snap-align: start; }
+.jour .ouverture { padding-inline: var(--marge); max-width: calc(var(--colonne) + 2 * var(--marge)); padding-bottom: clamp(28px, 5vh, 56px); }
+.frise {
+  display: flex; list-style: none; margin: 0; padding: 0 max(var(--marge), 50vw - var(--colonne) / 2);
+  overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: max(var(--marge), 50vw - var(--colonne) / 2); scrollbar-width: none;
+}
+.frise::-webkit-scrollbar { display: none; }
+.frise li { flex: 0 0 clamp(270px, 30vw, 400px); scroll-snap-align: start; }
+.frise a { display: block; padding-inline-end: clamp(18px, 2vw, 28px); text-decoration: none; }
+.frise .heure {
+  position: relative; display: block; padding-bottom: 16px; margin-bottom: 18px; font-family: "Marcellus", serif;
+  font-size: clamp(22px, 2.2vw, 30px); line-height: 1; font-variant-numeric: lining-nums tabular-nums;
+}
+/* Le fil du jour court d'un service au suivant, à la couleur du ciel de chaque heure. */
+.frise .heure::after { content: ""; position: absolute; bottom: 0; inset-inline: 0 calc(-1 * clamp(18px, 2vw, 28px)); height: 3px; background: var(--ciel); }
+.frise img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; background: #1b1814; transition: filter .4s ease; }
+.frise a:hover img { filter: brightness(1.12); }
+.frise h3 { margin-top: 16px; font-size: clamp(19px, 1.5vw, 23px); line-height: 1.2; text-wrap: balance; }
+.frise p { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--lin-sourd); }
+.frise .source { margin-top: 6px; font-size: 13px; }
+.frise a:hover .entrer-ici { color: var(--or-clair); border-color: var(--or); }
+.suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; max-width: calc(var(--colonne) + 2 * var(--marge)); margin: clamp(28px, 5vh, 52px) auto 0; padding: 0 var(--marge); }
+.avancer { display: flex; gap: 8px; }
+.avancer[hidden] { display: none; }
+.avancer button { width: 46px; height: 46px; padding: 0; border: 1px solid var(--trait); background: none; color: var(--lin); cursor: pointer; transition: border-color .25s ease, opacity .25s ease; }
+.avancer button:hover { border-color: var(--or); }
+.avancer button:disabled { opacity: .3; cursor: default; }
+.avancer button::before { content: ""; display: block; width: 9px; height: 9px; margin: auto; border: solid currentColor; border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.avancer button[data-sens="-1"]::before { rotate: -135deg; }
+:root[dir="rtl"] .avancer button::before { rotate: -135deg; }
+:root[dir="rtl"] .avancer button[data-sens="-1"]::before { rotate: 45deg; }
+
 /* ---- les lishkot ---- */
 .lishkot { position: relative; scroll-snap-align: start; }
 .plongee { position: relative; display: flex; flex-direction: column; }
@@ -114,7 +147,7 @@ img { display: block; }
   --zoom: 1; --fy: .52;
   --ih: calc(max(100cqh, min(55.83cqw, 116cqh)) * var(--zoom));
   --iw: calc(var(--ih) * 1.791);
-  --gauche: clamp(100cqw - var(--iw), min(50cqw - .4 * var(--iw), 100cqw - .83 * var(--iw)), 0px);
+  --gauche: clamp(100cqw - var(--iw), 50cqw - .727 * var(--iw), 0px);
   --haut: clamp(100cqh - var(--ih), 50cqh - var(--fy) * var(--ih), 0px);
   position: relative; height: 100svh; container-type: size; overflow: hidden; background: var(--nuit); isolation: isolate;
 }
@@ -125,7 +158,7 @@ img { display: block; }
 .cadre::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse 42% 34% at 0% 0%, rgba(16,14,11,.78), rgba(16,14,11,0)),
+    radial-gradient(ellipse 52% 52% at 0% 0%, rgba(16,14,11,.92) 30%, rgba(16,14,11,0)),
     linear-gradient(to right, rgba(16,14,11,.82) 0%, rgba(16,14,11,.45) 22%, rgba(16,14,11,0) 34%),
     linear-gradient(to bottom, var(--nuit) 0%, rgba(16,14,11,0) 16%, rgba(16,14,11,0) 84%, var(--nuit) 100%);
 }
@@ -155,7 +188,7 @@ img { display: block; }
 .lishkot .entete { position: absolute; top: clamp(24px, 5vh, 56px); inset-inline-start: var(--marge); max-width: min(24em, 28vw); text-shadow: 0 1px 12px rgba(16,14,11,.7); }
 :root[dir="rtl"] .lishkot .entete { inset-inline-start: auto; left: var(--marge); }
 .lishkot .entete h2 { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; }
-.lishkot .entete p { margin-top: 10px; color: var(--lin-sourd); font-size: 16px; }
+.lishkot .entete p { margin-top: 10px; color: rgba(246, 241, 230, .84); font-size: 16px; }
 .chambres {
   position: absolute; bottom: clamp(28px, 7vh, 72px); left: var(--marge); width: min(22em, 26vw);
   display: grid; list-style: none; margin: 0; padding: 0;
@@ -308,7 +341,7 @@ img { display: block; }
 }
 
 @media (max-width: 860px) {
-  .cadre { --zoom: 1.15; height: auto; aspect-ratio: 5 / 4; }
+  .cadre { --zoom: 1.65; height: auto; aspect-ratio: 5 / 4; }
   .cadre::after { background: linear-gradient(to bottom, rgba(16,14,11,0) 92%, var(--nuit) 100%); }
   .repere { width: 22px; height: 22px; font-size: 11px; }
   .repere .nom { display: none; }

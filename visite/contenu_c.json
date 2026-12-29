@@ -74,7 +74,7 @@
   "mukhni": {
     "he": "מוכני",
     "translit": "Mukhni",
-    "resume": "Le mécanisme installé par Ben Katin au bord du Kiyor : une roue qui fait descendre le bassin dans son puits chaque soir, « pour que son eau ne soit pas disqualifiée par la nuit ». La guemara ne nomme que la roue (Yoma 37a) ; le puits vient de Rashi. La visite le montre de jour, le Kiyor suspendu au-dessus de son puits : poteau, potence et poulie, une roue à poignées dont le tambour enroule la corde, quatre chaînes aux anses de la cuve.",
+    "resume": "Le mécanisme installé par Ben Katin au bord du Kiyor : une roue qui fait descendre le bassin dans son puits chaque soir, « pour que son eau ne soit pas disqualifiée par la nuit ». La guemara ne nomme que la roue (Yoma 37a) ; le puits vient de Rashi. Avant l'aube, la visite montre la roue qui le remonte ; de jour, le Kiyor reste suspendu au-dessus de son puits : poteau, potence et poulie, une roue à poignées dont le tambour enroule la corde, quatre chaînes aux anses de la cuve.",
     "cotes": [],
     "sources": [
       {"oeuvre": "Yoma", "ref": "3:10", "citation": "שֶׁלֹּא יִהְיוּ מֵימָיו נִפְסָלִין בְּלִינָה"},
@@ -90,7 +90,7 @@
   "magrefa": {
     "he": "מגרפה",
     "translit": "Magrefa",
-    "resume": "Quand les cohanim arrivent entre l'Oulam et le Mizbea'h, l'un d'eux prend la magrefa et la jette à terre. Dans Jérusalem, on n'entend plus son voisin, et ce fracas sert de signal : les cohanim viennent se prosterner, les Léviim chanter, et le chef du ma'amad place les impurs à la porte de l'est (Tamid 5:6). C'est un grand ustensile qu'on jette pour faire du bruit (Bartenura) ; Tosfot Yom Tov et le Rosh lui donnent la forme d'une pelle à cendres. Le modèle la pose au sol, là où elle tombe.",
+    "resume": "Quand les cohanim arrivent entre l'Oulam et le Mizbea'h, l'un d'eux prend la magrefa et la jette à terre. Dans Jérusalem, on n'entend plus son voisin, et ce fracas sert de signal : les cohanim viennent se prosterner, les Léviim chanter, et le chef du ma'amad place les impurs à la porte de l'est (Tamid 5:6). C'est un grand ustensile qu'on jette pour faire du bruit (Bartenura) ; Tosfot Yom Tov et le Rosh lui donnent la forme d'une pelle à cendres. La visite la montre à terre, là où elle tombe ; avant l'encens du matin, on voit un cohen la jeter.",
     "cotes": [
       "à terre entre l'Oulam et le Mizbea'h, là où on la jette",
       "la forme d'une pelle à cendres : un couvercle de métal mince, avec un manche"
@@ -296,7 +296,7 @@
   "cohanim": {
     "he": "בגדי כהונה",
     "translit": "Bigdei kehouna",
-    "resume": "Le cohen hedyot sert en quatre vêtements de lin blanc : la kutonet, les mikhnasayim, la migba'at et l'avnet. La kutonet tombe jusqu'au-dessus du talon et ses manches jusqu'au poignet ; les mikhnasayim couvrent d'au-dessus du nombril jusqu'au genou ; la migba'at est une bande de lin que les fils d'Aharon enroulent « comme un chapeau » ; l'avnet, long de trente-deux amot, s'enroule tour sur tour à hauteur des coudes. Le cohen sert pieds nus : rien ne doit le séparer du dallage. Le parcours du tamid habille ainsi ses six cohanim : au Kiyor, sur le kevesh, à l'angle de l'autel, sur l'autel et dans le Heikhal — chacun a sa fiche.",
+    "resume": "Le cohen hedyot sert en quatre vêtements de lin blanc : la kutonet, les mikhnasayim, la migba'at et l'avnet. La kutonet tombe jusqu'au-dessus du talon et ses manches jusqu'au poignet ; les mikhnasayim couvrent d'au-dessus du nombril jusqu'au genou ; la migba'at est une bande de lin que les fils d'Aharon enroulent « comme un chapeau » ; l'avnet, long de trente-deux amot, s'enroule tour sur tour à hauteur des coudes. Le cohen sert pieds nus : rien ne doit le séparer du dallage. La visite habille ainsi tous ceux qui servent, du retrait des cendres avant l'aube aux membres brûlés la nuit ; chaque grand geste a sa fiche.",
     "cotes": [
       "kutonet : jusqu'au-dessus du talon ; manche jusqu'au poignet, large comme la main",
       "mikhnasayim : d'au-dessus du nombril jusqu'au genou",
@@ -344,7 +344,7 @@
   "kiddoush_yadayim": {
     "he": "קידוש ידיים ורגליים",
     "translit": "Kiddoush yadayim veraglayim",
-    "resume": "Avant tout service, le cohen sanctifie ses mains et ses pieds à l'eau du Kiyor : la main droite posée sur le pied droit, la main gauche sur le pied gauche, penché, selon le Rambam. La Torah en fait une loi perpétuelle, « pour qu'ils ne meurent pas », et un service accompli sans ce lavage est invalide. C'est le premier geste du tamid du matin : celui qui a gagné le retrait des cendres s'entend dire « garde-toi de toucher l'ustensile avant d'avoir sanctifié tes mains et tes pieds au Kiyor ». Le parcours du tamid pose ce cohen au sud du Kiyor, penché sur ses pieds.",
+    "resume": "Avant tout service, le cohen sanctifie ses mains et ses pieds à l'eau du Kiyor : la main droite posée sur le pied droit, la main gauche sur le pied gauche, penché, selon le Rambam. La Torah en fait une loi perpétuelle, « pour qu'ils ne meurent pas », et un service accompli sans ce lavage est invalide. C'est le premier geste du tamid du matin : celui qui a gagné le retrait des cendres s'entend dire « garde-toi de toucher l'ustensile avant d'avoir sanctifié tes mains et tes pieds au Kiyor ». Le parcours du tamid pose ce cohen au sud du Kiyor, penché sur ses pieds ; la visite libre le suit depuis le départ, seul, avant l'aube.",
     "cotes": [
       "mains et pieds ensemble, penché",
       "main droite sur le pied droit, main gauche sur le pied gauche",
@@ -364,7 +364,7 @@
   "aliyat_hakevesh": {
     "he": "העלייה בכבש",
     "translit": "Aliyat hakevesh",
-    "resume": "On ne monte pas à l'autel par des marches — « tu ne monteras pas à mon autel par des degrés » — mais par le kevesh, la rampe de trente-deux amot sur seize adossée au sud de l'autel. Tous ceux qui montent à l'autel montent par la droite, en font le tour et redescendent par la gauche, hors trois services où l'on revient sur ses pas. Le parcours du tamid fait monter ce cohen par le côté est de la rampe et redescendre par l'ouest, en boucle : c'est celui de la terumat hadeshen, qui monte la ma'hta d'argent en main, seul, à la lumière de la ma'arakha (Tamid 1:4).",
+    "resume": "On ne monte pas à l'autel par des marches — « tu ne monteras pas à mon autel par des degrés » — mais par le kevesh, la rampe de trente-deux amot sur seize adossée au sud de l'autel. Tous ceux qui montent à l'autel montent par la droite, en font le tour et redescendent par la gauche, hors trois services où l'on revient sur ses pas. Le parcours du tamid fait monter ce cohen par le côté est de la rampe et redescendre par l'ouest, en boucle : c'est celui de la terumat hadeshen, qui monte la ma'hta d'argent en main, seul, à la lumière de la ma'arakha (Tamid 1:4). La visite libre, avant l'aube, joue tout son service : les braises prises sur l'autel, puis déposées à terre, à trois tefa'him du kevesh.",
     "cotes": [
       "kevesh : 32 amot de long, 16 de large, au sud de l'autel",
       "montée par la droite, descente par la gauche",
@@ -377,13 +377,13 @@
       {"oeuvre": "Zeva'him", "ref": "6:3", "citation": "כָּל הָעוֹלִים לַמִּזְבֵּחַ, עוֹלִין דֶּרֶךְ יָמִין, וּמַקִּיפִין וְיוֹרְדִין דֶּרֶךְ שְׂמֹאל"},
       {"oeuvre": "Tamid", "ref": "1:4", "citation": "נָטַל מַחְתַּת הַכֶּסֶף וְעָלָה לְרֹאשׁ הַמִּזְבֵּחַ… אֵין אָדָם נִכְנָס עִמּוֹ, וְלֹא נֵר בְּיָדוֹ, אֶלָּא מְהַלֵּךְ לְאוֹר הַמַּעֲרָכָה"}
     ],
-    "note": "Choix de la visite : la ma'hta garde ses braises à la montée comme à la descente, alors qu'il monte la pelle vide et redescend chargé ; et il tourne en boucle sur la rampe, pour en montrer le sens."
+    "note": "Choix de la visite : au parcours, la ma'hta garde ses braises à la montée comme à la descente, alors qu'il monte la pelle vide et redescend chargé ; et il tourne en boucle sur la rampe, pour en montrer le sens."
   },
 
   "zerika": {
     "he": "זריקת הדם",
     "translit": "Zerikat hadam",
-    "resume": "Le sang du tamid, reçu dans le mizrak à l'égorgement, est porté au coin nord-est de l'autel, puis au coin sud-ouest : deux aspersions « qui en font quatre », chacune touchant deux faces de l'autel. Le reste du sang se verse sur le yessod sud. La visite libre, à l'heure de la zerika, et le parcours du tamid posent ce cohen au coin nord-est, le mizrak dans la main droite.",
+    "resume": "Le sang du tamid, reçu dans le mizrak à l'égorgement, est porté au coin nord-est de l'autel, puis au coin sud-ouest : deux aspersions « qui en font quatre », chacune touchant deux faces de l'autel. Le reste du sang se verse sur le yessod sud. Le parcours du tamid pose ce cohen au coin nord-est, le mizrak dans la main droite ; la visite libre, à l'heure de la zerika, joue les deux aspersions et le reste du sang versé.",
     "cotes": [
       "coin nord-est, puis sud-ouest",
       "deux aspersions qui en font quatre",
@@ -393,13 +393,13 @@
       {"oeuvre": "Tamid", "ref": "4:1", "citation": "שָׁחַט הַשּׁוֹחֵט, וְקִבֵּל הַמְקַבֵּל. בָּא לוֹ לְקֶרֶן מִזְרָחִית צְפוֹנִית, וְנוֹתֵן מִזְרָחָה צָפוֹנָה. מַעֲרָבִית דְּרוֹמִית, וְנוֹתֵן מַעֲרָבָה דָרוֹמָה. שְׁיָרֵי הַדָּם הָיָה שׁוֹפֵךְ עַל יְסוֹד דְּרוֹמִית"},
       {"oeuvre": "Zeva'him", "ref": "5:4", "citation": "הָעוֹלָה, קָדְשֵׁי קָדָשִׁים, שְׁחִיטָתָהּ בַּצָּפוֹן… וְדָמָהּ טָעוּן שְׁתֵּי מַתָּנוֹת שֶׁהֵן אַרְבַּע"}
     ],
-    "note": "Choix de la visite : le cohen tient le mizrak devant lui, entre deux aspersions ; la Mishna donne les coins et l'ordre, pas le geste. La forme du mizrak est aussi un choix."
+    "note": "Choix de la visite : au parcours, le cohen tient le mizrak devant lui, entre deux aspersions ; la Mishna donne les coins et l'ordre, pas le geste. La forme du mizrak est aussi un choix."
   },
 
   "melihat_haevarim": {
     "he": "מליחת האברים",
     "translit": "Meli'hat haevarim",
-    "resume": "« Sur tout ton sacrifice tu offriras du sel. » Les neuf cohanim qui ont reçu les membres du tamid les portent au kevesh, les déposent sur sa moitié basse, du côté ouest, et les salent : c'est là qu'un tas de sel est posé sur la rampe. Les membres attendent ainsi pendant que les cohanim lisent le Shema dans la Lishkat HaGazit ; ils ne monteront sur le feu qu'après l'encens. Le parcours du tamid pose un cohen sur la rampe, une patte avant à la main, qui prend le sel et le répand.",
+    "resume": "« Sur tout ton sacrifice tu offriras du sel. » Les neuf cohanim qui ont reçu les membres du tamid les portent au kevesh, les déposent sur sa moitié basse, du côté ouest, et les salent : c'est là qu'un tas de sel est posé sur la rampe. Les membres attendent ainsi pendant que les cohanim lisent le Shema dans la Lishkat HaGazit ; ils ne monteront sur le feu qu'après l'encens. Le parcours du tamid pose un cohen sur la rampe, une patte avant à la main, qui prend le sel et le répand ; la visite libre les montre tous les neuf, en file.",
     "cotes": [
       "moitié basse du kevesh, côté ouest",
       "le sel en trois lieux : la Lishkat HaMela'h, le kevesh, le sommet de l'autel",
@@ -411,13 +411,13 @@
       {"oeuvre": "Mena'hot", "ref": "21b", "citation": "בִּשְׁלֹשָׁה מְקוֹמוֹת הַמֶּלַח נְתוּנָה: בְּלִשְׁכַּת הַמֶּלַח, וְעַל גַּבֵּי הַכֶּבֶשׁ, וּבְרֹאשׁוֹ שֶׁל מִזְבֵּחַ"},
       {"oeuvre": "Tamid", "ref": "7:3", "citation": "וְכָךְ הָיוּ מוֹשִׁיטִין לוֹ שְׁאָר כָּל הָאֵבָרִין, וְהוּא סוֹמֵךְ עֲלֵיהֶן וְזוֹרְקָן"}
     ],
-    "note": "Choix de la visite : un seul cohen et une seule patte, pour le geste ; la Mishna en met neuf en rang, chacun avec sa part — le deuxième porte les deux pattes avant."
+    "note": "Choix de la visite : au parcours, un seul cohen et une seule patte, pour le geste ; la Mishna en met neuf en rang, chacun avec sa part — le deuxième porte les deux pattes avant."
   },
 
   "siddour_hamaarakha": {
     "he": "סידור המערכה",
     "translit": "Siddour hama'arakha",
-    "resume": "« Le cohen y fera brûler du bois, matin après matin. » Les cendres retirées, les cohanim montent les bûches sur l'autel pour dresser la grande ma'arakha, à l'est du foyer, sa face tournée vers l'est. Tout bois convient sauf l'olivier et la vigne ; on prenait d'ordinaire des branches de figuier, de noyer et de pin. Le parcours du tamid pose un cohen sur l'autel, une bûche dans les bras, qu'il abaisse vers le tas avant de se redresser.",
+    "resume": "« Le cohen y fera brûler du bois, matin après matin. » Les cendres retirées, les cohanim montent les bûches sur l'autel pour dresser la grande ma'arakha, à l'est du foyer, sa face tournée vers l'est. Tout bois convient sauf l'olivier et la vigne ; on prenait d'ordinaire des branches de figuier, de noyer et de pin. Le parcours du tamid pose un cohen sur l'autel, une bûche dans les bras, qu'il abaisse vers le tas avant de se redresser ; la visite libre montre tout le travail, la grande ma'arakha, celle de l'encens et les deux bûches du dessus.",
     "cotes": [
       "la grande ma'arakha sur le côté est du sommet de l'autel, face à l'est",
       "tout bois sauf l'olivier et la vigne",
@@ -428,13 +428,13 @@
       {"oeuvre": "Tamid", "ref": "2:3", "citation": "הֵחֵלּוּ מַעֲלִין בְּגִזְרִין לְסַדֵּר אֵשׁ הַמַּעֲרָכָה… כָּל הָעֵצִים כְּשֵׁרִין לַמַּעֲרָכָה, חוּץ מִשֶּׁל זַיִת וְשֶׁל גֶּפֶן"},
       {"oeuvre": "Tamid", "ref": "2:4", "citation": "סִדֵּר הַמַּעֲרָכָה גְדוֹלָה מִזְרָחָה, וַחֲזִיתָהּ מִזְרָחָה"}
     ],
-    "note": "Choix de la visite : un cohen seul ; la Mishna dit « ils commencèrent à monter les bûches », au pluriel."
+    "note": "Choix de la visite : au parcours, un cohen seul ; la Mishna dit « ils commencèrent à monter les bûches », au pluriel."
   },
 
   "hatavat_hanerot": {
     "he": "הטבת הנרות",
     "translit": "Hatavat hanerot",
-    "resume": "Celui qui a gagné le nettoyage de la Menora entre dans le Heikhal. S'il trouve les deux lampes de l'est allumées, il nettoie les cinq autres — mèches brûlées et cendres dans le kouz, huile et mèche neuves — et laisse celles-là ; il revient ensuite aux deux lampes de l'est : selon Tamid 6:1, avant l'encens, il nettoie l'orientale et laisse l'occidentale allumée ; selon le Rambam (Temidin 6:4), après l'encens, il arrange les deux. Devant la Menora, une pierre à trois marches sur laquelle il se tient ; il pose le kouz sur la deuxième. Le parcours du tamid pose ce cohen sur la marche haute de la pierre, face aux lampes ; le kouz attend sur la deuxième marche.",
+    "resume": "Celui qui a gagné le nettoyage de la Menora entre dans le Heikhal. S'il trouve les deux lampes de l'est allumées, il nettoie les cinq autres — mèches brûlées et cendres dans le kouz, huile et mèche neuves — et laisse celles-là ; il revient ensuite aux deux lampes de l'est : selon Tamid 6:1, avant l'encens, il nettoie l'orientale et laisse l'occidentale allumée ; selon le Rambam (Temidin 6:4), après l'encens, il arrange les deux. Devant la Menora, une pierre à trois marches sur laquelle il se tient ; il pose le kouz sur la deuxième. Le parcours du tamid pose ce cohen sur la marche haute de la pierre, face aux lampes ; le kouz attend sur la deuxième marche ; la visite libre le montre lampe après lampe, à l'aube, puis avant l'encens.",
     "cotes": [
       "cinq lampes, puis deux",
       "le kouz posé sur la deuxième marche de la pierre",
@@ -480,7 +480,7 @@
       {"oeuvre": "Middot", "ref": "1:2", "citation": "אִישׁ הַר הַבַּיִת הָיָה מְחַזֵּר עַל כָּל מִשְׁמָר וּמִשְׁמָר, וַאֲבוּקוֹת דּוֹלְקִין לְפָנָיו… נִכָּר שֶׁהוּא יָשֵׁן, חוֹבְטוֹ בְמַקְלוֹ"},
       {"oeuvre": "Tamid", "ref": "1:1", "citation": "בִּשְׁלשָׁה מְקוֹמוֹת הַכֹּהֲנִים שׁוֹמְרִים בְּבֵית הַמִּקְדָּשׁ. בְּבֵית אַבְטִינָס, בְּבֵית הַנִּיצוֹץ וּבְבֵית הַמּוֹקֵד"}
     ],
-    "note": "Choix de la visite : la porte de Nikanor pour ce poste, l'un des cinq ; la garde de la Mishna est de nuit, et la visite le montre de jour. Sa kutonet de lin est un choix, comme pour les chanteurs."
+    "note": "Choix de la visite : la porte de Nikanor pour ce poste, l'un des cinq. Sa kutonet de lin est un choix, comme pour les chanteurs."
   },
 
   "anshei_maamad": {
@@ -1244,7 +1244,7 @@
       {"oeuvre": "Rambam 'Haguiga", "ref": "3:3", "citation": "בְּמוֹצָאֵי יוֹם טוֹב הָרִאשׁוֹן שֶׁל חַג הַסֻּכּוֹת שֶׁהוּא תְּחִלַּת יְמֵי חֻלּוֹ שֶׁל מוֹעֵד שֶׁל שָׁנָה שְׁמִינִית. וְהַמֶּלֶךְ הוּא שֶׁיִּקְרָא בְּאָזְנֵיהֶם. וּבְעֶזְרַת הַנָּשִׁים הָיוּ קוֹרִין"},
       {"oeuvre": "Rambam 'Haguiga", "ref": "3:4", "citation": "תּוֹקְעִין בַּחֲצוֹצְרוֹת בְּכָל יְרוּשָׁלַיִם כְּדֵי לְהַקְהִיל אֶת הָעָם"}
     ],
-    "note": "Choix de la visite : l'heure — aucune source ne la donne, et la visite n'a que la lumière du matin."
+    "note": "Choix de la visite : l'heure — aucune source ne la donne ; la visite le montre de jour."
   },
 
   "bimat_hamelekh": {
@@ -1666,7 +1666,7 @@
         "citation": "תָּמִיד נִשְׁחָט בִּשְׁמוֹנֶה וּמֶחֱצָה וְקָרֵב בְּתֵשַׁע וּמֶחֱצָה"
       }
     ],
-    "note": "Retenu pour l'anneau : le premier de la deuxième rangée, selon le Mefaresh ; d'autres lisent le deuxième de la première rangée. Choix de la visite : trois cohanim, dont un seul de ceux qui tiennent l'agneau."
+    "note": "Retenu pour l'anneau : le premier de la deuxième rangée, selon le Mefaresh ; d'autres lisent le deuxième de la première rangée. Choix de la visite : un seul de ceux qui tiennent l'agneau."
   },
   "birkat_cohanim": {
     "he": "ברכת כהנים",
@@ -1694,6 +1694,6 @@
         "citation": "וּמַגְבִּיהִין יְדֵיהֶם לְמַעְלָה עַל גַּבֵּי רָאשֵׁיהֶן וְאֶצְבְּעוֹתֵיהֶן פְּשׁוּטוֹת"
       }
     ],
-    "note": "Retenu : l'ordre du Rambam (Temidin 6:5), après la montée des membres et avant le vin ; la Mishna la raconte avant les membres. Choix de la visite : six cohanim, sur la plus haute marche ; les cinq qui portent les ustensiles au sud de leurs frères ne sont pas montrés."
+    "note": "Retenu : l'ordre du Rambam (Temidin 6:5), après la montée des membres et avant le vin ; la Mishna la raconte avant les membres. Choix de la visite : neuf cohanim sur la plus haute marche ; les cinq qui portent les ustensiles se tiennent au sud de leurs frères (Tamid 7:2)."
   }
 }

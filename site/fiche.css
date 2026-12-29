@@ -26,3 +26,6 @@ html { scroll-snap-type: none; }
 .fiche .sources em { display: block; margin-top: 4px; color: var(--lin-sourd); }
 .fiche .note { margin-top: 36px; padding: 14px 16px; border-inline-start: 2px solid var(--or-sourd); background: rgba(246, 241, 230, .04); }
 .fiche .note b { display: block; margin-bottom: 4px; font-weight: 600; }
+.fiche .heures a { display: flex; gap: 14px; text-decoration: none; }
+.fiche .heures a:hover { color: var(--or-clair); }
+.fiche .heures .heure { min-width: 4.6em; color: var(--or); font-variant-numeric: lining-nums tabular-nums; }

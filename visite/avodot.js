@@ -37,9 +37,20 @@ export const instantDuClip = ({ reprises = 1 }, part, { duree }) => (part * repr
 
 /** Ce que le décor n'a plus pendant une avoda : l'ustensile posé là que le cohen prend, la pièce qu'il met en mouvement. */
 const manquantsDe = ({ remplace, pieces }) => [...remplace, ...Object.values(pieces)];
+// Le bord libre d'un vantail, compté de son gond : de quoi le tracer vu d'en haut, où qu'il en soit de son tour.
+function bordDuVantail({ matrix, children }) {
+  const bord = new THREE.Vector3(), point = new THREE.Vector3();
+  for (const { geometry: { attributes: { position } } } of children) for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).applyMatrix4(matrix).setY(0);
+    if (point.lengthSq() > bord.lengthSq()) bord.copy(point);
+  }
+  return bord;
+}
+const vantauxDe = (acte) => (acte?.choses ?? []).filter(({ bord }) => bord)
+  .map(({ figure: { position, quaternion }, bord }) => ({ gond: position, bord: bord.clone().applyQuaternion(quaternion).add(position) }));
 const aDesPortes = ({ pieces }) => Object.values(pieces).some(({ ferme }) => ferme);
 
-/** `suivre(dt, service, part, prochaine)` place chacun et fait descendre l'avoda `prochaine` ; `changerDEtape(etape)` quand un autre geste commence, `changerDeVue(vue)` quand celui qui sert s'arrête ailleurs, null quand plus rien ne se joue, `regarder(pieds, dt)` tant qu'on le voit ; `oeil()` : d'où l'on regarde. */
+/** `suivre(dt, service, part, prochaine)` place chacun et fait descendre l'avoda `prochaine` ; `changerDEtape(etape)` quand un autre geste commence, `changerDeVue(vue, vantaux)` quand celui qui sert s'arrête ailleurs, null quand plus rien ne se joue, `vantaux()` : où en sont les portes qu'il mène, `regarder(pieds, dt)` tant qu'on le voit ; `oeil()` : d'où l'on regarde. */
 export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublier, changerDEtape, changerDeVue, regarder, oeil }) {
   let troupe = null, descente = null, descenteManquee = false, enCours = null, etape = null, vue = null, attendue = null, posee = 0, paru = 0, instant = 0;
   const ici = new THREE.Vector3(), pieces = piecesDuDecor(decor, Object.values(fiches).flatMap(({ remplace }) => remplace));
@@ -64,7 +75,7 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
   function unePiece(grain, piece, eclairerLaPorte) {
     const detachee = pieces.detacher(piece);
     if (piece.ferme) eclairerLaPorte(grain.name, detachee, piece.ferme.tour);
-    return { figure: new THREE.Group().copy(grain, false).add(detachee), duDecor: true };
+    return { figure: new THREE.Group().copy(grain, false).add(detachee), duDecor: true, bord: piece.ferme && bordDuVantail(detachee) };
   }
 
   // De chaque visage, autant de corps qu'en demande l'avoda qui en montre le plus.
@@ -205,7 +216,7 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
 
   function annoncer(voulue, t) {
     const regardee = voulue && (voulue.vues.findLast(({ debut }) => debut <= t) ?? voulue.vues[0]);
-    if (regardee !== vue) changerDeVue(vue = regardee);
+    if (regardee !== vue) changerDeVue(vue = regardee, () => vantauxDe(actes.get(enCours)?.acte));
     if (voulue !== etape) changerDEtape(etape = voulue);
   }
 

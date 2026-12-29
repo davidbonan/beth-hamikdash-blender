@@ -196,6 +196,22 @@ VUES = [
     dict(id="vue_soreg", position=(70.8, -116.7, Z_HAR), cap=158, tangage=-3),
     dict(id="vue_hout_hasikra", position=(-10.4, -35.4, Z_AZ), cap=135, tangage=3),
     dict(id="vue_portes_houlda", position=(20.8, -395.8, Z_HAR), cap=103, tangage=7),
+    # Le sommet du Heikhal se voit d'en l'air ; du sol, l'autel le cache.
+    dict(id="vue_tefahot", position=(-40.0, -72.0, 84.0), cap=131, tangage=8, vol=True),
+    dict(id="vue_maake", position=(-52.0, -20.0, 103.0), cap=128, tangage=-9, vol=True),
+    dict(id="vue_kaleh_orev", position=(-60.0, -66.0, 106.0), cap=138, tangage=-11, vol=True),
+    dict(id="vue_batiment", position=(28.0, -95.0, 62.0), cap=143, tangage=-7, vol=True),
+    # D'un recul calculé, l'œil finissait dans le kevesh, dans l'autel ou derrière une colonne.
+    dict(id="vue_keranot", position=(-15.0, -34.0, 5.0), cap=128, tangage=2, vol=True),
+    dict(id="vue_yessod", position=(-15.0, 13.0, 0.0), cap=220, tangage=-6),
+    dict(id="vue_sharsherot_oulam", position=(-66.0, 0.0, 3.0), cap=143, tangage=53),
+    dict(id="vue_mukhni", position=(-57.0, -26.0, 0.0), cap=104, tangage=-3),
+    dict(id="vue_machta_kessef", position=(-49.5, -27.5, 1.0), cap=40, tangage=-47, vol=True),
+    dict(id="vue_chaines_devir", position=(-121.0, 0.0, 30.0), cap=180, tangage=19, vol=True),
+    dict(id="vue_beit_din_har_habayit", position=(214.0, -2.0, -16.0), cap=285, tangage=-8),
+    dict(id="vue_beit_din_haazara", position=(114.0, -9.0, -10.0), cap=330, tangage=-6),
+    dict(id="vue_kotel", position=(-480.0, -330.0, -44.0), cap=37, tangage=3, vol=True),
+    dict(id="vue_lishkat_hakelim", position=(-9.0, 24.0, -10.0), cap=16, tangage=-5),
 ]
 
 

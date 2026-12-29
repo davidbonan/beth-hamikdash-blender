@@ -14,19 +14,25 @@ const AUTOUR = Array.from({ length: 8 }, (_, k) => new THREE.Vector3(Math.cos(k 
 const IMMOBILE = 0.5, PORTEE = 30, DEVANT_LUI = 3;               // m
 const PATIENCE = 2;                                              // s : ce qu'un mur peut le cacher
 
-/** `vue` : { place, cap, voisins }, en mètres et en radians. Rend { pieds, cible }, ou null si aucun côté ne le montre. */
-function placeAupresDe({ place: [x, y, z], cap, voisins = [] }, { solEn, murs, oeil }) {
+const estAGauche = (de, vers, point) => (vers.x - de.x) * (point.z - de.z) > (vers.z - de.z) * (point.x - de.x);
+const passeParLeVantail = (de, vers) => ({ gond, bord }) =>
+  estAGauche(de, vers, gond) !== estAGauche(de, vers, bord) && estAGauche(gond, bord, de) !== estAGauche(gond, bord, vers);
+
+/** `vue` : { place, cap, voisins }, en mètres et en radians ; `vantaux` : { gond, bord } de chaque porte qui tourne. Rend { pieds, cible }, ou null si aucun côté ne le montre. */
+function placeAupresDe({ place: [x, y, z], cap, voisins = [] }, { solEn, murs, oeil, vantaux }) {
   const cible = new THREE.Vector3(x, y + POITRINE, z), regard = new THREE.Raycaster(), depuis = new THREE.Vector3();
   regard.firstHitOnly = true;
 
   function estLibre(de, vers) {
+    if (vantaux.some(passeParLeVantail(de, vers))) return false;
     regard.set(de, vers.clone().sub(de).normalize());
     regard.far = de.distanceTo(vers) - MARGE;
     return !regard.intersectObjects(murs, false).length;
   }
   // Une pierre n'arrête que ce qui vient du dehors : l'aller et le retour, sans quoi on se tiendrait dans son corps.
   const estVu = (point) => estLibre(depuis, point) && estLibre(point, depuis);
-  const estAuLarge = () => AUTOUR.every((cote) => estLibre(depuis, depuis.clone().addScaledVector(cote, AU_LARGE + MARGE)));
+  const horsDeSonTour = ({ gond, bord }) => Math.hypot(depuis.x - gond.x, depuis.z - gond.z) > gond.distanceTo(bord) + MARGE;
+  const estAuLarge = () => vantaux.every(horsDeSonTour) && AUTOUR.every((cote) => estLibre(depuis, depuis.clone().addScaledVector(cote, AU_LARGE + MARGE)));
 
   function geneDesVoisins() {
     const regardVers = new THREE.Line3(depuis, cible), auPlusPres = new THREE.Vector3();
@@ -57,9 +63,9 @@ function placeAupresDe({ place: [x, y, z], cap, voisins = [] }, { solEn, murs, o
   return meilleure;
 }
 
-/** `seTenir(pieds, cible)` y mène le visiteur, `place()` dit où il est, `suivreDuRegard(point, dt)` tourne sa tête. `suivre(vue)` à chaque arrêt de celui qui sert, `regarder(pieds, dt)` tant qu'il est là ; `rejoindre()` rend faux quand rien ne le montre. */
+/** `seTenir(pieds, cible)` y mène le visiteur, `place()` dit où il est, `suivreDuRegard(point, dt)` tourne sa tête. `suivre(vue, vantaux)` à chaque arrêt de celui qui sert, `regarder(pieds, dt)` tant qu'il est là ; `rejoindre()` rend faux quand rien ne le montre, `attendre()` l'attend là où l'on est. */
 export function aupresDeCeluiQuiSert({ seTenir, place, suivreDuRegard, ...lieux }) {
-  let tenue = null, vue = null, perduDepuis = 0;
+  let tenue = null, vue = null, vantaux = () => [], perduDepuis = 0;
   const poitrine = new THREE.Vector3(), avant = new THREE.Vector3(), regard = Object.assign(new THREE.Raycaster(), { firstHitOnly: true });
   const estResteLa = () => tenue !== null && tenue.distanceTo(place()) < IMMOBILE;
   async function allerA(voulue) {
@@ -69,24 +75,27 @@ export function aupresDeCeluiQuiSert({ seTenir, place, suivreDuRegard, ...lieux 
     tenue = place().clone();
     return true;
   }
-  const rejoindre = () => allerA(vue && placeAupresDe(vue, lieux));
+  const placePour = (voulue) => placeAupresDe(voulue, { ...lieux, vantaux: vantaux() });
+  const rejoindre = () => allerA(vue && placePour(vue));
   function estPerduDeVue() {
     const oeil = place(), loin = oeil.distanceTo(poitrine);
     regard.set(oeil, poitrine.clone().sub(oeil).normalize());
     regard.far = loin - MARGE;
-    return loin > PORTEE || regard.intersectObjects(lieux.murs, false).length > 0;
+    return loin > PORTEE || vantaux().some(passeParLeVantail(oeil, poitrine)) || regard.intersectObjects(lieux.murs, false).length > 0;
   }
   // Il marche, un mur les sépare : on le retrouve là où il va.
   function retrouver(pieds, pas) {
     perduDepuis = 0;
     const cap = Math.atan2(pas.x, pas.z), devant = pieds.clone().addScaledVector(pas.normalize(), DEVANT_LUI);
-    const enVue = (ou) => placeAupresDe({ place: ou.toArray(), cap }, lieux);
+    const enVue = (ou) => placePour({ place: ou.toArray(), cap });
     allerA(enVue(devant) ?? enVue(pieds));
   }
   return {
     rejoindre,
-    suivre(nouvelle) {
-      vue = nouvelle;
+    // On est venu voir quelqu'un qui n'est pas encore là : on le rejoint à son premier arrêt.
+    attendre() { tenue = place().clone(); },
+    suivre(nouvelle, lesVantaux = () => []) {
+      [vue, vantaux] = [nouvelle, lesVantaux];
       if (vue && estResteLa()) rejoindre();
     },
     regarder(pieds, dt) {

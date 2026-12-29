@@ -2479,6 +2479,154 @@
         -7.68,
         189.984
       ]
+    },
+    {
+      "id": "vue_tefahot",
+      "cap": 131,
+      "tangage": 8,
+      "vol": true,
+      "position": [
+        -19.2,
+        40.32,
+        34.56
+      ]
+    },
+    {
+      "id": "vue_maake",
+      "cap": 128,
+      "tangage": -9,
+      "vol": true,
+      "position": [
+        -24.96,
+        49.44,
+        9.6
+      ]
+    },
+    {
+      "id": "vue_kaleh_orev",
+      "cap": 138,
+      "tangage": -11,
+      "vol": true,
+      "position": [
+        -28.799999999999997,
+        50.879999999999995,
+        31.68
+      ]
+    },
+    {
+      "id": "vue_batiment",
+      "cap": 143,
+      "tangage": -7,
+      "vol": true,
+      "position": [
+        13.44,
+        29.759999999999998,
+        45.6
+      ]
+    },
+    {
+      "id": "vue_keranot",
+      "cap": 128,
+      "tangage": 2,
+      "vol": true,
+      "position": [
+        -7.199999999999999,
+        2.4,
+        16.32
+      ]
+    },
+    {
+      "id": "vue_yessod",
+      "cap": 220,
+      "tangage": -6,
+      "position": [
+        -7.199999999999999,
+        0.0,
+        -6.24
+      ]
+    },
+    {
+      "id": "vue_sharsherot_oulam",
+      "cap": 143,
+      "tangage": 53,
+      "position": [
+        -31.68,
+        1.44,
+        0.0
+      ]
+    },
+    {
+      "id": "vue_mukhni",
+      "cap": 104,
+      "tangage": -3,
+      "position": [
+        -27.36,
+        0.0,
+        12.48
+      ]
+    },
+    {
+      "id": "vue_machta_kessef",
+      "cap": 40,
+      "tangage": -47,
+      "vol": true,
+      "position": [
+        -23.759999999999998,
+        0.48,
+        13.2
+      ]
+    },
+    {
+      "id": "vue_chaines_devir",
+      "cap": 180,
+      "tangage": 19,
+      "vol": true,
+      "position": [
+        -58.08,
+        14.399999999999999,
+        0.0
+      ]
+    },
+    {
+      "id": "vue_beit_din_har_habayit",
+      "cap": 285,
+      "tangage": -8,
+      "position": [
+        102.72,
+        -7.68,
+        0.96
+      ]
+    },
+    {
+      "id": "vue_beit_din_haazara",
+      "cap": 330,
+      "tangage": -6,
+      "position": [
+        54.72,
+        -4.8,
+        4.32
+      ]
+    },
+    {
+      "id": "vue_kotel",
+      "cap": 37,
+      "tangage": 3,
+      "vol": true,
+      "position": [
+        -230.39999999999998,
+        -21.119999999999997,
+        158.4
+      ]
+    },
+    {
+      "id": "vue_lishkat_hakelim",
+      "cap": 16,
+      "tangage": -5,
+      "position": [
+        -4.32,
+        -4.8,
+        -11.52
+      ]
     }
   ],
   "flammes": [

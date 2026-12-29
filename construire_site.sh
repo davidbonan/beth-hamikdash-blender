@@ -21,6 +21,7 @@ rsync -a --delete \
 gzip -9nc "$racine/visite/temple.glb" > "$dist/visite/temple.glb"
 
 node "$racine/site/fiches.mjs" "$dist"
+node "$racine/site/journee.mjs" "$dist"
 python3 "$racine/site/empreintes.py" "$dist"
 
 echo "site assemblé dans $dist"

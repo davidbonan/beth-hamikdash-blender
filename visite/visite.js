@@ -16,7 +16,7 @@ import { nerotDuJour } from "./nerot.js";
 import { cohanimEnMarche } from "./cohanim_en_marche.js";
 import { coursDuJour } from "./cours_du_jour.js";
 import { curseurDeLHeure } from "./heure.js";
-import { avecLeurStation, journeeDuTemple } from "./journee.js";
+import { avecLeurStation, journeeDuTemple, joue } from "./journee.js";
 import { serviceDuMoment } from "./service_du_moment.js";
 import { cibleEnM } from "./trajet.js";
 import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from "./ombres.js";
@@ -667,15 +667,18 @@ const cours = coursDuJour({
     if (!guides.ouvert()) servir(service);
   },
 });
-const seTenir = (pieds, cible) => fondu(() => {
+function poserDevant(pieds, cible) {
   marche.tenirLeVol(false);
   marche.poser(pieds);
   marche.orienterVers(cible);
-});
+}
+const seTenir = (pieds, cible) => fondu(() => poserDevant(pieds, cible));
+// D'où un service se regarde : les pieds, puis ce qu'on vise.
+const placeDuService = ({ point: [x, z], sol, cible }) => [[x * AMA, sol * AMA, z * AMA], cibleEnM(AMA, cible)];
 const aupres = aupresDeCeluiQuiSert({ seTenir, place: () => tete.position, suivreDuRegard: marche.suivreDuRegard, solEn: marche.solEn, murs, oeil: OEIL });
-const serviceMontre = serviceDuMoment({ rejoindre: async ({ point: [x, z], sol, cible }) => {
+const serviceMontre = serviceDuMoment({ rejoindre: async (service) => {
   curseurDuTemps.fermer();
-  if (!await aupres.rejoindre()) seTenir([x * AMA, sol * AMA, z * AMA], cibleEnM(AMA, cible));
+  if (!await aupres.rejoindre()) seTenir(...placeDuService(service));
 } });
 // Une avoda jouée de bout en bout n'a plus besoin de celui qui en tenait la pose.
 function servir(service) {
@@ -711,15 +714,30 @@ async function faireVenirLaTroupeDuJour() {
 }
 
 // Un figurant ne se montre qu'à l'heure de son service : qui le cherche y est mené.
-const joue = ({ figurants }, id) => figurants.some((nom) => nom === id || nom.replace(/_\d+$/, "") === id);
-function passerAuServiceDe(id) {
-  if (cours.service && joue(cours.service, id)) return;
-  const service = journee.services.find((un) => joue(un, id));
-  if (!service) return;
+const serviceDe = (id) => [cours.service, ...journee.services].find((service) => service && joue(service, id));
+function passerAuService(service) {
+  if (service === cours.service) return;
   cours.mettreA(service.debut);
   eclairage.passerAu(service.debut);
   curseurDuTemps.montrer(service.debut);
   troupes.montrer();
+}
+function allerAuService(service) {
+  const enCours = service === cours.service;
+  passerAuService(service);
+  poserDevant(...placeDuService(service));
+  if (enCours) return aupres.rejoindre();
+  aupres.attendre();
+}
+// Où l'avoda se joue de bout en bout, la pose que l'élément désigne n'est pas là : on se tient devant ceux qui servent.
+function allerVoir(id) {
+  const service = serviceDe(id);
+  if (avodot && service?.avoda && !service.autour?.includes(id)) return allerAuService(service);
+  if (service) passerAuService(service);
+  const seVoitTousLesJours = !CONCEPTS.get(id)?.fete;
+  if (seVoitTousLesJours && vues.allerElement(id)) return;
+  const trouvee = stationQuiMontre(id);
+  if (trouvee) suivreParcours(trouvee.parcours, trouvee.rang);
 }
 
 async function passerAuMoment(voulu) {
@@ -743,10 +761,7 @@ const elements = recherche({
   concepts: CONCEPTS,
   choisir: (id) => {
     montrer(id);
-    fondu(() => {
-      passerAuServiceDe(id);
-      vues.allerElement(id);
-    });
+    fondu(() => allerVoir(id));
   },
 });
 
@@ -958,24 +973,29 @@ choixParcours.onchange = () => {
 // Un figurant n'est dans la scène qu'avec sa troupe, à l'heure de son service : on le montre à la station qui l'appelle.
 function stationQuiMontre(id) {
   const stations = PARCOURS.flatMap((p) => p.stations.map((station, rang) => ({ parcours: p.id, rang, station })));
-  return stations.find(({ station }) => station.concept === id)
+  return stations.find(({ station }) => station.concept === id || station.montre?.includes(id))
     ?? stations.find(({ station }) => station.figurants?.some((nom) => nom.replace(/_\d+$/, "") === id));
 }
 
 function montrerDemande(id) {
-  const trouvee = !REPERES_DU_TEMPLE.has(id) && stationQuiMontre(id);
-  if (!trouvee) return vues.allerVers(id);
+  if (REPERES_DU_TEMPLE.has(id) && !CONCEPTS.get(id)?.fete) return vues.allerVers(id);
+  const trouvee = stationQuiMontre(id);
+  if (!trouvee) return allerVoir(id);
   suivreParcours(trouvee.parcours, trouvee.rang);
 }
 // Changer de qualité recharge la visite : le visiteur y retrouve sa place et son heure.
 const REPRISE = "visite-reprise";
 const reprise = JSON.parse(lireConfie(REPRISE) ?? "null");
-const demande = new URLSearchParams(location.search).get("vue");
+const adresse = new URLSearchParams(location.search), demande = adresse.get("vue");
+const serviceDemande = journee.services.find(({ id }) => id === adresse.get("service"));
+// Un parcours fait venir sa propre troupe ; un lieu se montre sans personne.
+const estVenuVoirQuiSert = () => !reprise && !guides.ouvert() && Boolean(serviceDemande || (demande && !REPERES_DU_TEMPLE.has(demande)));
 if (reprise) {
   oublierConfie(REPRISE);
   poserLOeil(new THREE.Vector3().fromArray(reprise.position), new THREE.Vector3().fromArray(reprise.regard));
-} else if (demande) montrerDemande(demande);
-if (reprise || demande) await enCoulisse?.faireEntrerCeQuiSeVoit();
+} else if (serviceDemande) allerAuService(serviceDemande);
+else if (demande) montrerDemande(demande);
+if (reprise || serviceDemande || demande) await enCoulisse?.faireEntrerCeQuiSeVoit();
 
 // Le survol n'a pas besoin de 60 Hz.
 function afficherSurvol() {
@@ -1115,7 +1135,10 @@ async function ouvrir() {
   if (compagnon && PROFIL.figurants.presents) compagnon.appeler().catch((echec) => console.warn("compagnon", echec));
   // Ouverte sur une vue, la visite la montre d'abord : il paraît aux premiers pas.
   if (!demande) compagnon?.rejoindre();
+  // Venu voir ceux qui servent, on n'attend pas le reste du décor : au téléphone, il les retenait trente secondes.
+  const troupeDuJour = estVenuVoirQuiSert() ? faireVenirLaTroupeDuJour() : null;
   try {
+    await Promise.allSettled([troupeDuJour]);
     await eclairage.tracerLesOmbresDeNuit(() => new Promise(requestAnimationFrame));
     if (enCoulisse) await faireEntrerLesCoulisses();
     window.__complet = decorComplet = true;
@@ -1125,7 +1148,7 @@ async function ouvrir() {
     }
   } finally {
     marquerChargementAcheve();
-    if (!CINEMA) faireVenirLaTroupeDuJour().finally(toutEstCharge);
+    if (!CINEMA) (troupeDuJour ?? faireVenirLaTroupeDuJour()).finally(toutEstCharge);
   }
 }
 ouvrir();
@@ -1188,6 +1211,7 @@ if (CINEMA) {
 // savoir depuis un terminal si la page a fini de charger ni ce qu'elle montre.
 window.__vue = (id) => { vues.allerVers(id); compagnon?.suivre(0); dessiner(0); };
 window.__demande = montrerDemande;
+window.__service = (id) => allerAuService(journee.services.find((service) => service.id === id));
 window.__vues = () => [...reperes.entrees, ...reperes.vues].map((v) => v.id);
 function poserLOeil(position, regard) {
   tete.position.copy(position); tete.lookAt(regard); marche.suivreLaCamera();
@@ -1262,7 +1286,7 @@ window.__lumieres = () => {
            appoint: appoint.intensity, ciel: cielAmbiant.intensity, teinteCuite: TEINTE_CUITE.value.toArray().map(arrondi), calcaire: PART_DU_CALCAIRE.value,
            expositionDehors: EXPOSITION_DEHORS, ...rendu.reglages() };
 };
-window.__moteur = { renderer, scene, rendu, eclairage, detail, temple: gltf.scene };
+window.__moteur = { renderer, scene, camera, rendu, eclairage, detail, temple: gltf.scene };
 window.__sol = marche.solEn;
 window.__sols = marche.solsLibres;
 window.__mur = (origine, direction, portee) => {

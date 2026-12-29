@@ -71,7 +71,7 @@ Trois dossiers portent le dépôt : `modele/` bâtit le Temple dans Blender, `vi
 | `.claude/skills/fal-video/` | Skill Claude Code + `fal_image.py` / `fal_video.py` : stylise une frame clé et génère un plan sur fal.ai en ligne de commande. |
 | `.claude/skills/fal-retouche/` | Skill Claude Code + `retouche.py` : corrige un défaut localisé d'une image validée sans regénérer le cadre. |
 | `.claude/skills/mikdash/` | Skill Claude Code : banque de sources (*Middot*, *Tamid*, *Yoma*, Rambam) pour répondre cote en main plutôt que de mémoire. |
-| `site/` | Les pages autour de la visite : accueil (`accueil.py`), fiches (`fiches.mjs`), et `empreintes.py`, qui signe les URL de `dist/`. `construire_site.sh`, à la racine, assemble le tout. |
+| `site/` | Les pages autour de la visite : accueil (`accueil.py`), fiches (`fiches.mjs`), journée heure par heure (`journee.mjs`), leur gabarit commun (`gabarit.mjs`), et `empreintes.py`, qui signe les URL de `dist/`. `construire_site.sh`, à la racine, assemble le tout. |
 | `render/` | Sorties du film et de la musique, une étape du pipeline par dossier — voir ci-dessous. |
 
 ### Le dossier `render/`
@@ -201,13 +201,16 @@ sous `dist/visite/` —, `site/empreintes.py` appose sur chaque URL d'asset l'em
 contenu (`visite.js?v=03a1168a`), et `netlify.toml` dit le reste : les pages se revalident
 à chaque visite, tout ce qu'elles citent est `immutable`. Une modification se voit donc
 sans vider le cache, sur mobile comme ailleurs. La visite est servie à `/visite/` ;
-l'accueil (`site/accueil.py`) monte les degrés de sainteté en images du film sur une scène
-épinglée — chaque vue se fond dans la suivante au fil du défilement (animations CSS au
-défilement, repli en fondu par classes ailleurs), la nuit tombe degré après degré, et le
-Kodesh HaKodashim monte du noir sous une fumée qui dérive — chaque légende menant à la
-visite en `?vue=<degré>`. Avant la montée, une plongée sur les cours (caméra `ACC_09_Lishkot`)
-porte un repère par lishka, posé là où Blender projette la chambre dans le cadre
-(`CHAMBRES` dans `site/accueil.py`) : recadrer la caméra oblige à reprojeter les repères.
+l'accueil (`site/accueil.py`) montre d'abord la journée du Temple, dix services à leur heure,
+puis les lishkot : une plongée sur les cours porte un repère par chambre, à sa place dans
+l'image (`CHAMBRES` dans `site/accueil.py`, que `images_accueil.mjs` recalcule quand on
+recadre). Viennent les degrés de sainteté sur une scène épinglée — chaque vue se fond dans la
+suivante au fil du défilement (animations CSS au défilement, repli en fondu par classes
+ailleurs), la nuit tombe degré après degré, et le Kodesh HaKodashim monte du noir sous une
+fumée qui dérive —, chaque légende menant à la visite en `?vue=<degré>`. `/journee/`
+(`site/journee.mjs`) donne tous les services heure par heure, lus dans `visite/journee.json` ;
+chacun ouvre la visite à son heure, `?service=<id>`. Toutes les images du site sont prises
+dans la visite (`images_accueil.mjs`, `images_services.mjs`, `images_fiches.mjs`, skill `publier`).
 Le mode `?cinema` (`visite/cinema.js`, parcours dans
 `visite/cinema.json`) fait marcher la scène seule ; l'accueil ne s'en sert plus.
 `?qualite=basse` force le profil léger depuis un bureau — c'est ainsi qu'on vérifie le

@@ -10,10 +10,11 @@ Un seul dépôt : Netlify déploie `main` à chaque push, en ~3 minutes.
 | Chemin | Rôle |
 |---|---|
 | `site/` | l'accueil (fr, en, he), robots, sitemap, favicon, feuille de style, `accueil.js`. Les trois `index.html` sont **générés** par `python3 site/accueil.py` depuis ses textes : modifier le script, pas les pages |
-| `site/images/` | l'affiche (`affiche_*.webp`), l'image de partage (`partage.jpg`) et les huit images des degrés (`<degré>_1000` et `_2000.webp`), voir « L'accueil, une montée en images » |
-| `visite/` | la visite, servie à `/visite/` ; `?cinema` la fait marcher seule (plus utilisé par l'accueil) |
+| `site/images/` | l'affiche (`affiche_*.webp`), l'image de partage (`partage.jpg`), la plongée (`lishkot_*.webp`) et les huit images des degrés (`<degré>_1000` et `_2000.webp`), voir « Les images du site » |
+| `visite/` | la visite, servie à `/visite/` |
 | `site/fiches.mjs` | une page par fiche et par langue (`/fiche/<id>/`, `/en/…`, `/he/…`) et `sitemap-fiches.xml`, **générées au build** dans `dist/`, jamais commitées ; style `site/fiche.css` |
-| `site/images/fiches/` | l'image de chaque fiche, 1200 × 630, page et `og:image` — voir « Les images des fiches » |
+| `site/journee.mjs` | `/journee/`, `/en/…`, `/he/…` : les services de `visite/journee.json` heure par heure, générés au build ; style `site/journee.css`. `site/gabarit.mjs` : la tête, la barre et le plan de site communs aux deux |
+| `site/images/fiches/`, `site/images/services/` | l'image de chaque fiche et de chaque service, 1200 × 630 |
 | `construire_site.sh` | assemble `dist/` = `site/` + `visite/` filtrée ; c'est la commande de build Netlify |
 | `netlify.toml` | dossier publié, redirection `www`, cache des assets |
 
@@ -66,58 +67,32 @@ pas `` `${nom}_c_1024.webp` ``), sinon `site/empreintes.py` ne le voit pas.
 En local, servir `visite/` directement marche comme avant : sans build il n'y a pas
 d'empreinte, `import.meta.url` n'a pas de query, et `json()` ajoute une chaîne vide.
 
-## L'accueil, une montée en images
+## Les images du site
 
-L'accueil ne montre que des images : l'affiche en seuil (`affiche_*.webp`, c'est l'image
-du Har HaBayit), puis les degrés de sainteté (Kelim 1:8-9) un à un, chacun par l'image
-stylisée du film prise de ce point (`site/images/<degré>_1000` et `_2000.webp`, sources
-dans `render/style/` : ACC_01 à 05 pour les cinq premières, CAM_08, CAM_09A et CAM_11
-pour l'Oulam, le Heikhal et le Kodesh HaKodashim), et le Kodesh HaKodashim en finale
-plein écran. L'ordre des degrés et la vue de la visite prise du même point sont `DEGRES`
-dans `site/accueil.py` ; chaque image mène à `/visite/?vue=<vue>`. Une échelle fixe sur le
-côté suit la lecture (`accueil.js`, un `IntersectionObserver`), et « Entrer » ouvre la
-visite à son début.
-
-Le mode `?cinema` de la visite (`visite/cinema.js`, parcours dans `visite/cinema.json`)
-fait marcher la scène seule le long des mêmes degrés ; l'accueil ne l'encadre plus, il
-reste pour capter des images ou un film depuis la scène.
-
-L'affiche et l'image de partage sont des **captures de cette scène**, à refaire si la
-scène change et que l'affiche doit la suivre :
+Toutes se prennent dans la visite, à refaire quand la scène, un cadrage, une station ou un service change :
 
 ```bash
 cd "$TMPDIR" && npm i playwright-core                     # une fois par dossier jetable
-(cd <dépôt> && python3 -m http.server 8766 --bind 127.0.0.1 &)   # la scène de l'arbre de travail
-cinema=<dépôt>/.claude/skills/publier/cinema.mjs
-node "$cinema" "http://127.0.0.1:8766/visite/?cinema" affiches/paysage 2000x1125 1 --affiche 1.5
-node "$cinema" "http://127.0.0.1:8766/visite/?cinema" affiches/portrait 720x1280 1 --affiche 1.5
-node "$cinema" "http://127.0.0.1:8766/visite/?cinema" affiches/partage 1200x630 1 --affiche 48
+P=<dépôt>/.claude/skills/publier URL=http://127.0.0.1:<port>/visite/
+node $P/images_accueil.mjs $URL <dossier> [--seulement nom,nom]    # affiche, partage, degrés, lishkot, apercu
+node $P/images_services.mjs $URL <dépôt>/site/images/services [--seulement id,id]
+node $P/images_fiches.mjs $URL <dépôt>/site/images/fiches [--seulement id,id]
 ```
 
-Puis `cwebp -q 82` vers `affiche_2000.webp` (et `-resize 1000 0` → `affiche_1000.webp`),
-`affiche_portrait_720.webp`, `ffmpeg -q:v 4` vers `partage.jpg`.
+Fiches : trois processus de front, un tiers des ids chacun (`--seulement`), 4 min ; services, 40 s.
 
-`--affiche t` marche jusqu'au temps `t` puis capte ; `--film` rend chaque image à 24/s.
-Le script rend sous Metal (`--use-angle=metal`, Chromium du cache playwright), fige la
-boucle de la page (`window.__cinema.figer()`) et avance lui-même (`__cinema.avancer`) :
-sous SwiftShader la scène met des secondes par image, et une boucle laissée libre
-dérive le temps du parcours pendant la capture. Le temps 1.5 est la première image
-après le fondu d'ouverture ; 48, les quinze marches devant Nikanor.
+- **Accueil** : cadrages et heures dans `VUES`. Copier les `.webp` et `partage.jpg` dans `site/images/`,
+  `apercu.jpg` dans `visite/`. `lishkot` recadrée → reporter les repères qu'il écrit dans `CHAMBRES`
+  (`site/accueil.py`), puis `python3 site/accueil.py`.
+- **Services** : `INSTANTS` dit à quelle part du service on prend l'image. `?service=<id>` ouvre la visite à cette heure.
+- **Fiches** : la vue de « Voir dans la visite », `?vue=<id>`. Un concept qu'une avoda joue n'a pas d'image à lui
+  (`se voit au service <id>`) : `site/fiches.mjs` prend celle du service. Ni l'une ni l'autre : `partage.jpg`, et le
+  build le dit (`sans image : <chemin>`).
 
-## Les images des fiches
+Regarder les images avant de les commiter : un figurant peut tourner le dos ou sortir du cadre.
 
-Chaque page de fiche montre la vue que son « Voir dans la visite » ouvre : `/visite/?vue=<id>&lang=<code>`.
-`?vue=` cadre un repère du Temple ; un concept qui n'en est pas un — un figurant, un rite, un
-vêtement — ouvre la première station de parcours qui le montre (`concept`, sinon `figurants`),
-avec sa troupe et son heure. Les images se refont quand la scène, un cadrage ou une station change :
-
-```bash
-cd "$TMPDIR" && npm i playwright-core                     # une fois par dossier jetable
-node <dépôt>/.claude/skills/publier/images_fiches.mjs http://127.0.0.1:<port>/visite/ <dépôt>/site/images/fiches [--seulement id,id]
-```
-
-Sous Metal, environ cinq minutes pour les 158. Une fiche sans image garde `partage.jpg`, et
-`site/fiches.mjs` le dit au build (`sans image : <id>`).
+`?cinema` (`visite/cinema.js`, `visite/cinema.json`) fait marcher la scène seule le long des degrés ;
+`cinema.mjs --film` en rend chaque image à 24/s. L'accueil ne s'en sert plus.
 
 ## Vérifier que c'est en ligne
 
@@ -158,8 +133,8 @@ courant, jamais depuis le dépôt ; le Chromium est celui du cache playwright, s
 `CHROME=<binaire>`.
 
 Sur l'accueil, `node "$visite" https://bethhamikdach.com/` ne trouve pas de scène et le
-dit ; la capture montre l'affiche. Les huit images se vérifient en 200 sur
-`/images/<degré>_2000.webp`.
+dit ; la capture montre l'affiche. Vérifier aussi en 200 `/journee/`, `/fiche/leviim/`,
+`/images/<degré>_2000.webp` et `/images/services/leviim.jpg`.
 
 ## Ce qui a déjà mordu
 
