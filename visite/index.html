@@ -391,8 +391,8 @@
   #heure-choix .service h3 { margin: 0; font-size: 15px; font-weight: 500; color: inherit; text-transform: none; letter-spacing: normal; text-wrap: balance; }
   #heure-choix .service .source { font-size: 12px; color: #d9a441; }
   #heure-choix .service .texte { margin: 2px 0 6px; font-size: 13px; line-height: 1.5; color: #c9c0b0; text-wrap: pretty; }
-  #heure-choix .service.vide h3 { color: #a9a094; }
-  #heure-choix .service.vide :is(.source, .texte, .aller) { display: none; }
+  #heure-choix .service.entre-deux h3 { color: #a9a094; }
+  #heure-choix .service.entre-deux :is(.source, .texte, .aller) { display: none; }
   #heure-choix input { flex: 1; min-width: 0; margin: 0; height: 26px; appearance: none; background: none; cursor: pointer; touch-action: none; }
   #heure-choix input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
   #heure-choix input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
@@ -407,6 +407,7 @@
                                    #a8c6e6 71.9%, #c88c68 76.5%, #6e7688 78.1%, #0a1222 82.3%, #0a1222 100%);
   }
   :root[dir="rtl"] #heure-choix input { direction: ltr; }
+  #heure-choix .avodot { display: none; }
 
   /* ---- service : ce qui se fait à cette heure, dit une fois quand il commence ---- */
   #service {
@@ -434,6 +435,39 @@
     #service button, #heure-choix button { height: 44px; padding: 0 14px; }
     #heure-choix :is(.passer, .precedent, .suivant) { width: 44px; padding: 0; }
     #heure-choix input { height: 44px; }
+    #heure-choix input::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+    #heure-choix {
+      --large: min(420px, calc(100vw - 24px)); width: var(--large);
+      inset-inline-start: clamp(12px, var(--heure-ancre, 12px), calc(100vw - 12px - var(--large)));
+    }
+    /* Les flèches gardent leur place sous la frise, quel que soit le texte qui suit. */
+    #heure-choix .service { grid-template-columns: 44px 1fr 44px; gap: 8px 10px; align-items: center; justify-items: stretch; padding-top: 0; border-top: 0; }
+    #heure-choix .service > * { grid-column: 1 / -1; }
+    #heure-choix .voisins { display: contents; }
+    #heure-choix .precedent { grid-area: 2 / 1; }
+    #heure-choix .suivant { grid-area: 2 / 3; }
+    #heure-choix :is(.aller, .titre) { grid-area: 2 / 2; }
+    #heure-choix .service:not(.entre-deux) .titre { display: none; }
+    #heure-choix .service :is(.source, .geste, .texte) { margin: 0; }
+    #heure-choix :is(.source, .geste, .texte, .aller) { transition: opacity .15s ease; }
+    #heure-choix.defile :is(.source, .geste, .texte, .aller) { opacity: .3; }
+    #heure-choix .avodot {
+      --case: 132px; display: flex; margin-inline: -12px; padding-inline: calc(50% - var(--case) / 2);
+      overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none;
+    }
+    #heure-choix .avodot::-webkit-scrollbar { display: none; }
+    #heure-choix .avodot button {
+      position: relative; width: var(--case); height: 92px; padding: 13px 8px 6px; border: 0; border-radius: 0 0 6px 6px; background: none; color: #a9a094;
+      display: grid; align-content: start; gap: 5px; text-align: center; white-space: normal; scroll-snap-align: center;
+    }
+    /* Le fil du jour, à la couleur du ciel de chaque heure : la même piste, dont chaque case montre une heure. */
+    #heure-choix .avodot button::before {
+      content: ""; position: absolute; top: 0; inset-inline: 0; height: 4px;
+      background: var(--piste-heure) calc(var(--debut) / 23 * 100%) 0 / 2400% 100%;
+    }
+    #heure-choix .avodot button[aria-current] { background: rgba(255,255,255,.08); color: #f3efe6; }
+    #heure-choix .quand { font-size: 13px; font-variant-numeric: tabular-nums; color: #d9a441; }
+    #heure-choix .nom { font-size: 14px; line-height: 1.25; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   }
   @media (prefers-reduced-motion: reduce) { #service { transform: none; transition: none; } }
 
@@ -1463,6 +1497,7 @@
     <input type="range" min="0" max="1439" step="1" aria-labelledby="heure-titre">
   </div>
   <section class="service">
+    <div class="avodot" role="group" aria-labelledby="heure-titre"></div>
     <div class="voisins">
       <button type="button" class="precedent" title="Service précédent" aria-label="Service précédent" data-titre="service_precedent"><svg aria-hidden="true"><use href="#icone-chevron"></use></svg></button>
       <h3 class="titre"></h3>

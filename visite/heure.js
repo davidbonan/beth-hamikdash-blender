@@ -1,4 +1,5 @@
 // Le curseur de l'heure : le bouton de la barre le déroule, le glisser fait tourner le ciel, et la journée passe d'elle-même tant qu'on ne l'arrête pas.
+import { friseDuJour } from "./frise_du_jour.js";
 import { langue, suivreLangue, titrer } from "./langue.js";
 
 const MINUTES_PAR_JOUR = 24 * 60;
@@ -17,6 +18,7 @@ const soleilLeve = (heure) => heure >= 6 && heure < 18;
 /** `glisser(heure)` à chaque cran, `lacher(heure)` quand le doigt quitte le curseur ; `laisserPasser(voulu)`, nul là où la journée ne passe pas ; `journee` dit l'heure des services voisins. */
 export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
   let heureMontree = 0, minuteMontree = null, tenu = false, passe = false;
+  const frise = friseDuJour({ journee, lireLHeure, annoncer: montrer, choisir: allerA });
 
   function ecrireLHeure() {
     curseur.value = String(minuteMontree);
@@ -32,6 +34,7 @@ export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
     if (minute === minuteMontree) return;
     minuteMontree = minute;
     ecrireLHeure();
+    frise.suivre(heure);
   }
 
   function montrerLeCours(voulu) {
@@ -51,6 +54,7 @@ export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
   function ouvrir() {
     placer();
     fenetre.hidden = false;
+    frise.recentrer();
     bouton.setAttribute("aria-expanded", "true");
     curseur.focus({ focusVisible: false });
   }
@@ -75,7 +79,8 @@ export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
   addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#heure-choix, #moment")) fermer(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") fermer(); });
   addEventListener("resize", fermer);
-  suivreLangue(() => { if (minuteMontree !== null) ecrireLHeure(); montrerLeCours(passe); });
+  frise.ecrire();
+  suivreLangue(() => { frise.ecrire(); if (minuteMontree !== null) ecrireLHeure(); montrerLeCours(passe); });
 
-  return { montrer, montrerLeCours, fermer, get tenu() { return tenu; } };
+  return { montrer, montrerLeCours, fermer, get tenu() { return tenu || frise.defile; } };
 }

@@ -15,7 +15,7 @@ export function serviceDuMoment({ rejoindre }) {
   const sourceDe = ({ source: { oeuvre, ref } }) => `${libelle("oeuvres", oeuvre) ?? oeuvre} ${ref}`;
 
   function ecrireLeService() {
-    detail.classList.toggle("vide", !present);
+    detail.classList.toggle("entre-deux", !present);
     if (!present) return ecrire(DETAIL.titre, "service_aucun");
     for (const champs of [MARQUE, DETAIL]) {
       delete champs.titre.dataset.texte;

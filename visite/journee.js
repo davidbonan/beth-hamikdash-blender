@@ -14,6 +14,8 @@ export function journeeDuTemple({ secondesParHeure, services }) {
   const prochain = (parmi, heure) => lePlusProche(parmi, ({ debut }) => depuis(heure, debut) || TOUR);
   const precedent = (heure) => lePlusProche(services, ({ debut }) => depuis(debut, heure) || TOUR);
   const jouees = services.filter(({ avoda }) => avoda);
+  const aube = services.find(({ debut, fin }) => fin < debut)?.fin ?? 0;
+  const desLAube = [...services].sort((a, b) => depuis(aube, a.debut) - depuis(aube, b.debut));
 
   // Vingt minutes de service demandent une minute à voir : l'heure ralentit quand on sert, et court entre deux.
   function heuresParSeconde(heure) {
@@ -26,7 +28,7 @@ export function journeeDuTemple({ secondesParHeure, services }) {
   const entreeDans = ({ debut }) => plusTard(debut, 1);
 
   return {
-    services, serviceA, dernierCommence, partFaite, plusTard,
+    services, desLAube, serviceA, dernierCommence, partFaite, plusTard, entreeDans,
     heureDuSuivant: (heure) => entreeDans(prochain(services, heure)),
     heureDuPrecedent: (heure) => entreeDans(precedent(serviceA(heure)?.debut ?? heure)),
     prochaineAvoda: (heure) => prochain(jouees, heure)?.avoda ?? null,
