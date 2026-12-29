@@ -7,16 +7,19 @@ function garder(liste, maillage, present) {
   if (!present && rang >= 0) liste.splice(rang, 1);
 }
 
+// Rangé sous un groupe à lui : les tuiles du détail, qui remplacent le maillage, regardent la visibilité de ses parents.
+export function rangerSousUnGroupe(maillage) {
+  const groupe = new THREE.Group();
+  maillage.parent.add(groupe);
+  groupe.add(maillage);
+  return groupe;
+}
+
 // Un concept qui déclare une `fete` n'est là que ce jour-là ; les autres, tous les jours.
 export function fetesDuTemple({ maillages, concepts, foyers, rendu, obstacles, murs }) {
   const feteDe = (concept) => concepts.get(concept)?.fete ?? null;
-  // Rangé sous un groupe à lui : les tuiles du détail, qui remplacent le maillage, regardent la visibilité de ses parents.
-  const propresALaFete = maillages.filter((o) => feteDe(o.userData.concept)).map((maillage) => {
-    const groupe = new THREE.Group();
-    maillage.parent.add(groupe);
-    groupe.add(maillage);
-    return { groupe, maillage, fete: feteDe(maillage.userData.concept), estUnMur: murs.includes(maillage) };
-  });
+  const propresALaFete = maillages.filter((o) => feteDe(o.userData.concept)).map((maillage) =>
+    ({ groupe: rangerSousUnGroupe(maillage), maillage, fete: feteDe(maillage.userData.concept), estUnMur: murs.includes(maillage) }));
   const lits = foyers.map(({ min, max, concept }) =>
     ({ fete: feteDe(concept), boite: new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)) }));
 

@@ -16,7 +16,7 @@ LAINE_BLEUE = (0.035, 0.050, 0.11)
 CHENE = (0.28, 0.17, 0.08)
 BOYAU = (0.62, 0.52, 0.36)
 BRONZE = (0.62, 0.40, 0.18)
-CHAIR = (0.55, 0.16, 0.12)
+CHAIR = (0.30, 0.085, 0.065)
 OR = (1.0, 0.74, 0.30)
 ARGENT = (0.90, 0.91, 0.93)
 ETOUPE = (0.09, 0.07, 0.05)
@@ -215,6 +215,13 @@ def teinter_objet(objet, facteur, cote=1024):
             if noeud.bl_idname == "ShaderNodeTexImage" and noeud.image and "normal" not in noeud.image.name \
                     and not noeud.image.name.endswith(("_hn.png", "_s.png")):
                 noeud.image = teinter(noeud.image, facteur, cote)
+
+
+def teinter_par_point(me, couleur_en):
+    """`couleur_en(p)` : la teinte au sommet `p`, dans le repère de la maille."""
+    teintes = [(*couleur_en(v.co), 1.0) for v in me.vertices]
+    couleurs = me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+    couleurs.data.foreach_set("color", [c for boucle in me.loops for c in teintes[boucle.vertex_index]])
 
 
 # Un maillage sans couleur de sommets en reçoit une seule : la matière des figures la lit.

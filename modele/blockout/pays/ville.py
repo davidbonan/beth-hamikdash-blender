@@ -1,7 +1,9 @@
 import bpy
 import json
 import math
+import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 from ..primitives.parametres import AMA, Z_HAR, m
 from ..primitives.matieres import MAT_BETON, MAT_CHAUX, MAT_FEUILLAGE, MAT_MAISON, MAT_TERRE_CUITE, MAT_TRONC, MAT_VITRE
@@ -29,12 +31,31 @@ def _barre_l_escalier(anneau):
     return any(_dans(p, anneau) for p in _AXE_ESCALIER)
 
 
-def _sol_bati(x, y, depsgraph):
+def _arbre_de_la_scene():
+    """Tout ce qui est déjà bâti en un seul arbre : `scene.ray_cast` interrogeait chaque objet à chaque angle de maison, vingt minutes durant."""
+    sommets, triangles, debut = [], [], 0
+    for instance in bpy.context.evaluated_depsgraph_get().object_instances:
+        if instance.object.type != "MESH":
+            continue
+        maillage = instance.object.data
+        maillage.calc_loop_triangles()
+        points = np.empty(3 * len(maillage.vertices), np.float32)
+        maillage.vertices.foreach_get("co", points)
+        coins = np.empty(3 * len(maillage.loop_triangles), np.int32)
+        maillage.loop_triangles.foreach_get("vertices", coins)
+        monde = np.array(instance.matrix_world)
+        sommets.append(points.reshape(-1, 3) @ monde[:3, :3].T + monde[:3, 3])
+        triangles.append(coins.reshape(-1, 3) + debut)
+        debut += len(maillage.vertices)
+    return BVHTree.FromPolygons(np.concatenate(sommets).tolist(), np.concatenate(triangles).tolist(), all_triangles=True)
+
+
+def _sol_bati(x, y, arbre):
     """Le dessus de ce qui est déjà bâti sous (x, y) — le relief là où il est abaissé autour
     de la place, un soutènement, la voûte de Wilson —, sinon le relief réel."""
     z = sol_naturel(x, y)
-    touche, point, *_ = bpy.context.scene.ray_cast(depsgraph, Vector((m(x), m(y), m(z + 1))), Vector((0, 0, -1)))
-    return min(z, point.z / AMA) if touche else z
+    point, *_ = arbre.ray_cast(Vector((m(x), m(y), m(z + 1))), Vector((0, 0, -1)))
+    return min(z, point.z / AMA) if point else z
 
 
 def _en_metres(anneau):
@@ -45,7 +66,7 @@ def _maisons(plan):
     """Les bâtiments d'OSM hors du Haram et de ce que la place bâtit elle-même. Le pied est au point bas de ce
     qui est bâti sous l'emprise, la hauteur comptée depuis le point haut : sur le relief réel,
     le pied d'une maison au bord de la place restait au-dessus du relief abaissé."""
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    arbre = _arbre_de_la_scene()
     for b in json.loads((PAYS_DOSSIER / "batiments.json").read_text()):
         anneau = [vers_scene(*p) for p in b["anneau"]]
         c = centre(anneau)
@@ -64,7 +85,7 @@ def _maisons(plan):
         if b["osm"] == PORAT_YOSEF:
             porat_yosef(anneau, trous, min(sol_naturel(x, y) for x, y in anneau))
             continue
-        sols = [m(_sol_bati(x, y, depsgraph)) for x, y in anneau]
+        sols = [m(_sol_bati(x, y, arbre)) for x, y in anneau]
         haut = None
         # Au bord de la cuvette, une maison a son pied sur la place et son dos contre la falaise :
         # comptée du haut, elle doublait de taille.

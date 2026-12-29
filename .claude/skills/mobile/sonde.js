@@ -1,7 +1,8 @@
 // Injectée par serveur.py avant le module de la visite : ce que la page vit, rapporté au terminal.
 (() => {
   const client = Math.random().toString(36).slice(2, 8);
-  const ua = /iPhone|iPad/.test(navigator.userAgent) ? "ios" : /Mobile/.test(navigator.userAgent) ? "mobile" : "bureau";
+  // Safari d'iPhone qui demande la version pour ordinateur se dit Macintosh : seul le nombre de doigts le trahit.
+  const ua = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios" : /Mobile/.test(navigator.userAgent) ? "mobile" : "bureau";
   const depart = performance.now();
   // Safari ne garde que 250 entrées : la visite en charge davantage, et le banc de réalisme les compte.
   performance.setResourceTimingBufferSize(5000);
@@ -69,6 +70,67 @@
   addEventListener("error", (e) => noter("erreur", { message: e.message, source: `${e.filename}:${e.lineno}:${e.colno}`,
                                                      pile: e.error?.stack?.slice(0, 2000) }));
   addEventListener("unhandledrejection", (e) => noter("rejet", { message: texte(e.reason).slice(0, 2000) }));
+
+  // Ce qui a occupé la page, et quand : un gel se raconte avec ce qui l'entoure. Tout se relève d'ici, la visite n'en sait rien.
+  const FAIT_MS = 3;
+  let faits = [];
+  const chronometrer = (objet, methode, nommer = () => methode) => {
+    const original = objet[methode];
+    if (typeof original !== "function") return;
+    objet[methode] = function (...args) {
+      const debut = performance.now();
+      const rendu = original.apply(this, args);
+      if (rendu instanceof Promise) {
+        const travail = { nom: nommer(args, this), genre: "enCours", debut, fin: Infinity }, finir = () => { travail.fin = performance.now(); };
+        faits.push(travail);
+        rendu.then(finir, finir);
+      } else if (performance.now() - debut >= FAIT_MS) faits.push({ nom: nommer(args, this), genre: "faits", debut, fin: performance.now() });
+      return rendu;
+    };
+  };
+  const APPELS_WEBGL = ["linkProgram", "compileShader", "getProgramParameter", "getShaderParameter", "getUniformLocation", "getActiveUniform", "texImage2D", "texSubImage2D",
+    "compressedTexImage2D", "compressedTexSubImage2D", "texStorage2D", "generateMipmap", "bufferData", "bufferSubData", "getBufferSubData", "readPixels", "clientWaitSync",
+    "blitFramebuffer", "drawElements", "drawArrays", "drawElementsInstanced"];
+
+  const nomDe = (matiere, objet) => [matiere.name || matiere.type, objet.userData?.concept ?? objet.name].filter(Boolean).join(" · ");
+  function matieresDe(objets) {
+    const noms = new Set();
+    objets?.traverse?.((o) => { if (o.isMesh) noms.add(nomDe(o.material, o)); });
+    return `${[...noms].slice(0, 3).join(", ")}${noms.size > 3 ? ` et ${noms.size - 3} autres` : ""}`;
+  }
+  function porteurDe(scene, geometrie) {
+    let porteur = null;
+    scene.traverse((o) => { if (o.geometry === geometrie) porteur ??= o; });
+    return porteur?.name || "sans nom";
+  }
+  function observerLesArbres(scene) {
+    let souche = null;
+    scene.traverse((o) => { if (o.isMesh) souche ??= o.geometry; });
+    while (souche && !Object.hasOwn(souche, "computeBoundsTree")) souche = Object.getPrototypeOf(souche);
+    if (souche) chronometrer(souche, "computeBoundsTree", (_, geometrie) => `arbre de collision ${porteurDe(scene, geometrie)} (${Math.round((geometrie.index?.count ?? 0) / 3000)} k triangles)`);
+  }
+  // Metal prépare une matière à son premier tracé dans un format de cible : elle retient l'image d'après, pas l'appel lui-même.
+  function observerLesPremiersTraces(renderer) {
+    const vus = new Set(), tracer = renderer.renderBufferDirect;
+    renderer.renderBufferDirect = function (camera, decor, geometrie, matiere, objet, groupe) {
+      const debut = performance.now();
+      tracer.call(this, camera, decor, geometrie, matiere, objet, groupe);
+      const cible = renderer.getRenderTarget();
+      const cle = (renderer.properties.get(matiere).currentProgram?.id ?? 0) * 8 + (cible ? 1 + (cible.samples > 0 ? 2 : 0) + (cible.depthBuffer ? 4 : 0) : 0);
+      if (vus.has(cle)) return;
+      vus.add(cle);
+      faits.push({ nom: nomDe(matiere, objet), genre: "neufs", debut, fin: performance.now() });
+    };
+  }
+  const guetVisite = setInterval(() => {
+    if (!window.__moteur) return;
+    clearInterval(guetVisite);
+    const { renderer, scene, rendu, eclairage } = window.__moteur;
+    for (const methode of ["lier", "amorcerSansBouger", "preparer"]) chronometrer(rendu, methode, ([objets]) => `${methode} ${matieresDe(objets)}`);
+    for (const methode of ["passerAu", "rejoindre", "approcher", "refaireLesReflets", "tracerLesOmbresDeNuit"]) chronometrer(eclairage, methode, () => `heure : ${methode}`);
+    observerLesArbres(scene);
+    observerLesPremiersTraces(renderer);
+  }, 50);
 
   // La mémoire GPU que la page réserve, estimée à chaque allocation : c'est elle qui fait perdre le contexte sur iPhone.
   const octets = { textures: 0, tampons: 0, rendus: 0 };
@@ -220,6 +282,7 @@
       attendreLeGPU();
       return +((performance.now() - t0) / n).toFixed(2);
     };
+    for (const appel of APPELS_WEBGL) chronometrer(gl, appel);
     // Ce qu'un iPhone à court de mémoire fait subir à la page, à la demande.
     // iOS rend parfois le contexte qu'il a retiré : ce que la page devient alors se vérifie ici.
     const perte = gl.getExtension("WEBGL_lose_context");
@@ -242,10 +305,40 @@
   const memoire = () => ({ texturesMo: mo(octets.textures), tamponsMo: mo(octets.tampons), rendusMo: mo(octets.rendus),
                            totalMo: mo(octets.textures + octets.tampons + octets.rendus) });
 
+  // Un gel après le voile : `page`, les ms où le JavaScript l'a tenue — le reste est au GPU —, puis ce qui se faisait, ce qui se traçait pour la première fois et ce que le réseau venait de rendre.
+  const GEL_MS = 90, AVANT_MS = 150, BATTEMENT_MS = 16;
+  let silences = [], dernierBattement = performance.now(), dernierMasque = 0;
+  setInterval(() => {
+    const maintenant = performance.now();
+    if (maintenant - dernierBattement > 2 * BATTEMENT_MS) silences.push({ debut: dernierBattement, fin: maintenant });
+    dernierBattement = maintenant;
+    if (document.hidden) dernierMasque = maintenant;
+  }, BATTEMENT_MS);
+  const partage = ({ debut, fin }, gel) => Math.max(0, Math.min(fin, gel.fin) - Math.max(debut, gel.debut));
+  function raconterLeGel(gel) {
+    const autour = { debut: gel.debut - AVANT_MS, fin: gel.fin }, durees = new Map();
+    const proches = faits.filter(({ debut, fin }) => debut < autour.fin && fin > autour.debut);
+    for (const fait of proches) if (fait.genre === "faits") durees.set(fait.nom, (durees.get(fait.nom) ?? 0) + partage(fait, autour));
+    const noms = (genre, combien) => [...new Set(proches.filter((fait) => fait.genre === genre).map(({ nom }) => nom))].slice(0, combien);
+    const recus = performance.getEntriesByType("resource").filter((r) => r.responseEnd > gel.debut - 2 * AVANT_MS && r.responseEnd < gel.fin && !/\/__/.test(r.name));
+    noter("gel", { a: +((gel.debut - depart) / 1000).toFixed(2), ms: Math.round(gel.fin - gel.debut), page: Math.round(silences.reduce((somme, silence) => somme + partage(silence, gel), 0)),
+                   faits: [...durees].sort(([, a], [, b]) => b - a).slice(0, 6).map(([nom, ms]) => `${nom} ${Math.round(ms)}`), neufs: noms("neufs", 8), enCours: noms("enCours", 6),
+                   recus: recus.slice(0, 6).map((r) => r.name.split("/").pop().split("?")[0]), mo: +(gel.octets / 1048576).toFixed(1) });
+  }
+  const tousLesOctets = () => octets.textures + octets.tampons + octets.rendus;
+  let octetsDAvant = 0;
+  function guetterUnGel(debut, fin) {
+    const reserves = tousLesOctets(), gel = { debut, fin, octets: reserves - octetsDAvant };
+    octetsDAvant = reserves;
+    // Plus tard : ce qui l'a causé s'achève parfois après l'image qu'il a retenue.
+    if (fin - debut > GEL_MS && window.__voileLeve < debut && dernierMasque < debut) setTimeout(raconterLeGel, 700, gel);
+  }
+
   // Le rythme : chaque intervalle entre deux images, résumé toutes les deux secondes.
   let durees = [], derniere = performance.now(), appelsParImage = [], trianglesParImage = [];
   const image = (maintenant) => {
     durees.push(maintenant - derniere);
+    guetterUnGel(derniere, maintenant);
     derniere = maintenant;
     appelsParImage.push(appels);
     trianglesParImage.push(triangles);
@@ -266,10 +359,14 @@
       max: +tri[tri.length - 1].toFixed(1), saccades: durees.filter((d) => d > 50).length,
       appels: Math.round(moyenne(appelsParImage)), triangles: Math.round(moyenne(trianglesParImage)),
       ...memoire(), perdu, echelle: etat?.echelle, lieu: etat?.lieu, pret: !!window.__pret,
+      complet: !!window.__complet, heure: +(window.__journee?.cours.heure ?? 0).toFixed(2),
     };
     window.__rythme.push(mesure);
     noter("rythme", mesure);
     durees = []; appelsParImage = []; trianglesParImage = [];
+    const perime = performance.now() - 5000, recent = ({ fin }) => fin > perime;
+    faits = faits.filter(recent);
+    silences = silences.filter(recent);
   }, 2000);
 
   // Ce que ordre.py demande : un corps de fonction asynchrone, dont le retour revient au terminal.

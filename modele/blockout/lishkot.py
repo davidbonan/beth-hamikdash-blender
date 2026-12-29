@@ -8,8 +8,8 @@ from .primitives.matieres import (MAT_AVNET, MAT_BRONZE, MAT_CEDRE, MAT_CEDRE_LA
                                   MAT_EAU, MAT_FER, MAT_KETORET, MAT_KLAF, MAT_LAINE, MAT_LECHEM, MAT_LIN,
                                   MAT_MARBRE, MAT_OR, MAT_OR_PLAQUE, MAT_PEAU, MAT_SEL, MAT_SOL, MAT_SOLET,
                                   MAT_TERRE_CUITE, MAT_TEVEN, braise)
-from .primitives.volumes import (alea, box, cone, cyl, cyl_between, empty, graver, lampe, mesh_from_pydata,
-                                 ner_sur_tablette, plaque, prism, revolution, sphere, tore)
+from .primitives.volumes import (alea, box, cone, coussin, cyl, cyl_between, empty, graver, lampe, mesh_from_pydata,
+                                 ner_sur_tablette, plaque, prism, revolution, sphere, tas, tore)
 from .primitives.gravures import petur_tzitz
 from .primitives.ouvrages import (ECART_LISHKA, LISHKA_CORNICHE, LISHKA_DEBORD, LISHKA_PAREMENT,
                                   MESIBA_PORTE, PORTE_LISHKA, PORTE_SHAAR, VANTAIL_EP, Porte, aliyah, dalle_percee,
@@ -238,14 +238,14 @@ for nom, _, x, sens, troncons in ROVADIM[:2]:
         if ya < AXE_MUR_N:
             continue
         bord = x + sens * ROVAD[1][0]
-        box(f"Beit_HaMoked_keset_zaken_{nom}_{n}", *sorted((bord, bord + sens * 0.95)), ya + 0.15, yb - 0.15,
-            Z_AZ + 1, Z_AZ + 1.12, "80_Lishkot", MAT_LAINE())
-        box(f"Beit_HaMoked_kar_zaken_{nom}_{n}", *sorted((bord + sens * 0.1, bord + sens * 0.85)), yb - 0.95, yb - 0.25,
-            Z_AZ + 1.12, Z_AZ + 1.35, "80_Lishkot", MAT_LAINE())
+        coussin(f"Beit_HaMoked_keset_zaken_{nom}_{n}", *sorted((bord, bord + sens * 0.95)), ya + 0.15, yb - 0.15,
+            Z_AZ + 1, Z_AZ + 1.16, "80_Lishkot", MAT_LAINE())
+        coussin(f"Beit_HaMoked_kar_zaken_{nom}_{n}", *sorted((bord + sens * 0.1, bord + sens * 0.85)), yb - 0.95, yb - 0.25,
+            Z_AZ + 1.12, Z_AZ + 1.38, "80_Lishkot", MAT_LAINE())
 PIRCHEI_X = (NEF_X0 + ROVAD[0][0] + 0.25, NEF_X1 - ROVAD[0][0] - 1.25)
 for n, (x, y) in enumerate((xy for x in PIRCHEI_X for xy in ((x, FOYERS_Y[0] - 0.25), (x, FOYERS_Y[1] + 0.25)))):
-    box(f"Beit_HaMoked_keset_perach_{n}", x, x + 1, y, y + 2.2, Z_AZ, Z_AZ + 0.12, "80_Lishkot", MAT_LAINE())
-    box(f"Beit_HaMoked_kar_perach_{n}", x + 0.1, x + 0.9, y + 1.5, y + 2.1, Z_AZ + 0.12, Z_AZ + 0.32,
+    coussin(f"Beit_HaMoked_keset_perach_{n}", x, x + 1, y, y + 2.2, Z_AZ, Z_AZ + 0.16, "80_Lishkot", MAT_LAINE())
+    coussin(f"Beit_HaMoked_kar_perach_{n}", x + 0.1, x + 0.9, y + 1.5, y + 2.1, Z_AZ + 0.12, Z_AZ + 0.36,
         "80_Lishkot", MAT_LAINE())
 # « מָקוֹם הָיָה שָׁם, אַמָּה עַל אַמָּה, וְטַבְלָא שֶׁל שַׁיִשׁ וְטַבַּעַת הָיְתָה קְבוּעָה בָהּ » (Middot 1:9) : la dalle
 # sous laquelle pendent les clefs de l'Azara. « נָתַן כְּסוּתוֹ עָלֶיהָ, יָשֵׁן לוֹ » : on dort dessus, elle est
@@ -827,9 +827,9 @@ for k, (x, y) in enumerate(((MITA[0] + 0.15, MITA[2] + 0.15), (MITA[1] - 0.15, M
                             (MITA[0] + 0.15, MITA[3] - 0.15), (MITA[1] - 0.15, MITA[3] - 0.15))):
     cyl(f"Lishkat_Parhedrin_mita_regel_{k}", x, y, Z_EZN, Z_EZN + 0.9, 0.08, "80_Lishkot", MAT_CEDRE(), verts=8)
 box("Lishkat_Parhedrin_mita", *MITA, Z_EZN + 0.9, Z_EZN + 1.15, "80_Lishkot", MAT_CEDRE())
-box("Lishkat_Parhedrin_mita_keset", MITA[0] + 0.05, MITA[1] - 0.05, MITA[2] + 0.05, MITA[3] - 0.05,
+coussin("Lishkat_Parhedrin_mita_keset", MITA[0] + 0.05, MITA[1] - 0.05, MITA[2] + 0.05, MITA[3] - 0.05,
     Z_EZN + 1.15, Z_EZN + 1.4, "80_Lishkot", MAT_LAINE())
-box("Lishkat_Parhedrin_mita_kar", MITA[0] + 0.3, MITA[1] - 0.3, MITA[3] - 0.7, MITA[3] - 0.15,
+coussin("Lishkat_Parhedrin_mita_kar", MITA[0] + 0.3, MITA[1] - 0.3, MITA[3] - 0.7, MITA[3] - 0.15,
     Z_EZN + 1.4, Z_EZN + 1.6, "80_Lishkot", MAT_LIN())
 box("Lishkat_Parhedrin_safsal_zekenim", PH_X0 + 3.5, PH_X1 - 2.5, PH_Y1 - 1, PH_Y1, Z_EZN, Z_EZN + 1, "80_Lishkot")
 PUPITRE_X, PUPITRE_Y, PUPITRE_Z = (PH_X0 + PH_X1) / 2, PH_Y1 - 3.5, Z_EZN + 2.3
@@ -989,11 +989,12 @@ for nm, (x0, x1) in (("HaMelach", MELACH_X), ("HaParva", PARVA_X), ("HaMedichin"
     lishka(f"Lishkat_{nm}", x0, x1, *SUD_INT, Z_AZ, Z_AZ + H_LISHKA_INT, "80_Lishkot",
            [PORTES_SUD[nm]], adossee="S")
 # Ce que Middot 5:3 met dans chacune ; formes et cotes du mobilier : CHOIX.
-# HaMela'h, « שָׁם הָיוּ נוֹתְנִים מֶלַח לַקָּרְבָּן » : le sel en tas contre le mur.
+# HaMela'h, « שָׁם הָיוּ נוֹתְנִים מֶלַח לַקָּרְבָּן » : le sel en tas contre le mur, au talus d'un sel sec versé, trente-trois degrés.
+PENTE_DU_SEL = 0.65
 for k in range(4):
     cle = f"Lishkat_HaMelach_sel_{k}"
-    cone(cle, MELACH_X[0] + LISHKA_PAREMENT + 1.6 + 3 * k, SUD_INT[0] + 1.7, Z_AZ,
-         Z_AZ + 1.2 + 0.5 * alea(cle, 1), 1.1 + 0.4 * alea(cle), 0.2, "80_Lishkot", MAT_SEL(), verts=16)
+    rayon = 1.3 + 0.2 * alea(cle)
+    tas(cle, (MELACH_X[0] + LISHKA_PAREMENT + 1.6 + 3 * k, SUD_INT[0] + 1.7), Z_AZ, PENTE_DU_SEL * rayon, rayon, "80_Lishkot", MAT_SEL())
 # « וּבִשְׁלֹשָׁה מְקוֹמוֹת הָיוּ נוֹתְנִין הַמֶּלַח. בְּלִשְׁכַּת הַמֶּלַח. וְעַל גַּבֵּי הַכֶּבֶשׁ. וּבְרֹאשׁוֹ שֶׁל מִזְבֵּחַ », et ce sel
 # est « מִשֶּׁל צִבּוּר » (Rambam, Issourei Mizbea'h 5:13) : ce qui monte au kevesh et à l'autel part d'ici.
 # Trois paniers remplis, près de la porte. Le Rambam met ici la salaison des peaux, que Middot 5:3
@@ -1003,8 +1004,7 @@ for k in range(3):
     revolution(f"Lishkat_HaMelach_kuppa_{k}", x, y, Z_AZ,
                [(0.0, 0.0), (0.4, 0.0), (0.52, 0.6), (0.46, 0.6), (0.36, 0.06), (0.0, 0.06)],
                "80_Lishkot", MAT_CHENE(), verts=16)
-    cone(f"Lishkat_HaMelach_kuppa_{k}_melach", x, y, Z_AZ + 0.06, Z_AZ + 0.75, 0.47, 0.08,
-         "80_Lishkot", MAT_SEL(), verts=16)
+    tas(f"Lishkat_HaMelach_kuppa_{k}_melach", (x, y), Z_AZ + 0.48, 0.25, 0.4, "80_Lishkot", MAT_SEL())
 # HaParva, « שָׁם הָיוּ מוֹלְחִין עוֹרוֹת קָדָשִׁים » : les peaux empilées sur une banquette, et le sel.
 PV_X0, PV_X1 = PARVA_X[0] + LISHKA_PAREMENT, PARVA_X[1] - LISHKA_PAREMENT
 box("Lishkat_HaParva_banquette", PV_X0 + 1, PV_X1 - 3, SUD_INT[0], SUD_INT[0] + 2.5,
@@ -1016,8 +1016,7 @@ for pile in range(3):
         y = SUD_INT[0] + 0.3 + (alea(cle, 1) - 0.5) * 0.3
         box(cle, x, x + 2.4, y, y + 1.9, Z_AZ + 1 + 0.09 * couche, Z_AZ + 1.08 + 0.09 * couche,
             "80_Lishkot", MAT_PEAU())
-cone("Lishkat_HaParva_sel", PV_X1 - 2, SUD_INT[0] + 5, Z_AZ, Z_AZ + 1.1, 1.3, 0.2,
-     "80_Lishkot", MAT_SEL(), verts=16)
+tas("Lishkat_HaParva_sel", (PV_X1 - 2, SUD_INT[0] + 5), Z_AZ, PENTE_DU_SEL * 1.4, 1.4, "80_Lishkot", MAT_SEL())
 # Le geste lui-même : une peau étendue au sol sous son sel, deux autres qui sèchent sur une perche contre
 # le mur ouest. Les peaux sont aux cohanim, « וְעוֹרוֹת קָדְשֵׁי קָדָשִׁים לַכֹּהֲנִים » (Zeva'him 12:3), d'où les
 # piles. Perche, tréteaux, places : CHOIX.

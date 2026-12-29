@@ -4,7 +4,7 @@ from beit_hamikdash_visite import Z_AZ
 
 from .corps import Gabarit, _alea
 from .ustensiles import kinor, tziltzal
-from .mise_en_scene import BATTEMENT, MESURES, TEKIA, Stade, frapper, jouer_kinor, repere_cymbale, repere_kinor, tenir
+from .mise_en_scene import BATTEMENT, MESURES, TEKIA, frapper, jouer_kinor, repere_cymbale, repere_kinor, tenir
 from .bigdei_kehouna import cohen
 from .genere import passer_son_tour
 from .pris_en_pose import (asperger_en_pose, chanter_en_pose, donner_sur_la_corne, frapper_en_pose, jeter_le_sang, pincer,
@@ -20,8 +20,7 @@ class Role(NamedTuple):
     ou: tuple = None
     cap: float = 0.0
     duree: float = 16.0
-    trajet: Stade = None
-    foulee: float = 1.35
+    trajet: object = None
     vitesse: float = 1.15
     sol_haut: float = Z_AZ
     famille: str = None

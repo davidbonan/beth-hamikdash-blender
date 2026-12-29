@@ -6,16 +6,20 @@ import bpy
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from beit_hamikdash_marcheur import DUREE_DU_PAS, enregistrer, exporter, pas  # noqa: E402
+from beit_hamikdash_marcheur import au_pas_de, enregistrer, exporter  # noqa: E402
 from beit_hamikdash_visite import DOSSIER  # noqa: E402
 from figurants.corps import Gabarit  # noqa: E402
-from figurants.drape import eclaircir_la_peau, passer_la_teinture  # noqa: E402
+from figurants.demarche import allure_de_marche  # noqa: E402
 from figurants.genere import passer_son_tour  # noqa: E402
+from figurants.jupe import tailler_une_robe_teinte  # noqa: E402
 from figurants.mise_en_scene import IMAGES  # noqa: E402
 from figurants.tenues import fidele  # noqa: E402
 from figurants.troupes.figures_hakhel import femme  # noqa: E402
 
 AGE_MUR = 0.62
+# visite/passants.js les fait marcher à cette vitesse-là.
+VITESSE = 1.25
+DUREE_D_UN_CYCLE = 1.6
 
 
 # Tous juifs, et reconnaissables de loin : la kippa, le talith et ses tzitzit, la femme mariée sous son voile (Ketoubot 7:6).
@@ -33,10 +37,8 @@ def main():
     bpy.context.scene.render.fps, bpy.context.scene.render.fps_base = IMAGES, 1.0
     tous = list(passants())
     for h in tous:
-        corps = next(o for o in h.rig.children if o.name.endswith("_genere"))
-        passer_la_teinture(corps)
-        eclaircir_la_peau(corps)
-        enregistrer(h, h.nom, DUREE_DU_PAS, pas)
+        tailler_une_robe_teinte(h)
+        enregistrer(h, h.nom, DUREE_D_UN_CYCLE, au_pas_de(allure_de_marche(VITESSE)))
     exporter(tous, DOSSIER / "passants.glb")
 
 

@@ -1,17 +1,20 @@
 // L'éclairage : les lampes du Temple, l'astre qui suit le visiteur, et le moment du jour qu'un parcours demande.
 import * as THREE from "three";
-import { cielA, cielDu, environnement, peindreDome, teinterAir } from "./ciel.js";
+import { cielA, cielDu, environnement, heureDu, peindreDome, teinterAir } from "./ciel.js";
 import { TEMPS_FLAMME, flamme } from "./flamme.js";
-import { CUITE_DU_MOMENT, ETENDUE_DE_LA_MENORA, VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
-import { LAMPES, LUEURS_DE, SOUFFLE_DES_BRAISES } from "./partage.js";
-import { FINESSE_LOINTAINE, cadrerLesOmbres, calerSurLesTexels, tracerOmbreLointaine } from "./ombres.js";
+import { CUITE_DU_MOMENT, ETENDUE_DE_LA_MENORA, REBOND_DU_FEU, VERRE_ALLUME, assombrir, eclairerLaSalle } from "./matieres.js";
+import { LAMPES, LUEURS_DE, SOLEIL as ASTRE_DU_JOUR, SOUFFLE_DES_BRAISES } from "./partage.js";
+import { FINESSE_LOINTAINE, calerSurLesTexels, releverLesLampes, tournerLesOmbres } from "./ombres.js";
 import { PROFIL } from "./qualite.js";
+import { sommetsDansLeMonde } from "./sommets_du_monde.js";
 
 // Le soleil est posé loin devant la caméra, pas à sa hauteur : la fenêtre d'ombre le
 // suit, et il faut que ce qui la surplombe — la façade fait cinquante mètres — tienne
 // entre son `near` et son `far`.
 const RECUL_SOLEIL = 200;
 const PAS_OMBRE = PROFIL.ombres.portee / 10;
+// Au-delà d'une heure d'écart, l'image attend que ses ombres soient prêtes ; en deçà, sa lumière les précède.
+const SAUT = 1;
 
 // L'Arche éclaire le Kodesh HaKodashim : « עד שלא ניטל הארון היה נכנס ויוצא לאורו של ארון »
 // (Yerushalmi Yoma 5:3, fiche §8e) — une lumière posée entre les keruvim, qui ne vacille
@@ -22,13 +25,15 @@ const ARCHE = { ...LAMPES.arche, portee: 6, carte: 512 };
 // Remonter `intensite` rallume les stries d'auto-ombre sur la calotte des keruvim : les regarder avant de conclure.
 const BRAISE = { ...LAMPES.braise, portee: 8, carte: 512 };
 // Le feu de l'autel, une lampe au-dessus des ma'arakhot : de nuit, la seule lumière de l'Azara (Tamid 1:4).
-const FEU = { couleur: 0xff8a3a, intensite: 600, portee: 60, carte: 1024, hauteur: 3.0 };
+const FEU = { couleur: 0xffa25a, intensite: 600, portee: 60, carte: 1024, hauteur: 3.0, biais: -0.0003, etendue: 24 };
+// Ce que la pierre d'une cour rend du feu à ce qu'il n'éclaire pas, au pied de l'autel ; une pierre blanche ouverte sur le ciel en reçoit de l'ordre d'un vingtième de la lumière directe.
+const PART_RENVOYEE = 0.35;
 // L'or est métallique, il ne diffuse rien : à 150 cd l'or poli du mur brûlait autour d'elle, à 600 il brûlait déjà mat.
 const MENORA = { ...LAMPES.menora, portee: 18, carte: 512 };
 // À sa seule largeur, elle blanchissait encore le visage et effaçait les plis de qui l'allume.
 const RETENUE_DE_PRES = 8;
 // Les mâts d'or de l'Ezrat Nashim, qui ne brûlent que la nuit de Sim'hat Beit HaSho'éva (Soucca 5:2).
-const SHOEVA = { couleur: 0xffc58a, intensite: 600, portee: 200, carte: 1024 };
+const SHOEVA = { couleur: 0xffc58a, intensite: 600, portee: 200, carte: 1024, biais: -0.0002, etendue: 12 };
 const HAUTEUR_FLAMME_SHOEVA = 1.2;
 // Les torches de la ronde, en une lueur sans ombre : une lampe par torche, c'est un nuanceur par torche.
 const LUEUR = { couleur: 0xffa860, intensite: 40, portee: 16, hauteur: 1.5 };   // m : des mèches de caleçons et de ceintures de cohanim (Soucca 5:3)
@@ -40,7 +45,8 @@ const VERRE_DE_PROJECTEUR = "Verre_de_lampe";
 function centresDesGroupes(points, pas) {
   let groupes = [];
   for (const p of points) {
-    const voisins = groupes.filter((g) => g.some((q) => q.distanceTo(p) < pas));
+    const { x, y, z } = p, estProche = (q) => (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2 < pas ** 2;
+    const voisins = groupes.filter((g) => g.some(estProche));
     groupes = [...groupes.filter((g) => !voisins.includes(g)), [p, ...voisins.flat()]];
   }
   return groupes.map((g) => g.reduce((somme, p) => somme.add(p), new THREE.Vector3()).divideScalar(g.length));
@@ -48,16 +54,15 @@ function centresDesGroupes(points, pas) {
 
 // Le bord des coupes est le plus haut du mât : ses sommets, groupés, donnent le centre de chacune.
 function coupesDeLaShoeva(candelabres) {
-  const sommets = [];
-  for (const o of candelabres) {
-    const position = o.geometry.attributes.position;
-    for (let i = 0; i < position.count; i++) {
-      sommets.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld));
-    }
-  }
-  const haut = sommets.reduce((max, p) => Math.max(max, p.y), -Infinity);
-  return centresDesGroupes(sommets.filter((p) => p.y > haut - 0.02), 0.25);
+  const tables = candelabres.map(sommetsDansLeMonde);
+  let haut = -Infinity;
+  for (const sommets of tables) for (let y = 1; y < sommets.length; y += 3) haut = Math.max(haut, sommets[y]);
+  const bord = [];
+  for (const sommets of tables) for (let i = 0; i < sommets.length; i += 3) if (sommets[i + 1] > haut - 0.02) bord.push(new THREE.Vector3().fromArray(sommets, i));
+  return centresDesGroupes(bord, 0.25);
 }
+
+const SANS_OMBRE = new THREE.MeshDistanceMaterial({ colorWrite: false, depthWrite: false });
 
 export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { soleil, appoint, cielAmbiant }, ciel, brume, temple, sousSonde,
   emprises, reperes }) {
@@ -80,7 +85,10 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     lumiere.shadow.mapSize.set(carte, carte);
     lumiere.shadow.camera.near = 0.05;
     lumiere.shadow.camera.far = reglage.portee;
-    lumiere.shadow.bias = -0.002;
+    // En parts de la portée : 0,002 des soixante mètres du feu laissait passer un filet de lumière de douze centimètres au pied de l'autel.
+    lumiere.shadow.bias = reglage.biais ?? -0.002;
+    // En quarts de texel.
+    lumiere.shadow.radius = reglage.etendue ?? 1;
     // Pas de `normalBias` ici, contrairement au soleil : ces trois lampes éclairent des
     // objets plus fins que le décalage qu'il faudrait. Une penne d'aile fait 2,5 mm, et
     // 2 cm — l'ordre de grandeur qui vaut pour le soleil — la traversent : la lumière
@@ -102,6 +110,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     rendu.enfumer(emprises.get("kodesh_hakodashim"), braise.position, lumiereArche.position);
   }
 
+  let releverLesAllumees = () => {};
   function vaciller(dt) {
     vacillement += dt;
     const t = vacillement;
@@ -115,31 +124,40 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
       lueur.w = intensite * (0.94 + 0.04 * Math.sin(t * 8.3 + i * 1.7) + 0.02 * Math.sin(t * 19.1 + i));
     });
     if (lumiereMenora) {
-      lumiereMenora.intensity = MENORA.intensite * (0.95 + 0.03 * Math.sin(t * 9.1) + 0.02 * Math.sin(t * 23.0 + 2.0));
+      lumiereMenora.intensity = partDesNerot * MENORA.intensite * (0.95 + 0.03 * Math.sin(t * 9.1) + 0.02 * Math.sin(t * 23.0 + 2.0));
     }
-    feuDeLAutel.intensity = cielCourant.lumieres.feu ? FEU.intensite * (0.9 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 6.1 + 1.3)) : 0;
+    feuDeLAutel.intensity = cielCourant.lumieres.feu * FEU.intensite * (0.9 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 6.1 + 1.3));
+    REBOND_DU_FEU.value.w = PART_RENVOYEE * feuDeLAutel.intensity / FEU.intensite / Math.max(CUITE_DU_MOMENT.value, 1e-3);
+    releverLesAllumees();
     if (!braise) return;
     const souffle = SOUFFLE_DES_BRAISES + 0.09 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 4.3 + 1.0) + 0.04 * (Math.random() - 0.5);
     braise.intensity = BRAISE.intensite * souffle;
   }
 
-  let lumiereMenora = null;
+  let lumiereMenora = null, nerot = [], partDesNerot = 1;
 
   function allumerMenora(flammes) {
     if (!flammes?.length) return;
     const centre = new THREE.Vector3();
-    flammes.forEach((p, i) => {
+    nerot = flammes.map((p, i) => {
       const meche = flamme(i * 2.39);
       meche.position.set(...p);
       scene.add(meche);
       centre.add(meche.position);
-    });
+      return meche;
+    }).sort((a, b) => b.position.z - a.position.z);
     // Au-dessus des mèches et non entre elles : à un doigt de la lampe du milieu, son or brûlait.
     centre.divideScalar(flammes.length);
     const largeur = 2 * Math.max(...flammes.map((p) => centre.distanceTo(new THREE.Vector3(...p))));
     const point = centre.add(new THREE.Vector3(0, MENORA.hauteur, 0));
     ETENDUE_DE_LA_MENORA.value.set(...point, RETENUE_DE_PRES * largeur ** 2);
     lumiereMenora = poserLampe(MENORA, point, PROFIL.sanctuaire);
+  }
+
+  /** `etat` : du sud au nord, celles qui brûlent. */
+  function allumerLesNerot(etat) {
+    nerot.forEach((meche, rang) => { meche.visible = etat[rang]; });
+    partDesNerot = etat.filter(Boolean).length / etat.length;
   }
 
   const meches = [];
@@ -172,6 +190,8 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   function poserShoeva() {
     const candelabres = [];
     temple.traverse((o) => { if (o.isMesh && o.userData.concept === "candelabres_shoeva") candelabres.push(o); });
+    // Leurs coupes sont sous la lampe du mât : leur ombre poserait quatre disques noirs sur les murs.
+    for (const o of candelabres) o.customDistanceMaterial = SANS_OMBRE;
     const coupes = coupesDeLaShoeva(candelabres);
     const flammes = coupes.map((coupe, i) => {
       const meche = flamme(i * 2.39, HAUTEUR_FLAMME_SHOEVA);
@@ -217,63 +237,35 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   function allumerLeFeu() {
     const dessus = emprises.get("maarakhot");
     const foyer = dessus.getCenter(new THREE.Vector3()).setY(dessus.max.y + FEU.hauteur);
+    REBOND_DU_FEU.value.set(...foyer, 0);
     return poserLampe(FEU, foyer, PROFIL.feux);
   }
 
-  // Toutes visibles dès qu'une brûle, les éteintes à zéro : chaque lampe visible entre dans la clé des nuanceurs, deux jeux et non huit.
-  function montrerLesLampesDeNuit(visibles) {
-    for (const lampe of lampesDeNuit) lampe.visible = visibles;
-  }
-
   function allumerLaNuit(lumieres) {
-    montrerLesLampesDeNuit(lampesAllumees(lumieres));
-    for (const lampe of projecteurs.lampes) lampe.intensity = lumieres.projecteurs ? PROJECTEUR.intensite : 0;
-    for (const verre of projecteurs.verres) verre.emissiveIntensity = lumieres.projecteurs ? VERRE_ALLUME.eclat : 0;
+    for (const lampe of projecteurs.lampes) lampe.intensity = PROJECTEUR.intensite * lumieres.projecteurs;
+    for (const verre of projecteurs.verres) verre.emissiveIntensity = VERRE_ALLUME.eclat * lumieres.projecteurs;
     for (const f of shoeva.flammes) f.visible = lumieres.shoeva;
-    // Les coupes sont sous la lampe de leur mât : leur ombre posait quatre disques noirs sur les murs.
-    for (const o of shoeva.candelabres) o.castShadow = !lumieres.shoeva;
+    releverLesAllumees();
   }
 
-  const lampesAllumees = ({ feu, shoeva: shoevaBrule, projecteurs: matsAllumes }) => feu || shoevaBrule || matsAllumes;
-  const changeDeLampes = (voulu) => lampesAllumees(cielDe(voulu).lumieres) !== lampesDeNuit.some((lampe) => lampe.visible);
-
-  function sousLAutreEclairage(compiler) {
-    const nuit = lampesDeNuit.some((lampe) => lampe.visible);
-    montrerLesLampesDeNuit(!nuit);
-    try {
-      compiler();
-    } finally {
-      montrerLesLampesDeNuit(nuit);
-    }
-  }
-
-  // Tracés à la préparation : les cubes d'ombre du feu et des mâts figeaient la première image de nuit.
-  function tracerLesOmbresDeNuit() {
-    if (!lampesDeNuit.some((lampe) => lampe.castShadow)) return;
-    const cible = new THREE.WebGLRenderTarget(1, 1);
-    const avant = renderer.getRenderTarget();
-    allumerLaNuit({ feu: true, shoeva: true, projecteurs: true });
-    try {
-      renderer.setRenderTarget(cible);
-      renderer.render(scene, new THREE.PerspectiveCamera());
-    } finally {
-      renderer.setRenderTarget(avant);
-      cible.dispose();
-      allumerLaNuit(cielCourant.lumieres);
-      soleil.shadow.needsUpdate = true;
+  // Une lampe par image : tracées ensemble, leurs cubes figeaient la première.
+  async function tracerLesOmbresDeNuit(uneImage) {
+    for (const lampe of lampesDeNuit.filter(({ castShadow }) => castShadow)) {
+      lampe.shadow.needsUpdate = true;
+      await uneImage();
     }
   }
 
   function eclairerLAirAu({ versLumiere, vu, lumieres }) {
-    rendu.eclairerLAir(versLumiere, lumieres.astre.couleur, vu.rayons);
+    rendu.eclairerLAir(versLumiere, lumieres.astre.couleur, vu.rayons * Math.min(lumieres.astre.intensite / ASTRE_DU_JOUR.intensite, 1));
     rendu.eclairerLeFeu(versLumiere, lumieres.astre, lumieres.cuite);
     rendu.teinterLaLumiereCuite(lumieres.chaleurCuite);
     rendu.lueurs.regler({ nuit: lumieres.lueurs });
   }
 
   // Le ciel de jour revient à la fin de chaque parcours et se garde ; celui d'un autre moment se refait s'il revient.
-  function refleterLeCiel() {
-    const suivant = moment === "jour" ? refletDuJour : environnement(renderer, cielCourant);
+  const refletDe = (voulu) => (voulu === "jour" ? refletDuJour : environnement(renderer, cielDe(voulu)));
+  function refleter(suivant) {
     if (refletCourant !== refletDuJour) refletCourant.dispose();
     refletCourant = suivant;
     scene.environment = suivant.texture;
@@ -281,27 +273,71 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
 
   const cielDe = (voulu) => (typeof voulu === "number" ? cielA(voulu) : cielDu(voulu));
 
-  function passerAu(voulu) {
-    if (voulu === moment) return;
+  // Ce qui change d'une image à l'autre quand l'heure passe : des couleurs et des intensités, jamais une passe de scène.
+  function teinter(voulu) {
     const cielVoulu = cielDe(voulu);
     moment = voulu;
     cielCourant = cielVoulu;
     const { lumieres } = cielVoulu;
     soleil.color.set(lumieres.astre.couleur);
     soleil.intensity = lumieres.astre.intensite;
-    directionDeLAstre = cielVoulu.versLumiere;
-    ANCRE_OMBRE.set(Infinity, Infinity, Infinity);
-    ombreLointaineTracee = false;
     appoint.intensity = lumieres.appoint;
     cielAmbiant.intensity = lumieres.ciel;
     peindreDome(ciel, cielVoulu);
     eclairerLAirAu(cielVoulu);
-    teinterAir(brume, cielVoulu);
-    refleterLeCiel();
+    teinterAir(cielVoulu);
     CUITE_DU_MOMENT.value = lumieres.cuite;
     lumiereCuiteDuCiel ??= lumieresCuitesAuCiel();
     for (const [materiau, intensite] of lumiereCuiteDuCiel) materiau.lightMapIntensity = intensite * lumieres.cuite;
     allumerLaNuit(lumieres);
+  }
+
+  const estUnSaut = (voulu) => Math.abs(heureDu(voulu) - heureDu(moment)) > SAUT;
+
+  // Le reflet du ciel, puis les ombres : un pas par image, et tout sert ensemble au dernier. D'un coup, ils figeaient un quart de seconde l'image d'un téléphone.
+  function* tournerVers(voulu) {
+    const attendue = estUnSaut(voulu);
+    let reflet = refletDe(voulu);
+    try {
+      yield;
+      const versLAstre = cielDe(voulu).versLumiere;
+      yield* tournerLesOmbres({ renderer, scene, versLAstre, enceinte, avantUneBande: () => detail.niveler(FINESSE_LOINTAINE) });
+      if (attendue) teinter(voulu);
+      directionDeLAstre = versLAstre;
+      ANCRE_OMBRE.set(Infinity, Infinity, Infinity);
+      ombresTournees = true;
+      refleter(reflet);
+      reflet = null;
+    } finally {
+      if (reflet !== refletDuJour) reflet?.dispose();
+    }
+  }
+
+  let tournant = null;
+  function finirDeTourner() {
+    tournant?.etapes.return();
+    tournant?.arriver();
+    tournant = null;
+  }
+  function tournerDUnCoup() {
+    finirDeTourner();
+    const etapes = tournerVers(moment);
+    while (!etapes.next().done);
+  }
+
+  function passerAu(voulu) {
+    if (voulu === moment) return;
+    teinter(voulu);
+    tournerDUnCoup();
+  }
+
+  /** L'image suit l'heure sans s'arrêter ; la promesse tient quand ses ombres l'ont rejointe. */
+  function rejoindre(voulu) {
+    finirDeTourner();
+    return new Promise((arriver) => { tournant = { etapes: tournerVers(voulu), arriver }; });
+  }
+  function approcher(voulu) {
+    if (!estUnSaut(voulu)) teinter(voulu);
   }
 
   // L'ombre portée est une fenêtre de 110 amot ; à l'échelle du Har HaBayit une seule
@@ -317,17 +353,11 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   const enceinte = emprises.get("mur_har_habayit").clone();
   enceinte.min.y = emprises.get("sol_har_habayit").min.y;
   enceinte.max.y = new THREE.Box3().setFromObject(temple).max.y;
-  let ombreLointaineTracee = false;
-
-  function tracerLOmbreLointaine() {
-    cadrerLesOmbres(directionDeLAstre, enceinte);
-    detail.niveler(FINESSE_LOINTAINE);
-    tracerOmbreLointaine(renderer, scene);
-    ombreLointaineTracee = true;
-  }
+  let ombresTournees = false;
 
   function suivreSoleil(oeil) {
-    if (!ombreLointaineTracee) tracerLOmbreLointaine();
+    if (!ombresTournees) tournerDUnCoup();
+    else if (tournant?.etapes.next().done) finirDeTourner();
     if (oeil.distanceToSquared(ANCRE_OMBRE) < PAS_OMBRE * PAS_OMBRE) return;
     ANCRE_OMBRE.copy(oeil);
     soleil.target.position.copy(calerSurLesTexels(oeil, directionDeLAstre));
@@ -348,7 +378,7 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
     refletDuJour.dispose();
     refletDuJour = environnement(renderer, cielDu("jour"));
     refletCourant = refletDuJour;
-    refleterLeCiel();
+    refleter(refletDe(moment));
   }
 
   eclairerLAirAu(cielCourant);
@@ -357,15 +387,19 @@ export function eclairerLeTemple({ scene, renderer, rendu, detail, astres: { sol
   eclairerKodeshHakodashim(reperes.arche, reperes.braises);
   rendu.lueurs.dorerLaSalle(nefDuHeikhal(), emprises.get("portes_heikhal"));
   feuDeLAutel = allumerLeFeu();
-  shoeva = poserShoeva();
+  // Les plus rares en dernier : la boucle des lampes s'arrête à la dernière allumée.
   projecteurs = poserLesProjecteurs();
+  shoeva = poserShoeva();
   const lampesDeNuit = [feuDeLAutel, ...shoeva.lampes, shoeva.lueur, ...projecteurs.lampes].filter(Boolean);
   allumerLaNuit(cielCourant.lumieres);
-  rendu.compilerAussiSous(sousLAutreEclairage);
+  for (const lampe of lampesDeNuit) if (lampe.castShadow) lampe.shadow.needsUpdate = false;
+  releverLesAllumees = releverLesLampes(scene);
+  releverLesAllumees();
 
   return {
-    passerAu, changeDeLampes, vaciller, suivreSoleil, refaireLesReflets, tracerLesOmbresDeNuit,
-    retracerLOmbreLointaine() { ombreLointaineTracee = false; },
+    allumerLesNerot, passerAu, rejoindre, approcher, teinter, vaciller, suivreSoleil, refaireLesReflets, tracerLesOmbresDeNuit,
+    retracerLesOmbres() { ombresTournees = false; },
+    get tourne() { return tournant !== null; },
     get moment() { return moment; },
     get lumieres() { return cielCourant.lumieres; },
   };

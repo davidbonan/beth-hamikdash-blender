@@ -117,9 +117,14 @@ def seh_couche(gorge, cap):
             @ Matrix.Translation(-GORGE_DU_SEH))
 
 
+# « רֹאשׁוֹ לַדָּרוֹם וּפָנָיו לַמַּעֲרָב » (Tamid 4:1) : sur l'autre flanc, les pattes devant l'homme et le museau à sa gauche.
+def seh_akoud(gorge):
+    return Matrix.Translation(gorge) @ Matrix.Rotation(-math.pi / 2.0, 4, "X") @ Matrix.Translation(-GORGE_DU_SEH)
+
+
 # Pendu par les jarrets, la tête en bas : les sabots arrière à `crochet`, le ventre vers le devant de l'homme si `cap` = 90.
 JARRETS_DU_SEH = Vector((-0.26, 0.0, 0.38))
-VENTRE_DU_PENDU = 0.13
+VENTRE_DU_PENDU = 0.22
 
 
 def seh_pendu(crochet, cap):

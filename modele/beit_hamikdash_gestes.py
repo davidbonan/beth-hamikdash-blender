@@ -1,7 +1,9 @@
 """Repère d'armature : devant = -Y, gauche = +X, haut = +Z. Une règle rend la matrice de son os à partir de sa base nulle."""
 import math
+from typing import NamedTuple
 
 import bpy
+import numpy as np
 from bpy_extras import anim_utils
 from mathutils import Matrix, Quaternion, Vector
 
@@ -35,7 +37,8 @@ class Squelette:
 
         def descendre(os_):
             self.ordre.append(os_)
-            for enfant in os_.children:
+            # Les jambes d'abord : le coude doit savoir où sont les cuisses.
+            for enfant in sorted(os_.children, key=lambda b: not b.name.startswith("thigh")):
                 descendre(enfant)
 
         for os_ in rig.data.bones:
@@ -115,27 +118,31 @@ def angle_autour(axe, actuelle, voulue):
     return -angle if a.cross(b).dot(axe) < 0.0 else angle
 
 
+# À demi-part, +180° et -180° font deux torsions opposées : la part s'efface avant ce demi-tour, et l'os ne saute pas de l'une à l'autre.
+def part_du_tour(angle, part):
+    marge = math.pi / 2.0 * min(4.0 * (1.0 - part), 1.0)
+    return angle * part * (1.0 - lisse((abs(angle) - math.pi + marge) / marge)) if marge > 1e-6 else angle
+
+
 def rouler(m, actuelle, voulue, part=1.0):
     axe = m.col[1].to_3d().normalized()
-    return tourner(m, axe, angle_autour(axe, actuelle, voulue) * part)
+    return tourner(m, axe, part_du_tour(angle_autour(axe, actuelle, voulue), part))
 
 
-# Viser seul laisse la torsion de l'os au hasard : `charniere`, normale du plan de flexion au repos, la fixe.
+# Viser seul laisse la torsion de l'os au hasard : `charniere`, normale du plan de flexion au repos, la fixe ; le pôle donne ce plan, même au membre tendu.
 def chaine(squelette, haut, bas, cible, pole, charniere):
     etat = {}
 
     def plier(m, os_):
-        premier, second = etat["milieu"] - etat["racine"], etat["bout"] - etat["milieu"]
-        normale = premier.cross(second)
-        pli = normale.length / max(premier.length * second.length, 1e-9)
         locale = squelette.repos[os_].to_3x3().inverted() @ charniere
-        return rouler(m, m.to_3x3() @ locale, normale, lisse(pli / 0.15))
+        return rouler(m, m.to_3x3() @ locale, etat["normale"])
 
     def regle_haut(propagee, poses):
-        racine = propagee.translation.copy()
-        milieu, bout = deux_os(racine, lire(cible, poses), squelette.longueur[haut],
-                               squelette.longueur[bas], lire(pole, poses))
-        etat.update(racine=racine, milieu=milieu, bout=bout)
+        racine, voulue = propagee.translation.copy(), lire(cible, poses)
+        axe = (voulue - racine).normalized()
+        vers_le_pli = lire_le_pole(pole, poses, axe)
+        milieu, bout = deux_os(racine, voulue, squelette.longueur[haut], squelette.longueur[bas], vers_le_pli)
+        etat.update(bout=bout, normale=vers_le_pli.cross(axe))
         return plier(viser(propagee, milieu), haut)
 
     def regle_bas(propagee, poses):
@@ -159,9 +166,6 @@ def composer(*groupes):
 
 LATERAL = Vector((0.0, 1.0, 0.0))
 DOIGTS = ("index", "middle", "ring", "pinky")
-APPUI = 0.62
-APPUI_DE_COURSE = 0.27
-RETRAIT_DE_COURSE = 0.06     # m : le pied se pose presque sous le corps, et pousse loin derrière
 # Part de la flexion d'un doigt à chaque phalange, et d'un doigt à l'autre : la main détendue plie plus vers l'auriculaire.
 PHALANGES = (0.8, 1.15, 0.75)
 CASCADE = {"index": 0.85, "middle": 1.0, "ring": 1.1, "pinky": 1.2}
@@ -169,15 +173,21 @@ POUCE = (0.55, 0.55, 0.65)
 DEMI_DOIGT = 0.010
 
 
+DEMI_ECART, PIEDS_OUVERTS = 0.095, math.radians(9.0)   # m, de l'axe du corps à la cheville
+GENOUX_OUVERTS = 0.45
+
+
 class Acteur:
-    def __init__(self, squelette, sol):
+    def __init__(self, squelette, sol, humeur=0.0):
+        """`humeur` : où il en est de son propre balancement, pour que des voisins ne bougent pas ensemble."""
         sq = self.sq = squelette
-        self.sol = sol
+        self.sol, self.humeur = sol, humeur
         self.cheville = {c: sq.tete(f"foot_{c}") for c in "lr"}
         self.balle = {c: sq.tete(f"ball_{c}") for c in "lr"}
         self.orteil = {c: sq.queue(f"ball_{c}") for c in "lr"}
         self.poignet = {c: sq.tete(f"hand_{c}") for c in "lr"}
         self.epaule = {c: sq.tete(f"upperarm_{c}") for c in "lr"}
+        self._se_tenir()
         self.bassin = sq.tete("pelvis")
         self.nuque = sq.tete("neck_01")
         self.paume, self.jointure = {}, {}
@@ -199,11 +209,23 @@ class Acteur:
                     nom = f"{doigt}_{k:02d}_{c}"
                     long_ = sq.repos[nom].col[1].to_3d().normalized()
                     self.flechir[nom] = sq.repos[nom].to_3x3().inverted() @ long_.cross(self.paume[c]).normalized()
-        self.prises = {}
+        self.prises, self.postures = {}, {}
+
+    def _se_tenir(self):
+        """L'ossature se tient jambes écartées, pour la couture ; un homme, les pieds sous les hanches."""
+        for c, s in (("l", 1.0), ("r", -1.0)):
+            talon, long_ = self.cheville[c], self.balle[c] - self.cheville[c]
+            la = Vector((s * DEMI_ECART, talon.y, talon.z))
+            tourne = Matrix.Rotation(math.atan2(-long_.x, -long_.y) + s * PIEDS_OUVERTS, 3, "Z")
+            self.balle[c], self.orteil[c] = (la + tourne @ (p - talon) for p in (self.balle[c], self.orteil[c]))
+            self.cheville[c] = la
 
     def au(self, os_, point):
         inverse = self.sq.repos[os_].inverted()
         return lambda poses: poses[os_] @ (inverse @ point)
+
+    def racine_du_bras(self, cote):
+        return lambda poses: (poses[f"clavicle_{cote}"] @ self.sq.relatif[f"upperarm_{cote}"]).translation
 
     def repere(self, os_, matrice):
         passage = self.sq.repos[os_].inverted() @ matrice
@@ -243,6 +265,18 @@ def tete(flexion=0.0, lacet=0.0, inclinaison=0.0):
     return regles
 
 
+def accroupi(acteur, hanche):
+    """De 0, debout, à 1, d'après la hauteur de la hanche."""
+    return lisse((0.80 - (hanche.z - acteur.sol) / (acteur.sq.longueur["thigh_l"] + acteur.sq.longueur["calf_l"])) / 0.28)
+
+
+def genou_vers(acteur, cote, hanche, cheville):
+    """Accroupi, les genoux s'ouvrent et le buste passe entre eux ; debout, assis, ou le pied loin derrière, ils regardent devant."""
+    devant = hanche.y - cheville.y
+    ouvert = GENOUX_OUVERTS * accroupi(acteur, hanche) * (1.0 - lisse(-devant / 0.20)) * (1.0 - lisse((devant - 0.32) / 0.14))
+    return DEVANT + GAUCHE * ((1.0 if cote == "l" else -1.0) * (0.12 + ouvert))
+
+
 # `tangage` > 0 lève la pointe autour du talon, ou le talon autour de la balle.
 def pied(acteur, cote, decalage=Vector(), tangage=0.0, pivot="talon", sol=0.0):
     a = acteur
@@ -253,20 +287,117 @@ def pied(acteur, cote, decalage=Vector(), tangage=0.0, pivot="talon", sol=0.0):
         r = Matrix.Rotation(-tangage if pivot == "talon" else tangage, 3, GAUCHE)
         points = [centre + r @ (p - centre) for p in points]
     cheville, balle, orteil = points
-    s = 1.0 if cote == "l" else -1.0
-    regles = chaine(a.sq, f"thigh_{cote}", f"calf_{cote}", cheville, DEVANT + GAUCHE * (0.15 * s), GENOU)
+    haut, bas = f"thigh_{cote}", f"calf_{cote}"
+
+    def genou(poses):
+        return genou_vers(a, cote, (poses[a.sq.parent[haut]] @ a.sq.relatif[haut]).translation, cheville)
+    regles = chaine(a.sq, haut, bas, cheville, genou, GENOU)
     regles[f"foot_{cote}"] = lambda m, poses: viser(m, balle)
     regles[f"ball_{cote}"] = lambda m, poses: viser(m, orteil)
     return regles
 
 
+# La main devant soi, vers la taille : le coude s'y écrit, et la rotation qui mène le bras ailleurs l'y mène aussi. Son seul point aveugle est en haut dans le dos.
+MAIN_DEVANT_SOI = Vector((0.15, -0.75, -0.65)).normalized()
+COUDE_NATUREL = Vector((0.3, 1.0, -0.3))
+# rad, du bras qui pend : en deçà le coude est derrière quoi qu'on lui demande, sans quoi l'épaule tournait d'un quart de tour à la fin de chaque geste.
+PENDANT, LEVE = math.radians(10.0), math.radians(95.0)
+
+
+class Coude(NamedTuple):
+    """De quel côté il plie, pour un bras tourné vers `axe`. `prefere` : la main devant soi, bras gauche, dans le repère du buste."""
+    acteur: object
+    cote: str
+    prefere: Vector
+
+    def vers(self, poses, axe):
+        miroir = Vector((1.0 if self.cote == "l" else -1.0, 1.0, 1.0))
+        devant = MAIN_DEVANT_SOI * miroir
+        du_buste = poses["spine_03"].to_3x3() @ self.acteur.sq.repos["spine_03"].to_3x3().inverted()
+        bras_ = du_buste.inverted() @ axe
+        prefere = COUDE_NATUREL.lerp(self.prefere, lisse((bras_.angle(-HAUT) - PENDANT) / (LEVE - PENDANT))) * miroir
+        return du_buste @ (devant.rotation_difference(bras_) @ (prefere - devant * prefere.dot(devant)))
+
+
+def lire_le_pole(pole, poses, axe):
+    return pole.vers(poses, axe) if isinstance(pole, Coude) else lire(pole, poses)
+
+
 def pole_du_bras(acteur, cote):
-    s = 1.0 if cote == "l" else -1.0
-    return lambda poses: acteur.dans("spine_03", poses, Vector((0.3 * s, 1.0, -0.3)))
+    return Coude(acteur, cote, COUDE_NATUREL)
+
+
+# m, de l'axe de la cuisse à celui de l'avant-bras : les deux chairs et le lin entre elles.
+HORS_DE_LA_CUISSE = 0.14
+TOURS_DU_COUDE = np.radians(np.arange(-110.0, 111.0, 5.0))
+VERS_LE_DEDANS, INDIFFERENCE_DU_COUDE = 3.0, math.radians(6.0) ** 2
+
+
+def entre_segments(departs, bout, a, b):
+    """De chaque segment `departs[k]`–`bout` au segment `a`–`b`."""
+    d1, d2, r = bout - departs, b - a, departs - a
+    aa, bb, cc = (d1 * d1).sum(1), d1 @ d2, (d1 * r).sum(1)
+    ee, ff = d2 @ d2, r @ d2
+    s = np.clip((bb * ff - cc * ee) / np.maximum(aa * ee - bb * bb, 1e-9), 0.0, 1.0)
+    t = np.clip((bb * s + ff) / ee, 0.0, 1.0)
+    s = np.clip((bb * t - cc) / aa, 0.0, 1.0)
+    return np.linalg.norm(r + d1 * s[:, None] - d2 * t[:, None], axis=1)
+
+
+def coude_hors_des_cuisses(acteur, cote, cible, pole):
+    """Le coude tourne autour du bras, le moins possible, jusqu'à ce que l'avant-bras passe à côté de la cuisse."""
+    l1, l2 = acteur.sq.longueur[f"upperarm_{cote}"], acteur.sq.longueur[f"lowerarm_{cote}"]
+    epaule, dehors = acteur.racine_du_bras(cote), GAUCHE * (1.0 if cote == "l" else -1.0)
+
+    def regle(poses):
+        racine, voulue = epaule(poses), lire(cible, poses)
+        axe = (voulue - racine).normalized()
+        voulu = lire_le_pole(pole, poses, axe)
+        pli = voulu - axe * voulu.dot(axe)
+        if pli.length < 1e-6:
+            return voulu
+        pli.normalize()
+        travers = axe.cross(pli)
+        coude, poignet = deux_os(racine, voulue, l1, l2, pli)
+        centre = racine + axe * (coude - racine).dot(axe)
+        plis = np.outer(np.cos(TOURS_DU_COUDE), pli) + np.outer(np.sin(TOURS_DU_COUDE), travers)
+        coudes = np.array(centre) + (coude - centre).length * plis
+        manque = np.zeros(len(TOURS_DU_COUDE))
+        for jambe in "lr":
+            hanche, genou = (np.array(poses[f"{os_}_{jambe}"].translation) for os_ in ("thigh", "calf"))
+            manque = np.maximum(manque, HORS_DE_LA_CUISSE - entre_segments(coudes, np.array(poignet), hanche, genou))
+        if not manque.any():
+            return voulu
+        dedans = np.maximum(plis @ np.array(-dehors) - max(-pli.dot(dehors), 0.0), 0.0)
+        effort = TOURS_DU_COUDE ** 2 + VERS_LE_DEDANS * dedans ** 2 + (12.0 * manque / HORS_DE_LA_CUISSE) ** 2
+        poids = np.exp((effort.min() - effort) / INDIFFERENCE_DU_COUDE)
+        tour = float((TOURS_DU_COUDE * poids).sum() / poids.sum())
+        return pli * math.cos(tour) + travers * math.sin(tour)
+    return regle
+
+
+# rad : ce que la clavicule monte pour un bras à la verticale ; d'où elle part et où elle arrive, du bras qui pend.
+MONTEE_DE_L_EPAULE = 0.48
+EPAULE_QUI_PART, EPAULE_EN_HAUT = math.radians(75.0), math.radians(160.0)
+
+
+def epaule_qui_suit(acteur, cote, cible):
+    """L'épaule monte avec le bras : sans elle, levé, il semble partir de la poitrine."""
+    sq, nom = acteur.sq, f"clavicle_{cote}"
+    portee = sq.longueur[f"upperarm_{cote}"] + sq.longueur[f"lowerarm_{cote}"]
+
+    def regle(_, poses):
+        au_repos = poses[sq.parent[nom]] @ sq.relatif[nom]
+        bras_, haut = lire(cible, poses) - (au_repos @ sq.relatif[f"upperarm_{cote}"]).translation, acteur.dans("spine_03", poses, HAUT)
+        leve = lisse((bras_.angle(-haut, 0.0) - EPAULE_QUI_PART) / (EPAULE_EN_HAUT - EPAULE_QUI_PART))
+        # La main à l'épaule, le coude est en bas : elle n'a pas à monter.
+        return tourner(au_repos, au_repos.col[1].to_3d().cross(haut).normalized(), MONTEE_DE_L_EPAULE * leve * lisse((bras_.length / portee - 0.35) / 0.30))
+    return {nom: regle}
 
 
 def bras(acteur, cote, cible, pole=None):
-    return chaine(acteur.sq, f"upperarm_{cote}", f"lowerarm_{cote}", cible, pole or pole_du_bras(acteur, cote), COUDE)
+    libre = coude_hors_des_cuisses(acteur, cote, cible, pole or pole_du_bras(acteur, cote))
+    return {**epaule_qui_suit(acteur, cote, cible), **chaine(acteur.sq, f"upperarm_{cote}", f"lowerarm_{cote}", cible, libre, COUDE)}
 
 
 def bras_ballant(acteur, cote, avance=0.0, ecart=0.0, hauteur=0.0):
@@ -275,10 +406,30 @@ def bras_ballant(acteur, cote, avance=0.0, ecart=0.0, hauteur=0.0):
     return bras(acteur, cote, acteur.au("spine_03", point))
 
 
-def paume(acteur, cote, direction):
+# La moitié du tour se fait dans l'avant-bras. Tournée vers où pointent les doigts, la paume n'a plus de sens : elle y garde celui du bras.
+def paume(acteur, cote, direction, part=1.0):
+    main, coude = f"hand_{cote}", f"lowerarm_{cote}"
+    locale = acteur.sq.repos[main].to_3x3().inverted() @ acteur.paume[cote]
+
+    def vers(m, actuelle, poses, combien):
+        voulue = lire(direction, poses).normalized()
+        return rouler(m, actuelle, voulue, combien * lire(part, poses) * en_travers(m.col[1].to_3d().normalized(), voulue))
+    return {coude: lambda m, poses: vers(m, (m @ acteur.sq.relatif[main]).to_3x3() @ locale, poses | {coude: m}, PRONATION_DANS_L_AVANT_BRAS),
+            main: lambda m, poses: vers(m, m.to_3x3() @ locale, poses, 1.0)}
+
+
+# `tour` depuis la paume en dedans, comme elle est le bras pendant ou tendu devant ; positif, elle va vers le bas, puis vers l'avant quand la main se lève.
+def paume_tournee(acteur, cote, tour):
+    s = 1.0 if cote == "l" else -1.0
+
+    def en_dedans(m):
+        axe = m.col[1].to_3d().normalized()
+        return axe, DEVANT.rotation_difference(axe) @ (GAUCHE * -s)
+
     def regle(m, poses):
+        axe, dedans = en_dedans(m)
         actuelle = acteur.dans(f"hand_{cote}", {f"hand_{cote}": m}, acteur.paume[cote])
-        return rouler(m, actuelle, lire(direction, poses))
+        return rouler(m, actuelle, Quaternion(axe, tour * s) @ dedans)
     return {f"hand_{cote}": regle}
 
 
@@ -344,10 +495,18 @@ def poigne(acteur, cote, rayon):
     return _main(acteur, cote, flexions, POUCE_TENANT)
 
 
+def lacher(acteur, cote, rayon, part):
+    """Après `poigne` : les doigts rouvrent ce qu'ils serraient."""
+    flexions, _, _ = prise(acteur, cote, rayon)
+    return _main(acteur, cote, {d: [-0.85 * part * angle for angle in angles] for d, angles in flexions.items()}, -0.85 * part * POUCE_TENANT)
+
+
 DEVIATION_CUBITALE = math.radians(30.0)
 DEVIATION_RADIALE = math.radians(20.0)
 PRONATION_DANS_L_AVANT_BRAS = 0.5
 MARGE_DU_POIGNET = math.radians(5.0)
+JEU_DU_MANCHE = math.radians(22.0)      # ce que le poing lui laisse, quand le coude ne peut faire mieux
+INDECIS = 0.3
 
 
 # Angles permis entre le manche, côté pouce, et l'avant-bras : le poignet dévie de 30° vers l'auriculaire et de 20°
@@ -359,14 +518,19 @@ def bornes_du_manche(acteur, cote, rayon):
     return max(repos - DEVIATION_CUBITALE - doigts, 0.0), min(repos + DEVIATION_RADIALE + doigts, math.pi)
 
 
+def en_travers(axe, direction):
+    """De 0, le long de l'axe, à 1 dès 30° : ce que vaut `direction` pour tourner autour de lui."""
+    return lisse(direction.normalized().cross(axe).length / 0.5)
+
+
 def borner_au_poignet(avant_bras, voulu, bornes, neutre):
     angle = voulu.angle(avant_bras)
     borne = min(max(angle, bornes[0]), bornes[1])
     if borne == angle:
         return voulu
+    # Un manche couché le long de l'avant-bras ne dit pas de quel côté le tenir : le poignet reste où il est.
     travers = voulu - avant_bras * voulu.dot(avant_bras)
-    if travers.length < 1e-5:
-        travers = neutre - avant_bras * neutre.dot(avant_bras)
+    travers += (neutre - avant_bras * neutre.dot(avant_bras)).normalized() * (1.0 - en_travers(avant_bras, voulu))
     return avant_bras * math.cos(borne) + travers.normalized() * math.sin(borne)
 
 
@@ -377,12 +541,12 @@ def coude_pour_manche(acteur, cote, rayon, cible, direction, pole=None):
     ouvert, ferme = bornes_du_manche(acteur, cote, rayon)
     cos_min = math.cos(min(ferme - MARGE_DU_POIGNET, math.pi))
     cos_max = math.cos(max(ouvert + MARGE_DU_POIGNET, 0.0))
-    epaule = acteur.au("spine_03", acteur.epaule[cote])
+    epaule = acteur.racine_du_bras(cote)
 
     def regle(poses):
-        voulu = lire(pole, poses)
         vers_main = lire(cible, poses) - epaule(poses)
         u = vers_main.normalized()
+        voulu = lire_le_pole(pole, poses, u)
         d = lire(direction, poses).normalized()
         distance = min(max(vers_main.length, abs(l1 - l2) + 1e-4), (l1 + l2) * 0.9995)
         a = (l1 * l1 + distance * distance - l2 * l2) / (2.0 * distance)
@@ -398,8 +562,12 @@ def coude_pour_manche(acteur, cote, rayon, cible, direction, pole=None):
         haut = (long_ - cos_min * l2) / (h * travers.length)
         pres.normalize()
         alpha = min(max(min(max(pres.dot(e1), bas), haut), -1.0), 1.0)
-        beta = math.copysign(math.sqrt(1.0 - alpha * alpha), pres.dot(e2) or 1.0)
-        return e1 * alpha + e2 * beta
+        # Des deux coudes qui conviennent, le plus proche ; à égale distance, entre les deux : il ne saute pas de l'un à l'autre.
+        cote_ = pres.dot(e2) / math.sqrt(max(1.0 - pres.dot(e1) ** 2, 1e-9))
+        beta = math.sqrt(1.0 - alpha * alpha) * cote_ / math.sqrt(cote_ * cote_ + INDECIS * INDECIS) * math.sqrt(1.0 + INDECIS * INDECIS)
+        tenable = e1 * alpha + e2 * beta
+        # Dans l'axe du bras, ou le bras tendu, le manche ne demande plus rien au coude ; et jamais assez pour le retourner.
+        return pres + tenable * (0.8 * lisse(travers.length / 0.45) * lisse(h / 0.09))
     return regle
 
 
@@ -415,9 +583,11 @@ def aligner_prise(acteur, cote, rayon, direction, part=1.0):
         return (m.to_3x3() @ locale).normalized()
 
     def pronation(m, poses):
-        return rouler(m, manche_neutre(m @ relatif), lire(direction, poses), PRONATION_DANS_L_AVANT_BRAS * part)
+        voulue = lire(direction, poses)
+        return rouler(m, manche_neutre(m @ relatif), voulue, PRONATION_DANS_L_AVANT_BRAS * part * en_travers(m.col[1].to_3d().normalized(), voulue))
 
-    bornes = bornes_du_manche(acteur, cote, rayon)
+    ouvert, ferme = bornes_du_manche(acteur, cote, rayon)
+    bornes = max(ouvert - JEU_DU_MANCHE, 0.0), min(ferme + JEU_DU_MANCHE, math.pi)
 
     def regle(m, poses):
         avant_bras = poses[coude].col[1].to_3d().normalized()
@@ -433,7 +603,7 @@ def manche(acteur, cote, rayon, poses):
     return acteur.au(f"hand_{cote}", centre)(poses), acteur.dans(f"hand_{cote}", poses, axe).normalized()
 
 
-def respiration(horloge, t, ampleur=0.012, periode=4.2, phase=0.0):
+def respiration(horloge, t, ampleur=0.016, periode=4.2, phase=0.0):
     return buste(flexion=-ampleur * horloge.onde(t, periode, phase), parts=(0.0, 0.3, 0.7))
 
 
@@ -441,95 +611,26 @@ def balancement(t, battement, ampleur=1.0, retard=0.0):
     b = t / battement - retard
     cote = math.sin(math.pi * b)
     creux = 0.5 - 0.5 * math.cos(TOUR * b)
-    return composer(bassin(Vector((0.018 * ampleur * cote, 0.0, -0.012 * ampleur * creux)), roulis=0.020 * ampleur * cote),
-                    buste(inclinaison=-0.035 * ampleur * cote, flexion=0.025 * ampleur * creux),
+    return composer(bassin(Vector((0.018 * ampleur * cote, 0.0, -0.012 * ampleur * creux)), roulis=-0.020 * ampleur * cote),
+                    buste(inclinaison=0.005 * ampleur * cote, flexion=0.025 * ampleur * creux),
                     tete(inclinaison=0.045 * ampleur * math.sin(math.pi * b - 0.4), flexion=0.05 * ampleur * creux))
 
 
-# `phase` couvre deux pas ; `sol(cote, decalage)` relève un pied posé plus haut. Les bras restent à qui les appelle.
-def jambes(acteur, phase, foulee, sol=None, levee=0.075):
-    regles = []
-    for cote, decal in (("l", 0.0), ("r", 0.5)):
-        p = (phase + decal) % 1.0
-        if p < APPUI:
-            u = p / APPUI
-            avance = foulee * APPUI * (0.5 - u)
-            hauteur = 0.0
-            if u < 0.15:
-                tangage, pivot = 0.22 * (1.0 - lisse(u / 0.15)), "talon"
-            else:
-                tangage, pivot = 0.50 * lisse((u - 0.70) / 0.30), "balle"
-        else:
-            u = (p - APPUI) / (1.0 - APPUI)
-            avance = foulee * APPUI * (lisse(u) - 0.5)
-            hauteur = levee * math.sin(math.pi * u)
-            if u < 0.45:
-                tangage, pivot = 0.50 * (1.0 - lisse(u / 0.45)), "balle"
-            else:
-                tangage, pivot = 0.22 * lisse((u - 0.55) / 0.45), "talon"
-        decalage = DEVANT * avance + HAUT * hauteur
-        regles.append(pied(acteur, cote, decalage, tangage, pivot, sol(cote, decalage) if sol else 0.0))
-    c = math.cos(TOUR * phase)
-    regles.append(bassin(Vector((0.017 * math.cos(TOUR * (phase - 0.3)), 0.0,
-                                 -0.024 * (0.5 + 0.5 * math.cos(2.0 * TOUR * phase)))), lacet=-0.07 * c, roulis=0.03 * c))
-    regles.append(buste(flexion=0.04, torsion=0.10 * c))
-    return composer(*regles)
-
-
-def marche(acteur, phase, foulee, sol=None, levee=0.075):
-    c = math.cos(TOUR * phase)
-    return composer(jambes(acteur, phase, foulee, sol, levee),
-                    bras_ballant(acteur, "l", avance=-0.15 * c, ecart=0.025),
-                    bras_ballant(acteur, "r", avance=0.15 * c, ecart=0.025),
-                    doigts(acteur, "l"), doigts(acteur, "r"))
-
-
-# Un pied au sol ou aucun : l'appui est court, et le bassin culmine entre deux appuis au lieu d'y descendre.
-def jambes_de_course(acteur, phase, foulee, levee=0.24):
-    portee = foulee * APPUI_DE_COURSE
-    regles = []
-    for cote, decal in (("l", 0.0), ("r", 0.5)):
-        p = (phase + decal) % 1.0
-        if p < APPUI_DE_COURSE:
-            u = p / APPUI_DE_COURSE
-            avance, hauteur = portee * (0.5 - u), 0.0
-            tangage = 0.75 * lisse((u - 0.45) / 0.55)
-        else:
-            u = (p - APPUI_DE_COURSE) / (1.0 - APPUI_DE_COURSE)
-            avance = portee * (lisse(u) - 0.5)
-            hauteur = levee * math.sin(math.pi * u ** 0.8)
-            tangage = 0.75 + 0.35 * lisse(u / 0.3) if u < 0.3 else 1.10 * (1.0 - lisse((u - 0.3) / 0.6))
-        regles.append(pied(acteur, cote, DEVANT * (avance - RETRAIT_DE_COURSE) + HAUT * hauteur, tangage, "balle"))
-    c = math.cos(TOUR * phase)
-    envol = -math.cos(2.0 * TOUR * (phase - APPUI_DE_COURSE / 2.0))
-    regles.append(bassin(HAUT * (0.035 * envol - 0.055), lacet=-0.10 * c, tangage=0.06, roulis=0.03 * c))
-    regles.append(buste(flexion=0.13, torsion=0.20 * c))
-    regles.append(tete(flexion=-0.12, lacet=-0.08 * c))
-    return composer(*regles)
-
-
-# `elan` va de -1, le coude tiré en arrière, à 1, le poing devant la poitrine.
-def bras_de_course(acteur, cote, elan):
-    s = 1.0 if cote == "l" else -1.0
-    poing = (acteur.epaule[cote] + DEVANT * (0.19 + 0.15 * elan) + HAUT * (-0.27 + 0.09 * elan)
-             + GAUCHE * (s * (0.05 - 0.05 * elan)))
-    return bras(acteur, cote, acteur.au("spine_03", poing))
-
-
-def course(acteur, phase, foulee):
-    c = math.cos(TOUR * phase)
-    return composer(jambes_de_course(acteur, phase, foulee),
-                    bras_de_course(acteur, "l", -c), bras_de_course(acteur, "r", c),
-                    doigts(acteur, "l", flexion=0.9, pouce=0.5), doigts(acteur, "r", flexion=0.9, pouce=0.5))
+def tenu(onde, fermete=2.6):
+    """Une onde qui s'attarde à ses deux bouts : on s'installe, on y reste, puis on change."""
+    return math.tanh(fermete * onde) / math.tanh(fermete)
 
 
 def debout(acteur, horloge, t, graine=0.0, regard=0.10):
-    report = horloge.onde(t, 7.3, graine)
+    """Le poids sur une jambe puis sur l'autre : sa hanche monte, l'autre genou se relâche, les épaules rattrapent."""
+    phase = graine + acteur.humeur
+    report = tenu(horloge.onde(t, 19.0, phase) + 0.3 * horloge.onde(t, 7.3, 2.3 * phase))
     return composer(
         pied(acteur, "l"), pied(acteur, "r"),
-        bassin(Vector((0.012 * report, 0.0, -0.004 * abs(report))), roulis=0.012 * report),
-        respiration(horloge, t, phase=graine),
-        tete(flexion=0.03 * horloge.onde(t, 9.1, graine + 0.3), lacet=regard * horloge.onde(t, 11.7, graine + 0.6)))
+        bassin(Vector((0.024 * report, 0.003 * horloge.onde(t, 5.3, phase), -0.006 - 0.003 * abs(report))), lacet=-0.02 * report, roulis=-0.028 * report),
+        buste(inclinaison=0.034 * report, torsion=0.015 * report),
+        respiration(horloge, t, phase=phase),
+        tete(flexion=0.03 * horloge.onde(t, 9.1, phase + 0.3), lacet=regard * tenu(horloge.onde(t, 11.7, phase + 0.6), 2.0), inclinaison=-0.012 * report))
 
 
 class Enregistreur:

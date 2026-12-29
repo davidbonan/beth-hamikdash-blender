@@ -45,7 +45,8 @@
     touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
-  canvas { display: block; touch-action: none; cursor: default; }
+  /* Au retour du téléphone debout, la toile encore large élargirait la page, et la page la toile : l'interface resterait minuscule. */
+  canvas { display: block; max-width: 100%; touch-action: none; cursor: default; }
   canvas.tourne { cursor: grabbing; }
 
   /* ---- chargement ---- */
@@ -219,27 +220,18 @@
     #chargement :is(.avancement, .gestes) { width: min(360px, 48vw); }
   }
 
-  .jauge { width: 260px; max-width: 70vw; height: 2px; background: #2a2724; overflow: hidden; }
-  /* En transform et non en largeur : le compositeur la fait glisser même quand la page se fige. */
-  .jauge i { display: block; height: 100%; background: var(--or); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
-  :root[dir="rtl"] .jauge i { transform-origin: right; }
-
   /* ---- voile des déplacements ---- */
   /* Une téléportation qui coupe net laisse le visiteur sans savoir d'où il vient : le
      noir bref rend le saut lisible au lieu de le subir. */
   #voile {
     position: fixed; inset: 0; z-index: 30; background: #0d0c0b;
-    display: grid; place-content: center; justify-items: center; gap: 18px;
     opacity: 0; pointer-events: none; transition: opacity .34s ease;
   }
   #voile.noir { opacity: 1; transition-duration: .16s; }
-  #voile p { margin: 0; color: #d6cebf; font-size: 13px; }
-  #voile > * { visibility: hidden; }
-  #voile.attente > * { visibility: visible; }
 
   /* ---- cinéma : la scène seule, encadrée par l'accueil ---- */
   html.cinema #accueil, html.cinema #chargement, html.cinema #barre, html.cinema #aide, html.cinema #manche,
-  html.cinema #vertical, html.cinema #minicarte, html.cinema #survol, html.cinema #annonce, html.cinema #fiche, html.cinema #plan, html.cinema #recherche, html.cinema #qualite-choix,
+  html.cinema #vertical, html.cinema #minicarte, html.cinema #survol, html.cinema #annonce, html.cinema #service, html.cinema #fiche, html.cinema #plan, html.cinema #recherche, html.cinema #qualite-choix,
   html.cinema #parcours { display: none !important; }
   html.cinema canvas { pointer-events: none; }
 
@@ -354,25 +346,25 @@
   #barre button:active, #barre .menu:active { transform: scale(.96); }
   #barre #chercher { display: inline-flex; align-items: center; gap: 7px; }
   #chercher .icone { width: 15px; height: 15px; }
-  #barre #langue-courante, #barre #moment, #barre #compagnon, #barre #reglages-ouvrir {
+  #barre #langue-courante, #barre #reglages-ouvrir {
     width: var(--commande); padding: 0; font-weight: 600;
   }
-  /* Langue, heure et aide gardent leur place dans la barre large ; l'étroite les range sous « ⋯ ». */
+  #barre #moment { display: inline-flex; align-items: center; gap: 7px; padding: 0 9px; font-variant-numeric: tabular-nums; }
+  /* Langue et aide gardent leur place dans la barre large ; l'étroite les range sous « ⋯ ». */
   #reglages { display: contents; }
   #langue { order: -1; }
   #rejouer { order: 1; }
   #barre #reglages-ouvrir { display: none; }
-  #moment svg, #compagnon svg, #qualite-courante svg { width: 17px; height: 17px; }
-  #barre #compagnon[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
-  #compagnon[aria-busy="true"] svg { opacity: .4; }
+  #moment svg, #qualite-courante svg { width: 17px; height: 17px; }
   /* Un parcours tient son heure : le visiteur ne la change qu'en visite libre. */
-  body:has(#parcours:not([hidden])) :is(#moment, #heure-choix, #compagnon) { display: none; }
+  body:has(#parcours:not([hidden])) :is(#moment, #heure-choix, #service) { display: none; }
 
   /* ---- heure : la piste dit la nuit, l'aube, le jour et le crépuscule là où le curseur les trouve ---- */
   #heure-choix {
     position: fixed; z-index: 28; top: var(--heure-haut, 56px);
     inset-inline-start: clamp(12px, var(--heure-ancre, 12px), calc(100vw - 332px));
     width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+    max-height: calc(100dvh - var(--heure-haut, 56px) - 8px - var(--marge-bas)); overflow-y: auto;
     display: grid; gap: 10px; padding: 12px; border-radius: 8px; color: #e8e0d0;
     border: 1px solid rgba(203,192,170,.28); background: #141210; box-shadow: 0 14px 34px rgba(0,0,0,.5);
     animation: qualite-deplier .16s ease-out;
@@ -381,7 +373,27 @@
   #heure-choix .tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   #heure-choix h2 { margin: 0; font-size: 15px; font-weight: 500; }
   #heure-choix .lecture { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--or); }
-  #heure-choix input { width: 100%; margin: 0; height: 26px; appearance: none; background: none; cursor: pointer; touch-action: none; }
+  #heure-choix .cours { display: flex; align-items: center; gap: 10px; }
+  #heure-choix button {
+    flex: none; height: 32px; padding: 0 10px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 13px; line-height: 1;
+    border: 1px solid rgba(203,192,170,.28); background: rgba(255,255,255,.05); color: #e8e0d0; transition: border-color .15s ease, transform .12s ease;
+  }
+  #heure-choix button:hover { border-color: var(--or); }
+  #heure-choix button:active { transform: scale(.96); }
+  #heure-choix :is(.passer, .precedent, .suivant) { width: 32px; padding: 0; display: grid; place-items: center; }
+  #heure-choix .passer[aria-pressed="true"] { border-color: var(--or); color: #d9a441; }
+  #heure-choix :is(.passer, .precedent, .suivant) svg { width: 17px; height: 17px; }
+  /* En haut quel que soit le nom : d'un appui au suivant, le doigt retrouve la flèche à la même place. */
+  #heure-choix .voisins { justify-self: stretch; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+  #heure-choix .voisins h3 { flex: 1; align-self: center; text-align: center; }
+  :root:not([dir="rtl"]) #heure-choix .precedent svg, :root[dir="rtl"] #heure-choix .suivant svg { scale: -1 1; }
+  #heure-choix .service { display: grid; gap: 4px; justify-items: start; padding-top: 10px; border-top: 1px solid rgba(203,192,170,.18); }
+  #heure-choix .service h3 { margin: 0; font-size: 15px; font-weight: 500; color: inherit; text-transform: none; letter-spacing: normal; text-wrap: balance; }
+  #heure-choix .service .source { font-size: 12px; color: #d9a441; }
+  #heure-choix .service .texte { margin: 2px 0 6px; font-size: 13px; line-height: 1.5; color: #c9c0b0; text-wrap: pretty; }
+  #heure-choix .service.vide h3 { color: #a9a094; }
+  #heure-choix .service.vide :is(.source, .texte, .aller) { display: none; }
+  #heure-choix input { flex: 1; min-width: 0; margin: 0; height: 26px; appearance: none; background: none; cursor: pointer; touch-action: none; }
   #heure-choix input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
   #heure-choix input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--piste-heure); }
   #heure-choix input::-webkit-slider-thumb {
@@ -395,6 +407,35 @@
                                    #a8c6e6 71.9%, #c88c68 76.5%, #6e7688 78.1%, #0a1222 82.3%, #0a1222 100%);
   }
   :root[dir="rtl"] #heure-choix input { direction: ltr; }
+
+  /* ---- service : ce qui se fait à cette heure, dit une fois quand il commence ---- */
+  #service {
+    position: fixed; z-index: 13; top: calc(64px + var(--marge-haut)); inset-inline-start: calc(12px + var(--marge-gauche));
+    max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px 10px; padding: 6px 6px 6px 12px; border-radius: 6px;
+    font-size: 14px; line-height: 1.3; color: #e8e0d0; background: rgba(20,18,16,.82); border: 1px solid rgba(203,192,170,.28);
+    opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .35s ease, transform .35s ease, visibility 0s .35s;
+  }
+  :root[dir="rtl"] #service { padding: 6px 12px 6px 6px; }
+  #service.vue { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  #service .source { font-size: 12px; color: #a9a094; white-space: nowrap; }
+  #service .geste { flex: 0 1 46ch; color: #c9c0b0; text-wrap: pretty; }
+  #heure-choix .service .geste { margin: 2px 0 0; font-size: 13px; line-height: 1.5; }
+  .geste:empty { display: none; }
+  #service button {
+    flex: none; height: 28px; padding: 0 10px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 13px; line-height: 1;
+    border: 1px solid rgba(203,192,170,.28); background: rgba(255,255,255,.06); color: inherit; transition: border-color .15s ease, transform .12s ease;
+  }
+  #service button:hover { border-color: var(--or); }
+  #service button:active { transform: scale(.96); }
+  body:has(:is(#heure-choix, #qualite-choix, #initiation):not([hidden])) #service { opacity: 0; visibility: hidden; }
+  @media (max-width: 720px) { #service .source { display: none; } }
+  @media (max-width: 720px), (max-height: 520px) { #service { max-width: calc(100vw - 128px); flex-wrap: wrap; } }
+  @media (pointer: coarse) {
+    #service button, #heure-choix button { height: 44px; padding: 0 14px; }
+    #heure-choix :is(.passer, .precedent, .suivant) { width: 44px; padding: 0; }
+    #heure-choix input { height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #service { transform: none; transition: none; } }
 
   /* ---- langue ---- */
   .drapeau { display: block; width: 21px; height: 14px; border-radius: 2px;
@@ -1117,10 +1158,12 @@
 
   /* ---- barre étroite, debout comme couché : ce qu'on règle une fois se range sous « ⋯ » ---- */
   @media (max-width: 720px), (max-height: 520px) {
-    /* La jauge reste dans la barre, juste avant « ⋯ » : on la consulte sans rien ouvrir. */
-    #barre #qualite-courante { order: 1; width: var(--commande); padding: 0; justify-content: center; margin-inline-start: auto; }
+    /* L'heure et la jauge restent dans la barre, juste avant « ⋯ » : on les consulte sans rien ouvrir. */
+    #barre .menu { margin-inline-end: auto; }
+    #barre #moment { order: 1; }
+    #barre #qualite-courante { order: 2; width: var(--commande); padding: 0; justify-content: center; }
     #qualite-courante .nom { display: none; }
-    #barre #reglages-ouvrir { display: inline-grid; order: 2; }
+    #barre #reglages-ouvrir { display: inline-grid; order: 3; }
     #reglages {
       position: absolute; top: 100%; inset-inline-end: calc(12px + max(var(--marge-gauche), var(--marge-droite)));
       display: flex; flex-direction: column; gap: 2px; min-width: 200px; padding: 4px; border-radius: 5px;
@@ -1223,9 +1266,9 @@
     <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
   </symbol>
-  <symbol id="icone-marcheur" viewBox="0 0 24 24">
-    <path d="M9 6.4a3 3 0 0 1 6 0M8.6 6.4h6.8M9.6 6.4v1.4a2.4 2.4 0 0 0 4.8 0V6.4M7 20.5l1.6-8.6c.2-1.2 1-1.9 2.1-1.9h2.6c1.1 0 1.9.7 2.1 1.9l1.6 8.6ZM8.2 15h7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-  </symbol>
+  <symbol id="icone-lecture" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></symbol>
+  <symbol id="icone-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="icone-chevron" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icone-lien" viewBox="0 0 24 24">
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.4 1.4M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </symbol>
@@ -1324,16 +1367,14 @@
 <div id="barre">
   <button id="chercher" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#icone-loupe"></use></svg><span data-texte="chercher">Chercher</span></button>
   <button id="qualite-courante" type="button" title="Qualité de l'image" data-titre="qualite" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.5 16.5a8.5 8.5 0 0 1 17 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="aiguille" d="M12 16.5V9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.6" fill="currentColor"/></svg><span class="nom"></span></button>
+  <button id="moment" type="button" title="Heure du jour" aria-label="Heure du jour" data-titre="heure"
+          aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#icone-soleil"></use></svg><span class="lecture"></span></button>
   <div id="reglages">
     <div id="langue">
       <button id="langue-courante" type="button" title="Langue" aria-label="Langue" data-titre="langue"
               aria-haspopup="true" aria-expanded="false"><svg class="drapeau" aria-hidden="true"><use href="#drapeau-fr"></use></svg></button>
       <div id="langue-menu" hidden></div>
     </div>
-    <button id="moment" type="button" title="Heure du jour" aria-label="Heure du jour" data-titre="heure"
-            aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#icone-soleil"></use></svg></button>
-    <button id="compagnon" type="button" title="Marcher avec un cohen" aria-label="Marcher avec un cohen" data-titre="compagnon"
-            aria-pressed="false" aria-keyshortcuts="V"><svg aria-hidden="true"><use href="#icone-marcheur"></use></svg></button>
     <button id="rejouer" type="button" title="Revoir les premiers pas" aria-label="Revoir les premiers pas"
             data-titre="initiation_titre"><span data-texte="aide">Aide</span></button>
   </div>
@@ -1417,7 +1458,28 @@
     <h2 id="heure-titre" data-texte="heure">Heure du jour</h2>
     <output class="lecture"></output>
   </div>
-  <input type="range" min="0" max="1435" step="5" aria-labelledby="heure-titre">
+  <div class="cours">
+    <button type="button" class="passer" aria-pressed="false" title="Laisser passer la journée" aria-label="Laisser passer la journée" data-titre="heure_passe"><svg aria-hidden="true"><use href="#icone-lecture"></use></svg></button>
+    <input type="range" min="0" max="1439" step="1" aria-labelledby="heure-titre">
+  </div>
+  <section class="service">
+    <div class="voisins">
+      <button type="button" class="precedent" title="Service précédent" aria-label="Service précédent" data-titre="service_precedent"><svg aria-hidden="true"><use href="#icone-chevron"></use></svg></button>
+      <h3 class="titre"></h3>
+      <button type="button" class="suivant" title="Service suivant" aria-label="Service suivant" data-titre="service_suivant"><svg aria-hidden="true"><use href="#icone-chevron"></use></svg></button>
+    </div>
+    <span class="source"></span>
+    <p class="geste"></p>
+    <p class="texte"></p>
+    <button type="button" class="aller" data-texte="service_rejoindre">Y aller</button>
+  </section>
+</div>
+
+<div id="service" role="status">
+  <span class="titre"></span>
+  <span class="geste"></span>
+  <span class="source"></span>
+  <button type="button" class="aller" data-texte="service_rejoindre">Y aller</button>
 </div>
 
 <div id="manche"><i></i></div>
@@ -1508,7 +1570,7 @@
   </div>
 </div>
 
-<div id="voile"><div class="jauge"><i></i></div><p data-texte="preparation">Préparation de la visite…</p></div>
+<div id="voile"></div>
 
 <aside id="fiche">
   <div id="poignee">

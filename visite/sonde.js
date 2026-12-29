@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { filtrePMREM } from "./ciel.js";
 import { PROFIL } from "./qualite.js";
+import { sommetsDansLeMonde } from "./sommets_du_monde.js";
 
 export const DANS_HEIKHAL = new Set(["heikhal", "portes_heikhal", "sculptures_murs", "menora", "shulchan",
                                      "mizbeach_hazahav", "parokhet"]);
@@ -45,12 +46,14 @@ function separer(maillages, resteDedans) {
   const normale = new THREE.Vector3();
   const arete = new THREE.Vector3();
   for (const maillage of maillages) {
-    const { index, attributes } = maillage.geometry;
+    const { index } = maillage.geometry, sommets = sommetsDansLeMonde(maillage);
     const dedans = [];
     const dehors = [];
     for (let i = 0; i < index.count; i += 3) {
       const triangle = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-      [a, b, c].forEach((sommet, k) => sommet.fromBufferAttribute(attributes.position, triangle[k]).applyMatrix4(maillage.matrixWorld));
+      a.fromArray(sommets, triangle[0] * 3);
+      b.fromArray(sommets, triangle[1] * 3);
+      c.fromArray(sommets, triangle[2] * 3);
       centre.copy(a).add(b).add(c).divideScalar(3);
       normale.subVectors(b, a).cross(arete.subVectors(c, a)).normalize();
       (resteDedans(centre, normale) ? dedans : dehors).push(...triangle);

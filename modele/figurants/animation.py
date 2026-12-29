@@ -7,15 +7,25 @@ from mathutils import Matrix, Vector
 import beit_hamikdash_gestes as G
 from beit_hamikdash_visite import AMA
 
+from .appuis import Ronde, flexion, manque_de_hauteur, poser_les_jambes, vers
+from .corps import _alea
+from .demarche import Demarche, allure_de_marche, bras, tronc
 from .maillage import Maillage
 from .habillage import porter
-from .mise_en_scene import IMAGES, cap_vers, pas_de_marche, placement
+from .mise_en_scene import IMAGES, cap_vers, placement
 from .danse import danse
 from .role import EN_POSE
 
 
+ABORD = 4.0             # m de chemin avant et après le tour
+
+
+def _acteur(h):
+    return G.Acteur(h.squelette, h.sol, humeur=_alea(h.nom, 5))
+
+
 def animer_sur_place(h, role, sol):
-    a = G.Acteur(h.squelette, h.sol)
+    a = _acteur(h)
     horloge = G.Horloge(role.duree)
     x, y = role.ou[0] * AMA, role.ou[1] * AMA
     place = placement(x, y, sol, cap_vers(role.cap), h.sol)
@@ -72,44 +82,39 @@ def ecrire_accessoires(h, role, tenus):
 
 
 def animer_en_marche(h, role, terrain):
-    a = G.Acteur(h.squelette, h.sol)
-    trajet = role.trajet
-    longueur = trajet.longueur
-    foulee = longueur / max(1, round(longueur / role.foulee))
-    images = round(longueur / role.vitesse * IMAGES)
-    vitesse = longueur * IMAGES / images
-    horloge = G.Horloge(images / IMAGES)
-    rec = G.Enregistreur(h.rig, a.sq, h.rig.name)
-    tenus = [[] for _ in role.accessoires]
-    places = []
-    for f in range(images + 1):
+    a = _acteur(h)
+    boucle, demarche = role.trajet, Demarche(a, allure_de_marche(role.vitesse))
+    images = round(boucle.longueur / role.vitesse * IMAGES)
+    chemin = boucle.deroule(ABORD, terrain.sous, role.sol_haut * AMA)
+    ronde = Ronde(chemin, ABORD, images / IMAGES, demarche)
+    traces, horloge = ronde.traces(terrain.sous), G.Horloge(images / IMAGES)
+    corps, manques = [], []
+    for f in range(images):
         t = f / IMAGES
-        s = (vitesse * t) % longueur
-        p = trajet.en(s)
-        g = terrain(p.x, p.y)
-        place = placement(p.x, p.y, g, trajet.direction(s), h.sol)
-
-        def sol(cote, decalage, place=place, g=g):
-            pied = place @ (a.cheville[cote] + decalage)
-            return terrain(pied.x, pied.y) - g
-
-        regles = pas_de_marche(h, a, horloge, t, (s / foulee) % 1.0, foulee, sol)
-        if role.geste:
-            regles = G.composer(regles, role.geste(h, a, horloge, t))
+        s, phase = ronde.parcouru(t - ronde.debut), ronde.phase(t)
+        ici, pieds = chemin.en(s), {c: traces.pied(c, t) for c in "lr"}
+        place = placement(ici.x, ici.y, chemin.hauteur(s), vers(chemin.cap(s)), h.sol)
+        regles = G.composer(tronc(demarche, phase), role.geste(h, a, horloge, t) if role.geste else bras(demarche, phase))
         poses, bases = a.sq.resoudre(regles)
-        rec.image(f, bases, place)
-        tenir_image(h, a, role, horloge, t, poses, tenus)
-        if f % IMAGES == 0:
-            places.append(place)
-    h.rig.matrix_world = places[0]
+        manques.append(max((manque_de_hauteur(a, place, poses, pied) for pied in pieds.values() if pied.porte), default=0.0))
+        corps.append((place, poses, bases, pieds))
+    rec, tenus = G.Enregistreur(h.rig, a.sq, h.rig.name), [[] for _ in role.accessoires]
+    descentes = flexion(manques, lambda k: k % images)
+    for f in range(images + 1):
+        place, poses, bases, pieds = corps[f % images]
+        place = Matrix.Translation((0.0, 0.0, -descentes[f % images])) @ place
+        poses, jambes, _ = poser_les_jambes(a, place, poses, pieds)
+        rec.image(f, {**bases, **jambes}, place)
+        tenir_image(h, a, role, horloge, f / IMAGES, poses, tenus)
+    h.rig.matrix_world = corps[0][0]
     rec.ecrire()
     ecrire_accessoires(h, role, tenus)
-    return places
+    return [place for place, *_ in corps[::IMAGES]]
 
 
 # Les pieds posés restent où ils sont sur la dalle : la racine suit leur milieu, face au centre.
 def animer_en_danse(h, role, terrain):
-    a = G.Acteur(h.squelette, h.sol)
+    a = _acteur(h)
     hora = role.trajet
     images = round(hora.duree * IMAGES)
     rec = G.Enregistreur(h.rig, a.sq, h.rig.name)
@@ -120,7 +125,7 @@ def animer_en_danse(h, role, terrain):
         b = hora.pas.temps * f / images
         traces = {c: hora.pas.pied(c, b) for c in "lr"}
         racine = hora.monde(sum(p[0] for p in traces.values()) / 2, sum(p[1] for p in traces.values()) / 2)
-        g = terrain(racine.x, racine.y)
+        g = terrain(racine.x, racine.y, role.sol_haut * AMA)
         place = placement(racine.x, racine.y, g, hora.centre - racine, h.sol)
         inverse = place.inverted()
         pieds = {}
@@ -128,7 +133,7 @@ def animer_en_danse(h, role, terrain):
             dalle = hora.monde(x, y)
             local = inverse @ Vector((dalle.x, dalle.y, 0.0))
             pieds[c] = (Vector((local.x - a.cheville[c].x, local.y - a.cheville[c].y,
-                                hauteur + terrain(dalle.x, dalle.y) - g)), envol)
+                                hauteur + terrain(dalle.x, dalle.y, g) - g)), envol)
         poses, bases = a.sq.resoudre(danse(h, a, hora, b, pieds))
         rec.image(f, bases, place)
         tenir_image(h, a, role, horloge, f / IMAGES, poses, tenus)

@@ -8,6 +8,8 @@ from .volumes import courbe, fondre, mesh_from_pydata
 # Le palmier sculpté en haut relief : « תִּמֹרָה — צורת דקל » (Ye'hezkel 40:16 ; 41:26). Le relief gravé de `timora` ne
 # creuse que quelques centimètres ; à l'échelle d'une façade de cent amot il ne porte pas d'ombre.
 PALMES = ((138, 0.72), (112, 0.92), (88, 1.0), (65, 1.0), (43, 1.0), (21, 1.0))   # (angle depuis la verticale, longueur), les plus basses d'abord
+# Le tronc tourne de dix degrés par pan ; écailles et folioles, plus franches, gardent leur arête.
+PLI_DU_STIPE = math.radians(14)
 PALMETTE = ((100, 0.62), (76, 0.84), (50, 0.96), (25, 1.0))      # la même tête sans palmes tombantes, pour une frise
 
 
@@ -36,7 +38,7 @@ def _palme(angle, longueur, largeur, niveau, crans):
 
 def _stipe(rayon, z0, z1, pas):
     """Un demi-tronc annelé, du pied `z0` à la tête `z1` : chaque écaille s'évase puis se retire."""
-    n, cotes = max(2, round((z1 - z0) / pas)), 8
+    n, cotes = max(2, round((z1 - z0) / pas)), 18
     anneaux = []
     for k in range(n):
         zb, h, r = z0 + (z1 - z0) * k / n, (z1 - z0) / n, rayon * (1.0 - 0.25 * k / n)
@@ -71,6 +73,8 @@ def _sculpter(nom, paroi, morceaux, col, mat):
     o = mesh_from_pydata(nom, monde, faces, col, mat)
     o.data.validate()
     _tourner_dehors(o.data)
+    o.data.shade_smooth()
+    o.data.set_sharp_from_angle(angle=PLI_DU_STIPE)
     o["sans_biseau"] = True
     return o
 

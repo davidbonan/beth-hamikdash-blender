@@ -3,13 +3,13 @@
     "maalei_bikkourim": {
       "min": [
         76.34898376464844,
-        -7.835231781005859,
-        0.7369819283485413
+        -7.835699081420898,
+        0.7048946619033813
       ],
       "max": [
-        83.36752319335938,
-        -5.678068161010742,
-        5.979435443878174
+        83.4581298828125,
+        -5.681937217712402,
+        5.9939751625061035
       ]
     },
     "leviim": {
@@ -26,61 +26,61 @@
     },
     "shir_habikkourim": {
       "min": [
-        -5.16295051574707,
-        -1.3542145490646362,
-        -0.4299885034561157
+        -5.165299892425537,
+        -1.3556431531906128,
+        -0.4301503598690033
       ],
       "max": [
-        -3.5002541542053223,
-        0.7810455560684204,
-        1.915305256843567
+        -3.458332061767578,
+        0.7742797136306763,
+        1.981136679649353
       ]
     },
     "mikra_bikkourim": {
       "min": [
-        -28.56462287902832,
-        -0.14993122220039368,
-        13.035341262817383
+        -28.605806350708008,
+        -0.14869265258312225,
+        13.03476333618164
       ],
       "max": [
-        -26.6485538482666,
-        1.984378457069397,
-        16.787771224975586
+        -26.592086791992188,
+        1.9769502878189087,
+        16.853519439697266
       ]
     },
     "cohanim": {
       "min": [
-        -28.307939529418945,
+        -28.295352935791016,
         -0.14999999105930328,
-        12.111442565917969
+        12.113215446472168
       ],
       "max": [
         -25.312530517578125,
-        1.9698269367218018,
+        1.9662326574325562,
         14.620394706726074
       ]
     },
     "tenoufat_bikkourim": {
       "min": [
-        -28.37346839904785,
-        -0.15012070536613464,
-        13.058645248413086
+        -28.347476959228516,
+        -0.1495191752910614,
+        13.06265640258789
       ],
       "max": [
-        -27.338647842407227,
-        1.9633485078811646,
-        14.3441743850708
+        -27.383167266845703,
+        1.957899808883667,
+        14.347476959228516
       ]
     },
     "salei_bikkourim": {
       "min": [
-        -27.833316802978516,
+        -27.82844352722168,
         -0.14999999105930328,
-        12.111442565917969
+        12.113215446472168
       ],
       "max": [
         -25.312530517578125,
-        1.8758764266967773,
+        1.870438814163208,
         14.620394706726074
       ]
     }
@@ -631,51 +631,63 @@
   "cartes": {
     "leviim_6": {
       "carte": "./lumiere_des_figurants/leviim_6.webp",
-      "echelle": 1.25
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_7": {
       "carte": "./lumiere_des_figurants/leviim_7.webp",
-      "echelle": 1.75
+      "echelle": 1.75,
+      "racine": true
     },
     "leviim_1": {
       "carte": "./lumiere_des_figurants/leviim_1.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_2": {
       "carte": "./lumiere_des_figurants/leviim_2.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_3": {
       "carte": "./lumiere_des_figurants/leviim_3.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_4": {
       "carte": "./lumiere_des_figurants/leviim_4.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_5": {
       "carte": "./lumiere_des_figurants/leviim_5.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_8": {
       "carte": "./lumiere_des_figurants/leviim_8.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_9": {
       "carte": "./lumiere_des_figurants/leviim_9.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_10": {
       "carte": "./lumiere_des_figurants/leviim_10.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_11": {
       "carte": "./lumiere_des_figurants/leviim_11.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_12": {
       "carte": "./lumiere_des_figurants/leviim_12.webp",
-      "echelle": 1.75
+      "echelle": 1.5,
+      "racine": true
     }
   }
 }

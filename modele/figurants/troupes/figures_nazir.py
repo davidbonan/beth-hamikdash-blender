@@ -29,8 +29,8 @@ def rase(nom, gabarit, barbe, sourcils):
 
 # « הָיָה נוֹטֵל שְׂעַר רֹאשׁ נִזְרוֹ וּמְשַׁלֵּחַ תַּחַת הַדּוּד » (Nazir 6:8), mouillé du bouillon de ses shelamim (Rambam Nezirout 8:2) :
 # à l'ouest du foyer de la lishka (120, −48), la main au-dessus du mur, où le feu paraît sous le chaudron. La place : CHOIX.
-NAZIR_OU = (115.0, -47.5, Z_EZN)
-SOUS_LE_DOUD = (117.6, -47.5, Z_EZN + 2.9)
+NAZIR_OU = (115.4, -47.5, Z_EZN)
+AU_DESSUS_DU_MUR = (116.55, -47.5, Z_EZN + 2.8)
 
 
 def touffe(mm, repere):
@@ -45,9 +45,9 @@ def repere_de_la_touffe(h):
 
 def jeter_le_sear(h, a, horloge, t):
     lache = 0.5 - 0.5 * horloge.onde(t, 5.3)
-    feu = vers_la_figure(NAZIR_OU, 0.0, SOUS_LE_DOUD, a.sol) + HAUT_Z * (0.05 * lache)
-    return G.composer(G.debout(a, horloge, t, 0.4, regard=0.0), G.buste(flexion=0.14), G.tete(flexion=0.32),
-                      G.bras(a, "r", feu), G.paume(a, "r", -G.HAUT), G.doigts(a, "r", 0.55 - 0.25 * lache, 0.3))
+    main = vers_la_figure(NAZIR_OU, 0.0, AU_DESSUS_DU_MUR, a.sol) + HAUT_Z * (0.09 * (1.0 - lache))
+    return G.composer(G.debout(a, horloge, t, 0.4, regard=0.0), G.buste(flexion=0.26), G.tete(flexion=0.24),
+                      G.bras(a, "r", main), G.paume(a, "r", -G.HAUT), G.doigts(a, "r", 0.55 - 0.25 * lache, 0.3))
 
 
 def _nazir():
@@ -132,8 +132,8 @@ def log(mm, repere):
 def mazeh(h, a, horloge, t):
     periode = horloge.duree / 7
     u = (t % periode) / periode
-    trempe = 1.0 - G.lisse(u / 0.35)
-    fouet = G.lisse((u - 0.55) / 0.15) * (1.0 - G.lisse((u - 0.85) / 0.15))
+    trempe = 1.0 - G.lisse((u - 0.10) / 0.30) * (1.0 - G.lisse((u - 0.78) / 0.22))
+    fouet = G.lisse((u - 0.48) / 0.12) * (1.0 - G.lisse((u - 0.62) / 0.16))
     creux = a.au("spine_03", devant_poitrine(h, 0.34, PAUME_OUVERTE, 0.08) + HAUT_Z * 0.03)
     vise = a.au("spine_03", devant_poitrine(h, 0.56, 0.12, -0.04))
 

@@ -1,6 +1,7 @@
 // Le décor se rend par tuiles, chacune au niveau le plus léger dont l'écart tient sous celui du profil, un pixel ou deux : un téléphone ne peut pas trier dix millions de triangles par image.
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { quiParait } from "./doublures.js";
 import { PROFIL } from "./qualite.js";
 import { plages } from "./tuiles.js";
 
@@ -113,7 +114,8 @@ export function niveauxDeDetail(scene, camera) {
     // Partagée et non copiée : un figurant qui marche emporte sa matrice, et une copie figée le laissait écarter du cadre.
     if (mobiles.has(maillage)) tuile.matrixWorld = maillage.matrixWorld;
     else tuile.matrixWorld.copy(maillage.matrixWorld);
-    for (const cle of ["material", "castShadow", "receiveShadow"]) Object.defineProperty(tuile, cle, { get: () => maillage[cle] });
+    Object.defineProperty(tuile, "material", { get: () => quiParait(maillage.material) });
+    for (const cle of ["castShadow", "receiveShadow", "customDistanceMaterial"]) Object.defineProperty(tuile, cle, { get: () => maillage[cle] });
     tuile.layers.mask = maillage.layers.mask;
     groupe.add(tuile);
     return tuile;

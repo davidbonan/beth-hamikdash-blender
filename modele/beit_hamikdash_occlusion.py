@@ -30,10 +30,11 @@ SALLES_CLOSES = ("lishkat_hagazit", "lishkat_hagola", "beit_hahalifot", "lishkat
 TEXEL_DE = {"mizbeach": 0.03, "yessod": 0.03, "keranot": 0.012, "kevesh_hapara": 0.4} | dict.fromkeys(SALLES_CLOSES, 0.08)
 # Sous AIRE_MIN, mais de la chaux du Mizbea'h : sans carte, il tranche en gris sur le corps qui en a une.
 # Les éléments du Beit HaMoked, fiche à part : sans carte, le ciel les éclairerait dans la salle close comme au-dehors.
-# La dalle de l'Arche aussi : sans carte, elle se détachait en blanc sur le pavage cuit de la Lishkat HaEtzim.
-MALGRE_AIRE = {"yessod", "keranot", "revouva", "kippa_beit_hamoked", "shaarei_beit_hamoked", "medurat_beit_hamoked", "lishkat_hatlaim",
+# La dalle de l'Arche aussi : sans carte, elle se détachait en blanc sur le pavage cuit de la Lishkat HaEtzim ; et la niche de Bilga, la tablette de la sota, les tables et les dons de l'Oulam.
+MALGRE_AIRE = {"makom_hadeshen", "melach_kevesh", "melach_rosh", "yessod", "keranot", "revouva", "kippa_beit_hamoked", "shaarei_beit_hamoked", "medurat_beit_hamoked", "lishkat_hatlaim",
                "lishkat_lechem_hapanim", "lishkat_hachotamot", "lishkat_beit_hamoked", "rovadim_beit_hamoked",
-               "rashei_pispasin", "tavla_hamaftechot", "kesatot_beit_hamoked", "ritzpa_meshuna"}
+               "rashei_pispasin", "tavla_hamaftechot", "kesatot_beit_hamoked", "ritzpa_meshuna",
+               "niche_bilga", "tavla_hasota", "tables_oulam", "tavla_helene", "couronne_helene"}
 TAILLE = (128, 2048)
 # Les douze bœufs du Yam font 140 000 faces lisses : la règle des faces le porterait au plafond, quand 512 ne se distingue pas de 2048.
 TAILLE_DE = {"yam": 512}
@@ -486,17 +487,29 @@ def ecrire(pixels, chemin, taille, brut):
                     str(png), "-o", str(chemin)], check=True)
 
 
-# Réduite en linéaire, avant l'encodage : moyenné après, le bruit de Cycles assombrirait la carte. Renvoie l'échelle à rendre à la visite.
+# Le WebP à perte partage sa couleur entre texels voisins : dans le sombre il fausse la teinte d'un quart, et l'œil, ouvert dans une salle, y voyait des taches d'arc-en-ciel. Dehors, à perte suffit.
+PREFIXES_DES_SALLES = ("lishkat_", "beit_", "mesiba")
+# Des salles aussi, ou les cartes de cour et d'esplanade qui portent les murs des chambres.
+SALLES_ET_LEURS_MURS = {"azara", "ezrat_nashim", "sol_har_habayit", "heikhal", "portes_heikhal", "taim", "aliyah", "kippa_beit_hamoked", "shaarei_beit_hamoked",
+                        "medurat_beit_hamoked", "rovadim_beit_hamoked", "kesatot_beit_hamoked", "rashei_pispasin", "tavla_hamaftechot"}
+
+
+def compression_de(ident):
+    est_une_salle = ident.startswith(PREFIXES_DES_SALLES) or ident in SALLES_ET_LEURS_MURS
+    return ["-lossless"] if est_une_salle else ["-sharp_yuv", "-q", "80"]
+
+
+# Réduite en linéaire, avant l'encodage : moyenné après, le bruit de Cycles assombrirait la carte. Renvoie ce que la visite doit savoir pour la relire.
 def ecrire_lumiere(irradiance, chemin, brut):
     hauteur, largeur = irradiance.shape[:2]
     reduite = irradiance.reshape(hauteur // 2, 2, largeur // 2, 2, 3).mean(axis=(1, 3))
     echelle = max(math.ceil(np.percentile(reduite, 99.9) * 4) / 4, 0.25)
-    relative = np.clip(reduite / echelle, 0.0, 1.0)
-    srgb = np.where(relative <= 0.0031308, relative * 12.92, 1.055 * relative ** (1 / 2.4) - 0.055)
+    racine = np.sqrt(np.clip(reduite / echelle, 0.0, 1.0))
+    srgb = np.where(racine <= 0.0031308, racine * 12.92, 1.055 * racine ** (1 / 2.4) - 0.055)
     png = brut / f"{chemin.stem}.png"
     ecrire_png(np.concatenate([srgb, np.ones((*srgb.shape[:2], 1))], axis=-1), png)
-    subprocess.run(["cwebp", "-quiet", "-noalpha", "-sharp_yuv", "-q", "90", str(png), "-o", str(chemin)], check=True)
-    return echelle
+    subprocess.run(["cwebp", "-quiet", "-noalpha", *compression_de(chemin.stem), str(png), "-o", str(chemin)], check=True)
+    return {"echelle": echelle, "racine": True}
 
 
 def reglages_de_la_lumiere(lampes):
@@ -522,7 +535,7 @@ def cuire_occlusion(choisis, chantier, eclaires=frozenset(), lampes=None, gardee
 
     `gardees` ({"occlusion": {...}, "lumiere": {...}} d'un reperes.json) garde ces cartes-là au lieu de les recuire.
     `lampes` : {"flammes": [...], "arche": [...], "braises": [...], "lueurs": [...], "arche_wilson": [...]}, positions en repère three par nature de LAMPES et de LAMPES_DE_SALLE, dont le rebond se cuit aussi.
-    Renvoie ({concept: {"carte", "canal", "secondes"}}, {concept: {"carte", "canal", "echelle", "secondes"}}) pour reperes.json."""
+    Renvoie ({concept: {"carte", "canal", "secondes"}}, {concept: {"carte", "canal", "echelle", "racine", "secondes"}}) pour reperes.json."""
     if TOUS in eclaires:
         eclaires = {ident for ident, _, _ in choisis}
     inconnus = set(eclaires) - {ident for ident, _, _ in choisis}
@@ -545,15 +558,15 @@ def cuire_occlusion(choisis, chantier, eclaires=frozenset(), lampes=None, gardee
                 chemin = sortie_lumiere / f"{ident}.webp"
                 eclairage = sources, SEUIL_DE.get(ident, SEUIL_REBONDS), ciels if ident in CIEL_ORIENTE else ()
                 energie, moment = cuire_lumiere_de(obj, 2 * taille, eclairage)
-                echelle = ecrire_lumiere(energie, chemin, pathlib.Path(brut))
+                lecture = ecrire_lumiere(energie, chemin, pathlib.Path(brut))
                 if moment is not None:
                     direction = sortie_lumiere / f"{ident}_direction.webp"
                     ecrire_direction(moment, direction, pathlib.Path(brut))
-                lumieres[ident] = {"carte": f"lumiere/{ident}.webp", "canal": canal, "echelle": echelle,
+                lumieres[ident] = {"carte": f"lumiere/{ident}.webp", "canal": canal, **lecture,
                                    "secondes": round(time.time() - depart)}
                 if ident in CIEL_ORIENTE:
                     lumieres[ident]["direction"] = f"lumiere/{direction.name}"
-                print(f"  lumière   {ident:26s} {taille:5d} px  ×{echelle:.2f}  {chemin.stat().st_size / 1e3:5.0f} ko  {time.time() - depart:4.0f} s", flush=True)
+                print(f"  lumière   {ident:26s} {taille:5d} px  ×{lecture['echelle']:.2f}  {chemin.stat().st_size / 1e3:5.0f} ko  {time.time() - depart:4.0f} s", flush=True)
             elif ident not in occlusions and ident not in lumieres:
                 portee = PORTEE_SOUS_SONDE if ident in SOUS_SONDE else PORTEE
                 chemin = sortie / f"{ident}.webp"

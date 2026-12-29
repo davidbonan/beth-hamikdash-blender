@@ -4,6 +4,7 @@ import json
 import math
 import pathlib
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -51,6 +52,71 @@ def _caler(h, co):
     hanche = h.co[h.visible & (np.abs(h.co[:, 2] - h.z_hanche) < 0.03)]
     co[:, :2] += hanche[:, :2].mean(0) - co[np.abs(co[:, 2] - h.z_hanche) < 0.03][:, :2].mean(0)
     return co
+
+
+def _aretes(me):
+    aretes = np.empty(len(me.edges) * 2, dtype=np.int32)
+    me.edges.foreach_get("vertices", aretes)
+    return aretes
+
+
+# Aux coutures d'UV un même point a plusieurs sommets : pesés à part, ils s'écartent et la robe se troue.
+def _souder(co):
+    _, uniques, soudure = np.unique(co.round(5), axis=0, return_index=True, return_inverse=True)
+    return uniques, soudure.ravel()
+
+
+def _morceaux(aretes, dedans):
+    """Les sommets de `dedans`, réunis par les arêtes qui n'en sortent pas."""
+    chef = {int(i): int(i) for i in np.nonzero(dedans)[0]}
+
+    def remonter(i):
+        while chef[i] != i:
+            i = chef[i]
+        return i
+    for i, j in aretes:
+        if i in chef and j in chef:
+            chef[remonter(i)] = remonter(j)
+    morceaux = {}
+    for i in chef:
+        morceaux.setdefault(remonter(i), []).append(i)
+    return sorted(morceaux.values(), key=len, reverse=True)
+
+
+# En dessous, le pied ; au-dessus, la jambe ou l'ourlet, plus bas chez un enfant.
+def _cheville(h):
+    return h.sol + min(0.16, 0.1 * h.gabarit.taille)
+
+
+def _entre_les_pieds(h, co, me):
+    """L'abscisse qui les sépare ; s'ils se touchent, elle passe par le jour entre les chevilles."""
+    uniques, soudure = _souder(co)
+    points = co[uniques]
+    pieds = [points[m][:, 0] for m in _morceaux(soudure[_aretes(me)].reshape(-1, 2).tolist(), points[:, 2] < _cheville(h))[:2]]
+    if len(pieds) < 2 or len(pieds[1]) < 0.5 * len(pieds[0]):
+        coupe = np.sort(points[np.abs(points[:, 2] - _cheville(h)) < 0.015][:, 0])
+        jour = int(np.diff(coupe).argmax())
+        return (coupe[jour] + coupe[jour + 1]) / 2
+    droit, gauche = sorted(pieds, key=np.mean)
+    return (droit.max() + gauche.min()) / 2 if droit.max() < gauche.min() else 0.0
+
+
+# Un modèle qui se tient de côté avait un pied à cheval sur l'axe : pesé moitié à gauche, moitié à droite, il s'étirait entre les deux jambes.
+def _recentrer_les_pieds(h, co, me):
+    genou = h.rig.data.bones["calf_l"].head_local.z
+    part = np.array([G.lisse((genou - z) / (genou - _cheville(h))) for z in co[:, 2]])
+    co[:, 0] -= part * _entre_les_pieds(h, co, me)
+    return co
+
+
+# Modelés talon contre talon, ils n'ont qu'une peau : elle s'étirait de l'un à l'autre à chaque pas.
+def _separer_les_pieds(h, co, me):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    communes = [f for f in bm.faces if all(co[v.index][2] < _cheville(h) for v in f.verts) and len({co[v.index][0] > 0.0 for v in f.verts}) == 2]
+    bmesh.ops.delete(bm, geom=communes, context="FACES_ONLY")
+    bm.to_mesh(me)
+    bm.free()
 
 
 # Le modèle est bâti bras écartés : les bras du corps vont y chercher ses mains.
@@ -234,12 +300,8 @@ def ramener_au_repos(h, me, matrices):
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
-    aretes = np.empty(len(me.edges) * 2, dtype=np.int32)
-    me.edges.foreach_get("vertices", aretes)
-    # Aux coutures d'UV un même point a plusieurs sommets : pesés à part, ils s'écartent et la robe se troue.
-    _, uniques, soudure = np.unique(co.round(5), axis=0, return_index=True, return_inverse=True)
-    soudure = soudure.ravel()
-    poids_soudes = _poids(h, co[uniques], soudure[aretes].reshape(-1, 2).tolist(), matrices)
+    uniques, soudure = _souder(co)
+    poids_soudes = _poids(h, co[uniques], soudure[_aretes(me)].reshape(-1, 2).tolist(), matrices)
     poids = [poids_soudes[k] for k in soudure]
     repos = np.array([(np.linalg.inv(_melange(matrices, pd)) @ [*p, 1.0])[:3] for p, pd in zip(co, poids)])
     me.vertices.foreach_set("co", repos.ravel())
@@ -344,7 +406,8 @@ def revetir_du_genere(h, sorte):
     me.transform(h.rig.matrix_world.inverted())
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
-    co = _caler(h, co.reshape(-1, 3))
+    co = _recentrer_les_pieds(h, _caler(h, co.reshape(-1, 3)), me)
+    _separer_les_pieds(h, co, me)
     me.vertices.foreach_set("co", co.ravel())
     poids = ramener_au_repos(h, me, _poser_en_a(h, co))
     _devetir(h)

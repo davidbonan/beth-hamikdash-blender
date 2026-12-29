@@ -10,16 +10,14 @@ import beit_hamikdash_gestes as G  # noqa: E402
 from beit_hamikdash_visite import DOSSIER, comprimer  # noqa: E402
 from figurants.bigdei_kehouna import cohen  # noqa: E402
 from figurants.corps import Gabarit  # noqa: E402
-from figurants.drape import eclaircir_la_peau, plisser_la_robe  # noqa: E402
+from figurants.demarche import COURSE, FLANERIE, PAS, TROT, Demarche, avancer  # noqa: E402
 from figurants.genere import passer_son_tour  # noqa: E402
+from figurants.jupe import tailler_la_jupe  # noqa: E402
 from figurants.mise_en_scene import IMAGES  # noqa: E402
 
 COHEN = Gabarit(1.72, age=0.58)
-# m : FOULEES dans visite/compagnon.js.
-FOULEE = 1.5
-FOULEE_DE_COURSE = 3.2
-DUREE_DU_PAS = 1.2
-DUREE_DE_LA_COURSE = 0.8
+# La visite cale le cycle sur la distance parcourue : cette durée ne compte que les poses, assez serrées pour qu'une course ne saccade pas.
+DUREE_D_UN_CYCLE = 3.2
 DUREE_DE_L_ATTENTE = 12.0
 
 
@@ -37,12 +35,13 @@ def enregistrer(h, nom, duree, regles_a):
     h.rig.animation_data.action = None
 
 
-def pas(acteur, horloge, t):
-    return G.marche(acteur, t / horloge.duree % 1.0, FOULEE)
+def au_pas_de(allure):
+    demarches = {}
 
-
-def course(acteur, horloge, t):
-    return G.course(acteur, t / horloge.duree % 1.0, FOULEE_DE_COURSE)
+    def regles(acteur, horloge, t):
+        demarche = demarches.setdefault(acteur, Demarche(acteur, allure))
+        return avancer(demarche, t / horloge.duree % 1.0)
+    return regles
 
 
 def attente(acteur, horloge, t):
@@ -55,12 +54,9 @@ def main():
     bpy.context.scene.render.fps, bpy.context.scene.render.fps_base = IMAGES, 1.0
     # Le visage suivant de cet âge, cohen_4 : ses pieds sont écartés, et ceux de cohen_2 sont soudés dans la maille.
     passer_son_tour("cohen", COHEN.age)
-    h = cohen("marcheur", COHEN)
-    corps = next(o for o in h.rig.children if o.name.endswith("_genere"))
-    plisser_la_robe(h, corps)
-    eclaircir_la_peau(corps)
-    enregistrer(h, "pas", DUREE_DU_PAS, pas)
-    enregistrer(h, "course", DUREE_DE_LA_COURSE, course)
+    h = tailler_la_jupe(cohen("marcheur", COHEN))
+    for nom, allure in (("flanerie", FLANERIE), ("pas", PAS), ("trot", TROT), ("course", COURSE)):
+        enregistrer(h, nom, DUREE_D_UN_CYCLE, au_pas_de(allure))
     enregistrer(h, "attente", DUREE_DE_L_ATTENTE, attente)
     exporter([h], DOSSIER / "marcheur.glb")
 

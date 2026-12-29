@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
-import { calerLesAssises, deplierLesFibres, habiller, orienterLeTissage, refleteSaCour, ETOFFES, HAUTEUR_IMAGE, EXPOSITION, EXPOSITION_DEHORS, PART_DU_CALCAIRE, TEINTE_CUITE } from "./matieres.js";
+import { calerLesAssises, deplierLesFibres, habiller, orienterLeTissage, refleteSaCour, ETOFFES, HAUTEUR_IMAGE, BLANC, EXPOSITION, EXPOSITION_DEHORS, PART_DU_CALCAIRE, TEINTE_CUITE } from "./matieres.js";
 import { nappes } from "./nappes.js";
 import { cartesLumiere, cartesOcclusion, rechargerCartes } from "./occlusion.js";
 import { adaptation } from "./adaptation.js";
@@ -11,7 +10,15 @@ import { chaine } from "./chaine.js";
 import { refleterLesDallages } from "./reflet_du_dallage.js";
 import { niveauxDeDetail } from "./detail.js";
 import { brumer, cielDu, cuireLesNuages, domeVu, heureDu } from "./ciel.js";
+import { aupresDeCeluiQuiSert } from "./aupres.js";
+import { avecLeurAvoda, avodotDuJour } from "./avodot.js";
+import { nerotDuJour } from "./nerot.js";
+import { cohanimEnMarche } from "./cohanim_en_marche.js";
+import { coursDuJour } from "./cours_du_jour.js";
 import { curseurDeLHeure } from "./heure.js";
+import { avecLeurStation, journeeDuTemple } from "./journee.js";
+import { serviceDuMoment } from "./service_du_moment.js";
+import { cibleEnM } from "./trajet.js";
 import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from "./ombres.js";
 import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
 import { brancherJauge, signalerSaccade } from "./jauge.js";
@@ -27,15 +34,18 @@ import { parcours } from "./parcours.js";
 import { recherche } from "./recherche.js";
 import { AMA, OEIL, marcheur } from "./marche.js";
 import { ombresMobiles } from "./ombres_mobiles.js";
+import { regrefferLesOmbres } from "./passe_des_ombres.js";
+import { mesurerLesLots, trierLesTriangles } from "./collisions.js";
 import { compagnonDeMarche } from "./compagnon.js";
 import { passantsDeLaVille } from "./passants.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
 import { veillerAuxPannes } from "./pannes.js";
-import { confier, lireConfie, lireRetenu, oublier, oublierConfie, retenir } from "./memoire.js";
-import { laisserPeindre, parTranches } from "./fil.js";
+import { confier, lireConfie, oublierConfie } from "./memoire.js";
+import { guetterLesGestes, noterUnGeste } from "./accalmie.js";
+import { laisserPeindre, parTranches, partagerChaqueImage } from "./fil.js";
 import { enPrechauffant } from "./compression.js";
 import { ecranDeChargement } from "./chargement.js";
-import { TROUPES, TROUPE_LIBRE, plafonnerLesFigurants, troupesDeFigurants } from "./figurants.js";
+import { TROUPES, TROUPE_LIBRE, imagesDesFigurants, plafonnerLesFigurants, troupesDeFigurants } from "./figurants.js";
 import { eclairerLeTemple } from "./eclairage.js";
 import { fetesDuTemple } from "./fete.js";
 import { designation } from "./designation.js";
@@ -55,36 +65,6 @@ import { conceptsEn, contenusSources, json } from "./encyclopedie.js";
 // sur un manque du modèle, pas sur l'architecture.
 const TRAVERSABLES = new Set(["parokhet", "chaines_devir", "soreg"]);
 
-// Un rayon de three teste la sphère puis la boîte englobantes du maillage, et sinon
-// TOUS ses triangles. Il ne borne pas ces deux tests par sa portée : un rayon de garde
-// de 18 cm tourné vers la vigne d'or de l'Oulam — 221 884 triangles à elle seule —
-// les essaie tous avant de les rejeter sur la distance. La marche tire jusqu'à trente
-// rayons par image, et c'est ce qu'on prend pour un manque de framerate. L'arbre les
-// ramène à quelques dizaines de triangles chacun ; il se construit une fois, au
-// chargement, et sert aussi au rayon qui interroge sous le curseur.
-THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
-// L'arbre ne regarde pas la sphère du maillage : chaque rayon inversait la matrice des sept cents obstacles, un tiers de l'image sur un téléphone.
-// Sans arbre encore, une géométrie rangée d'avance reçoit le sien au premier rayon qui l'approche : les construire tous retenait l'ouverture douze secondes sur un iPhone sans JIT.
-const arbresDus = new Set();
-function construireArbre({ geometry }) {
-  // Indirect, l'arbre laisse l'index en place : les tuiles de `detail.js` y sont déjà découpées.
-  geometry.computeBoundsTree({ maxLeafTris: 24, indirect: arbresDus.delete(geometry) });
-}
-const sphereDuMaillage = new THREE.Sphere(), entreeDansLaSphere = new THREE.Vector3();
-function raycastBorne(raycaster, intersects) {
-  if (this.isSkinnedMesh) return acceleratedRaycast.call(this, raycaster, intersects);
-  if (this.geometry.boundingSphere === null) this.geometry.computeBoundingSphere();
-  sphereDuMaillage.copy(this.geometry.boundingSphere).applyMatrix4(this.matrixWorld);
-  const { ray, far } = raycaster;
-  if (!sphereDuMaillage.containsPoint(ray.origin)) {
-    if (ray.intersectSphere(sphereDuMaillage, entreeDansLaSphere) === null) return;
-    if (ray.origin.distanceToSquared(entreeDansLaSphere) > far * far) return;
-  }
-  if (arbresDus.has(this.geometry)) construireArbre(this);
-  acceleratedRaycast.call(this, raycaster, intersects);
-}
-THREE.Mesh.prototype.raycast = raycastBorne;
-
 // ---------------------------------------------------------------------------
 // données
 // ---------------------------------------------------------------------------
@@ -92,8 +72,9 @@ const $ = (s) => document.querySelector(s);
 const chargement = ecranDeChargement($("#chargement"));
 const pannes = veillerAuxPannes({ etat: $("#etat"), chargement: $("#chargement") });
 
-let fichiersRecus = () => {};
-if (PROFIL.textures.compressees) enPrechauffant(new Promise((recus) => { fichiersRecus = recus; }));
+// Jusqu'au dernier chargement : rouvert à chacun, le compresseur reliait ses quatre encodeurs sous les yeux du visiteur.
+let toutEstCharge = () => {};
+if (PROFIL.textures.compressees) enPrechauffant(new Promise((charge) => { toutEstCharge = charge; }));
 
 const [textes, fiche, ...contenus] = await Promise.all([
   json("./textes.json"),
@@ -104,9 +85,9 @@ installerLangue(textes);
 // Encadrée par l'accueil, la scène marche seule et se tait : ni barre, ni fiche, ni initiation.
 const CINEMA = new URLSearchParams(location.search).has("cinema");
 document.documentElement.classList.toggle("cinema", CINEMA);
-const [reperes, DESSIN_DU_PLAN, PLAN_DE_LA_VILLE, haltesCinema, { parcours: PARCOURS }, ...distributions] =
+const [reperes, DESSIN_DU_PLAN, PLAN_DE_LA_VILLE, haltesCinema, { parcours: PARCOURS }, { marches: MARCHES, ...horaire }, AVODOT, ...distributions] =
   await Promise.all([json("./reperes.json"), json("./plan.json"), json("./plan_de_la_ville.json"), CINEMA ? json("./cinema.json") : null,
-    json("./parcours.json"), ...Object.values(TROUPES).map((t) => json(t.json))]);
+    json("./parcours.json"), json("./journee.json"), json("./avodot.json"), ...Object.values(TROUPES).map((t) => json(t.json))]);
 const figurants = Object.fromEntries(Object.keys(TROUPES).map((nom, i) => [nom, distributions[i]]));
 // Ce que la scène du Temple cadre d'elle-même, avant que les troupes n'y ajoutent leurs figurants.
 const REPERES_DU_TEMPLE = new Set([...Object.keys(reperes.emprises), ...reperes.entrees.map((e) => e.id), ...reperes.vues.map((v) => v.id)]);
@@ -176,11 +157,14 @@ const FOV_VERTICAL = [50, 80];
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, HORIZON);
 // La lampe de tête, là seulement où la lumière cuite laisse noir ; l'emprise du Heikhal couvre aussi ses cellules.
 const LAMPE_TETE = 6;
-// HaGola et les chambres sous l'Ezrat Israël ne voient le jour que par leur porte, et HaKelim, fermée, par la baie du don.
-const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.5, taim: LAMPE_TETE, lishkat_hagola: LAMPE_TETE,
+// L'étage fait vingt amot sur soixante et une, haut de quarante, sans un jour : une lampe de tête n'en éclairait que le pied des murs.
+const LAMPE_ALIYAH = 70;
+// HaGola et les chambres sous l'Ezrat Israël ne voient le jour que par leur porte, HaKelim, fermée, par la baie du don, et la fosse des Shitin par sa trappe d'une ama.
+const LAMPE_PAR_LIEU = { heikhal: 0.6, kodesh_hakodashim: 0.5, taim: LAMPE_TETE, aliyah: LAMPE_ALIYAH, shit: LAMPE_TETE, lishkat_hagola: LAMPE_TETE,
   lishkat_hakelim: LAMPE_TETE, lishkot_haleviim: LAMPE_TETE, lishkat_chashaim: LAMPE_TETE, beit_hamoked: LAMPE_TETE,
   ...Object.fromEntries([...lieuxSouterrains(DESSIN_DU_PLAN)].map((lieu) => [lieu, LAMPE_TETE])) };
 const LAMPE_MAX = Math.max(...Object.values(LAMPE_PAR_LIEU));
+const LAMPE_ETEINTE = 1e-3;
 const lampe = new THREE.PointLight(0xffe9c4, 0, 26, 1.7);
 // La tête du visiteur : la caméra est dans ses yeux, ou derrière l'épaule du cohen qui l'accompagne.
 const tete = CINEMA ? camera : new THREE.PerspectiveCamera();
@@ -235,6 +219,7 @@ function accueillirTroupe(troupe) {
   if (!CINEMA) detail.confierMobiles(maillages);
 }
 function quitterLaTroupe(maillages) {
+  dallage.oublier(maillages);
   detail.oublier(maillages);
   ombresQuiBougent.oublier(maillages);
 }
@@ -249,6 +234,16 @@ let toileAuRepos = false;
 const DEFINITION_UTILE = Math.max(devicePixelRatio, 1.5);
 const definitionsAuRepos = [...new Set(PROFIL.repos?.definitions.map((definition) => Math.min(DEFINITION_UTILE, definition)))];
 let definitionAuRepos = definitionsAuRepos[0];
+// La toile garde la définition du repos : la retailler à chaque arrêt vidait l'image et la refaisait paraître d'un coup.
+const DEFINITION_DE_LA_TOILE = PROFIL.repos?.vivant ? definitionsAuRepos[0] : null;
+const taille = new THREE.Vector2();
+
+function taillerLaToile(definition) {
+  if (renderer.getPixelRatio() === definition && renderer.getSize(taille).equals(new THREE.Vector2(innerWidth, innerHeight))) return;
+  // Taille d'abord : sans largeur CSS, la toile vaut 300 px × DPR et élargit la page sur mobile.
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(definition);
+}
 
 function dimensionner() {
   camera.aspect = innerWidth / innerHeight;
@@ -256,11 +251,9 @@ function dimensionner() {
     2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV_HORIZONTAL) / 2) / camera.aspect));
   camera.fov = THREE.MathUtils.clamp(vertical, FOV_VERTICAL[0], FOV_VERTICAL[1]);
   camera.updateProjectionMatrix();
-  // Taille d'abord : sans largeur CSS, la toile vaut 300 px × DPR et élargit la page sur mobile.
-  renderer.setSize(innerWidth, innerHeight);
   toileAuRepos = guetteur?.repos ?? false;
   const definition = toileAuRepos ? definitionAuRepos : Math.min(DPR, PROFIL.definitionMax) * echelle;
-  renderer.setPixelRatio(toileAuRepos ? definition : DPR * Math.min(echelle, 1));
+  taillerLaToile(DEFINITION_DE_LA_TOILE ?? (toileAuRepos ? definition : DPR * Math.min(echelle, 1)));
   HAUTEUR_IMAGE.value = Math.round(innerHeight * definition);
   rendu.redimensionner({ largeur: innerWidth, hauteur: innerHeight, definition, prises: toileAuRepos ? PROFIL.repos.antiCrenelage : PROFIL.antiCrenelage, auRepos: toileAuRepos });
   if (PROFIL.repos?.reflets) dallage.allumer(toileAuRepos);
@@ -284,17 +277,18 @@ const obstacles = [];
 // Les nappes descendent PENDANT le .glb : elles pèsent la moitié de son poids, et les
 // attendre ensuite doublerait l'attente d'un visiteur en 4G.
 const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const chargeurDeFigurants = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(imagesDesFigurants);
 const [gltf, jeux, occlusions, lumieres] = await Promise.all([
   telecharger("./temple.glb", chargement.telecharger).then((octets) => chargeur.parseAsync(octets, "./")),
   nappes(),
   cartesOcclusion(reperes.occlusion),
   cartesLumiere(reperes.lumiere),
 ]);
-fichiersRecus();
 performance.mark("ouverture:fichiers");
 await chargement.preparer();
 scene.add(gltf.scene);
-if (gltf.asset.extras?.range) for (const { geometry } of maillagesDe(gltf.scene)) arbresDus.add(geometry);
+// Une pièce recoupée à l'ouverture perd l'ordre du build : la carte de ce qui se cache n'y reconnaîtrait plus ses tuiles.
+const rangeesAuBuild = new Set(gltf.asset.extras?.range ? maillagesDe(gltf.scene).map(({ geometry }) => geometry) : []);
 // Three ne calcule les matrices monde qu'au premier rendu, et un rayon ne les calcule
 // pas : sans ça le tout premier `poser` sonde une scène encore à l'origine, ne trouve
 // aucun sol, et la visite s'ouvrait un mètre au-dessus du dallage.
@@ -371,6 +365,8 @@ gltf.scene.traverse((o) => {
   // de la pierre qu'il couvre, qui sont exactement coplanaires. Seules les étoffes,
   // qu'on traverse, se regardent des deux côtés.
   o.material.side = ETOFFES.has(o.material.name) ? THREE.DoubleSide : THREE.FrontSide;
+  // Le feu brûle au-dessus de l'autel : c'est son dessus qui porte l'ombre, ses flancs vus de dos laissaient un filet de lumière à leur pied.
+  if (o.material.name.startsWith("Chaux")) o.material.shadowSide = THREE.DoubleSide;
   o.castShadow = true;
   o.receiveShadow = true;
   porterAuLoin(o);
@@ -395,8 +391,11 @@ gltf.scene.traverse((o) => {
     if (occlusion) o.material.aoMap = occlusion;
     if (lumiere) {
       Object.assign(o.material, { lightMap: lumiere.texture, lightMapIntensity: lumiere.echelle });
+      if (lumiere.racine) o.material.defines = { ...o.material.defines, CARTE_EN_RACINE: "" };
       lireLaCarteEnUv1(o.geometry, lumiere);
     }
+    // Le sanctuaire garde sa lumière cuite entière la nuit : le retour du feu, rapporté à celle des cours, l'y brûlerait.
+    o.material.userData.recoitLeFeu = !lumiere || !sousSonde.has(o);
     if (dansLeHeikhal) {
       materiauxHeikhal.push(o.material);
       o.material.userData.sonde = sondeDuHeikhal;
@@ -437,18 +436,19 @@ scene.add(fenetresDuJour);
 const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
 const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
 performance.mark("ouverture:matieres");
-const sansOrdre = obstacles.filter(({ geometry }) => !arbresDus.has(geometry));
-const arbresConstruits = parTranches(sansOrdre, chargement.enJaugeant("arbres", sansOrdre.length, construireArbre)).then(() => chargement.avancer("arbres"));
+const sansOrdre = obstacles.filter(({ geometry }) => !rangeesAuBuild.has(geometry));
+const trianglesTries = parTranches(sansOrdre, chargement.enJaugeant("arbres", sansOrdre.length, trierLesTriangles)).then(() => chargement.avancer("arbres"));
 let enCoulisse = null;
 if (PROFIL.coulisses && !brut) {
-  await arbresConstruits;
+  await trianglesTries;
   vues.prendreVue(depart);
-  enCoulisse = coulisses({ renderer, rendu, camera, tete, obstacles });
+  enCoulisse = coulisses({ renderer, rendu, camera, tete, obstacles, jeux });
 }
 // Les nuanceurs se compilent hors du fil de la page pendant que les arbres s'y construisent.
 await Promise.all([
   chargement.compiler((suivre) => rendu.compiler(scene, suivre)),
-  arbresConstruits.then(allegerLeTemple).then(envoyerLesTextures),
+  enCoulisse?.lierLesDoublures(),
+  trianglesTries.then(allegerLeTemple).then(envoyerLesTextures),
 ]);
 // Après les nuanceurs et les arbres : ce qu'une fête montre doit être compilé et arpentable le jour où il paraît.
 const fetes = fetesDuTemple({ maillages, concepts: CONCEPTS, foyers: reperes.foyers ?? [], rendu, obstacles, murs });
@@ -476,14 +476,17 @@ const releverLesSondes = () => {
 const avancerLeReleve = () => {
   if (releve?.next().done) releve = null;
 };
+// Les ombres d'abord : vides à l'ouverture et après une perte de contexte, elles mettaient les cours à l'ombre, et leur or restait terne.
 function refleterDUnCoup() {
+  eclairage.suivreSoleil(camera.position);
   releverLesSondes();
   while (releve) avancerLeReleve();
 }
-await rendu.amorcer(scene, (part) => chargement.avancer("amorce", part));
-rendu.remettre(eclairage.tracerLesOmbresDeNuit);
-if (enCoulisse) chargement.avancer("reflet");
-else if (!brut) {
+await rendu.amorcer(scene, { suivre: (part) => chargement.avancer("amorce", part) });
+if (enCoulisse) {
+  await enCoulisse.mettreLesDoublures();
+  chargement.avancer("reflet");
+} else if (!brut) {
   await chargement.glisserPendantLeGel("reflet");
   refleterDUnCoup();
   await rendu.compiler();                 // le reflet de la salle change les nuanceurs de son or
@@ -491,8 +494,10 @@ else if (!brut) {
 }
 
 // Les figurants descendent après le Temple : la visite s'ouvre sans les attendre, et on les traverse.
-const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, accueillir: accueillirTroupe, quitter: quitterLaTroupe, obstacles,
+const troupes = troupesDeFigurants({ scene, camera, renderer, chargeur: chargeurDeFigurants, rendu, accueillir: accueillirTroupe, quitter: quitterLaTroupe, obstacles,
   distributions: figurants, conceptDe });
+const journee = journeeDuTemple({ ...horaire, services: avecLeurAvoda(avecLeurStation(horaire.services, PARCOURS.find(({ id }) => id === "tamid").stations), AVODOT) });
+if (!CINEMA) troupes.appeler(journee.serviceA(heureDu(eclairage.moment))?.figurants ?? []);
 troupes.charger(TROUPE_LIBRE);
 
 // Ses habits ne sortent pas du Mikdash, et l'on n'entre dans le Heikhal que pour servir (Yoma 69a ; Rambam, Biat Mikdash 2:2-4) :
@@ -503,50 +508,27 @@ async function preparerUnMarcheur(figure) {
   const maillages = maillagesDe(figure);
   dallage.confierMobiles(maillages);
   ombresQuiBougent.confier(maillages);
-  await rendu.compiler(figure);
-  await rendu.amorcer(figure);
+  await rendu.preparer(figure);
 }
 const compagnon = CINEMA ? null : compagnonDeMarche({
   camera, tete, marche, murs, scene,
-  descendre: () => chargeur.loadAsync("./marcheur.glb"),
+  descendre: () => chargeurDeFigurants.loadAsync("./marcheur.glb"),
   preparer: preparerUnMarcheur,
   // À une station, il se tiendrait devant ce qu'elle montre.
   accompagne: () => film === null && !(guides.ouvert() && guides.trajet() === null) && !SANS_COMPAGNON.containsPoint(tete.position) && EMPRISES.get("mur_har_habayit").containsPoint(tete.position),
-});
-const boutonCompagnon = $("#compagnon");
-// Le visiteur marche derrière lui d'office ; qui le renvoie ne le retrouve pas à la visite suivante.
-const SEUL = "visite-sans-compagnon";
-function basculerLeCompagnon() {
-  if (compagnon.voulu) retenir(SEUL, "oui"); else oublier(SEUL);
-  compagnon.rejoindre();
-  return accompagner(!compagnon.voulu);
-}
-async function accompagner(present) {
-  const appel = compagnon.appeler(present);
-  boutonCompagnon.setAttribute("aria-busy", "true");
-  boutonCompagnon.setAttribute("aria-pressed", String(compagnon.voulu));
-  await appel.catch((echec) => console.warn("compagnon", echec));
-  boutonCompagnon.removeAttribute("aria-busy");
-  boutonCompagnon.setAttribute("aria-pressed", String(compagnon.voulu));
-}
-boutonCompagnon.onclick = () => { boutonCompagnon.blur(); basculerLeCompagnon(); };
-addEventListener("keydown", (e) => {
-  if (compagnon && e.code === "KeyV" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.target.closest("input, select, [role=dialog]")) basculerLeCompagnon();
 });
 
 // Jérusalem autour du Temple descend en dernier : on s'y pose aussi, et on s'y cogne.
 let ville = null, passants = null, accueillirLaVille = null;
 async function poserLaVille(batie) {
-  for (const { geometry } of batie.solides) arbresDus.add(geometry);
-  await rendu.compiler(batie.groupe);
-  await rendu.amorcer(batie.groupe);
+  await rendu.preparer(batie.groupe);
   obstacles.push(...batie.solides);
   murs.push(...batie.solides);
+  mesurerLesLots(batie.solides);
   scene.add(batie.groupe);
   ville = batie;
   accueillirLaVille?.(batie.groupe);
-  construireLesArbresDus();
-  if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeur.loadAsync("./passants.glb") });
+  if (PROFIL.ville.passants) passants = passantsDeLaVille({ ...batie, corps: PROFIL.ville.passants, preparer: preparerUnMarcheur, descendre: () => chargeurDeFigurants.loadAsync("./passants.glb") });
 }
 const faireVenirLaVille = () => batirLaVille({ ...PROFIL.ville, jeux, renderer, scene }).then(poserLaVille);
 if (PROFIL.ville && !PROFIL.ville.attend) faireVenirLaVille();
@@ -616,62 +598,24 @@ async function fondu(action) {
   }
 }
 
-// L'autre jeu de lampes se prépare visite ouverte, quand rien ne bouge : chaque lot retient l'image une fraction de seconde.
-const CALME_MS = 1200, ENTRE_DEUX_LOTS_MS = 60;
 let dernierMouvement = 0;
-const patienter = (ms) => new Promise((attendu) => setTimeout(attendu, ms));
-async function preparerLAutreEclairage() {
-  if (!PROFIL.autreEclairageDAvance) return;
-  for (;;) {
-    const auCalme = rendu.suite > 0 && !document.hidden && performance.now() - dernierMouvement > CALME_MS;
-    if (auCalme) await rendu.amorcerLaSuite();
-    await patienter(auCalme ? ENTRE_DEUX_LOTS_MS : CALME_MS);
-  }
-}
 
-// Chaque matière retient l'image une fraction de seconde : en marche, on les espace. Les sondes attendent la dernière, qu'elles montrent toutes.
-const ENTRE_DEUX_MATIERES_EN_MARCHE_MS = 900;
+// Les sondes se prennent sur les doublures, sans quoi l'or du Heikhal restait un aplat jusqu'à la dernière matière ; puis une fois encore, quand toutes y sont.
 async function faireEntrerLesCoulisses() {
-  const souffler = () => patienter(enMarche() ? ENTRE_DEUX_MATIERES_EN_MARCHE_MS : ENTRE_DEUX_LOTS_MS);
-  while (enCoulisse.reste > 0) {
-    await enCoulisse.faireEntrerLesSuivantes();
-    await souffler();
-  }
-  eclairage.retracerLOmbreLointaine();
+  releverLesSondes();
+  while (enCoulisse.reste > 0) await enCoulisse.faireEntrerLesSuivantes();
+  await dallage.preparer(rendu);
+  await eclairage.rejoindre(eclairage.moment);
   releverLesSondes();
 }
 
-// Un par image, les plus légers d'abord : le marcheur ne sent pas passer ceux qu'il n'a pas encore approchés.
-async function construireLesArbresDus() {
-  for (const maillage of [...obstacles].sort((a, b) => (a.geometry.index?.count ?? 0) - (b.geometry.index?.count ?? 0))) {
-    if (!arbresDus.has(maillage.geometry)) continue;
-    await new Promise(requestAnimationFrame);
-    if (arbresDus.has(maillage.geometry)) construireArbre(maillage);
-  }
-}
-
-// Demandé avant d'être prêt, il s'achève sous le voile.
-const jaugeDAttente = $("#voile .jauge i");
-async function acheverLAutreEclairage() {
-  voile.classList.add("attente");
-  try {
-    for (const total = rendu.suite; rendu.suite > 0;) {
-      await rendu.amorcerLaSuite();
-      jaugeDAttente.style.transform = `scaleX(${1 - rendu.suite / total})`;
-    }
-  } finally {
-    voile.classList.remove("attente");
-    jaugeDAttente.style.transform = "";
-  }
-}
-const seFaitAttendre = (voulu) => rendu.suite > 0 && eclairage.changeDeLampes(voulu);
-
-// Le curseur glisse plus vite que ne se refont la carte d'ombre lointaine et le ciel filtré : de ce qu'il demande
-// entre-temps, seule la dernière heure compte. Les sondes, une passe de scène par face, se relèvent quand on le lâche.
-const PAS_DU_CURSEUR_MS = 100;
+// Le curseur glisse plus vite que ne se refont les ombres et le reflet du ciel : la lumière suit le doigt, et de ce qu'il demande entre-temps,
+// elles ne refont que la dernière heure. Les sondes, une passe de scène par face, se relèvent quand on le lâche.
 let heureDemandee = null;
 let reglage = null;
 function demanderLHeure(heure) {
+  noterUnGeste();
+  eclairage.approcher(heure);
   heureDemandee = heure;
   reglage ??= suivreLeCurseur().finally(() => { reglage = null; });
   return reglage;
@@ -680,28 +624,111 @@ async function suivreLeCurseur() {
   while (heureDemandee !== null) {
     const heure = heureDemandee;
     heureDemandee = null;
-    if (seFaitAttendre(heure)) await fondu(acheverLAutreEclairage);
-    eclairage.passerAu(heure);
-    await patienter(PAS_DU_CURSEUR_MS);
+    await eclairage.rejoindre(heure);
   }
 }
+let ouverte = false, decorComplet = false;
 const curseurDuTemps = curseurDeLHeure({
-  glisser: demanderLHeure,
+  glisser: (heure) => {
+    cours.mettreA(heure);
+    return demanderLHeure(heure);
+  },
   lacher: async (heure) => {
+    cours.mettreA(heure);
     await demanderLHeure(heure);
     releverLesSondes();
   },
+  laisserPasser: PROFIL.journee && ((voulu) => cours.laisserPasser(voulu)),
+  journee,
 });
-curseurDuTemps.montrer(heureDu(eclairage.moment));
+
+// Un parcours, un voile ou un doigt sur le curseur tiennent l'heure.
+let heureFigee = false;
+const heureRetenue = () => !PROFIL.journee || !ouverte || heureFigee || guides.ouvert() || fondus > 0 || curseurDuTemps.tenu || reglage !== null;
+
+// Entre deux tracés de l'ombre, le soleil n'avance que d'une fraction de degré ; ce que les salles reflètent, lui, suit de loin.
+const HEURES_ENTRE_DEUX_SONDES = 0.5;
+let depuisLOmbre = 0, heureSondee = heureDu(eclairage.moment);
+function laisserPasserLHeure(heure) {
+  eclairage.teinter(heure);
+  curseurDuTemps.montrer(heure);
+  const { pose, marche: enMarchant } = PROFIL.journee.ombres;
+  if (depuisLOmbre < (enMarche() ? enMarchant : pose)) return;
+  depuisLOmbre = 0;
+  const rejointe = eclairage.rejoindre(heure);
+  if (!decorComplet || enMarche() || Math.abs(heure - heureSondee) < HEURES_ENTRE_DEUX_SONDES) return;
+  heureSondee = heure;
+  rejointe.then(releverLesSondes);
+}
+
+const cours = coursDuJour({
+  journee, depart: heureDu(eclairage.moment), retenue: heureRetenue, passerA: laisserPasserLHeure,
+  changerDeService: (service) => {
+    if (!guides.ouvert()) servir(service);
+  },
+});
+const seTenir = (pieds, cible) => fondu(() => {
+  marche.tenirLeVol(false);
+  marche.poser(pieds);
+  marche.orienterVers(cible);
+});
+const aupres = aupresDeCeluiQuiSert({ seTenir, place: () => tete.position, suivreDuRegard: marche.suivreDuRegard, solEn: marche.solEn, murs, oeil: OEIL });
+const serviceMontre = serviceDuMoment({ rejoindre: async ({ point: [x, z], sol, cible }) => {
+  curseurDuTemps.fermer();
+  if (!await aupres.rejoindre()) seTenir([x * AMA, sol * AMA, z * AMA], cibleEnM(AMA, cible));
+} });
+// Une avoda jouée de bout en bout n'a plus besoin de celui qui en tenait la pose.
+function servir(service) {
+  troupes.appeler((avodot && service?.avoda ? service.autour : service?.figurants) ?? []);
+  troupes.deplacer(service?.ailleurs);
+  serviceMontre.montrer(service);
+}
+curseurDuTemps.montrer(cours.heure);
+curseurDuTemps.montrerLeCours(cours.passe);
+
+const cohanim = !CINEMA && PROFIL.journee?.marcheurs ? cohanimEnMarche({
+  scene, marches: MARCHES, ama: AMA, solEn: marche.solEn, oeil: () => tete.position, corps: PROFIL.journee.marcheurs, preparer: preparerUnMarcheur,
+  descendre: () => chargeurDeFigurants.loadAsync("./marcheur.glb"),
+}) : null;
+const avodot = !CINEMA && PROFIL.journee?.marcheurs ? avodotDuJour({
+  scene, fiches: AVODOT, decor: maillagesDe(gltf.scene), preparer: preparerUnMarcheur, oublier: quitterLaTroupe,
+  descendre: (nom) => chargeurDeFigurants.loadAsync(`./avodot/${nom}.glb`),
+  changerDEtape: serviceMontre.montrerLeGeste,
+  changerDeVue: aupres.suivre,
+  regarder: aupres.regarder,
+  oeil: () => tete.position,
+}) : null;
+const suivreLesNerot = CINEMA ? null : nerotDuJour({ journee, fiches: AVODOT, allumer: eclairage.allumerLesNerot });
+
+// Celle de l'ouverture tient la scène tant que celle du jour descend.
+async function faireVenirLaTroupeDuJour() {
+  const voulue = PROFIL.journee?.troupe ?? TROUPE_LIBRE;
+  troupes.demander(voulue);
+  await troupes.charger(voulue);
+  if (guides.ouvert() || troupes.presente === voulue) return;
+  await troupes.prendreLaSuite(voulue);
+  troupes.deplacer(cours.service?.ailleurs);
+}
+
+// Un figurant ne se montre qu'à l'heure de son service : qui le cherche y est mené.
+const joue = ({ figurants }, id) => figurants.some((nom) => nom === id || nom.replace(/_\d+$/, "") === id);
+function passerAuServiceDe(id) {
+  if (cours.service && joue(cours.service, id)) return;
+  const service = journee.services.find((un) => joue(un, id));
+  if (!service) return;
+  cours.mettreA(service.debut);
+  eclairage.passerAu(service.debut);
+  curseurDuTemps.montrer(service.debut);
+  troupes.montrer();
+}
 
 async function passerAuMoment(voulu) {
   if (voulu === eclairage.moment) return;
-  await fondu(async () => {
-    if (seFaitAttendre(voulu)) await acheverLAutreEclairage();
+  await fondu(() => {
     eclairage.passerAu(voulu);
     refleterDUnCoup();
   });
-  curseurDuTemps.montrer(heureDu(eclairage.moment));
+  curseurDuTemps.montrer(heureDu(voulu));
 }
 
 const position = $("#position");
@@ -716,7 +743,10 @@ const elements = recherche({
   concepts: CONCEPTS,
   choisir: (id) => {
     montrer(id);
-    fondu(() => vues.allerElement(id));
+    fondu(() => {
+      passerAuServiceDe(id);
+      vues.allerElement(id);
+    });
   },
 });
 
@@ -808,10 +838,17 @@ function ajusterLeRepos(dt) {
   const voulue = regulateurAuRepos.suivre(dt, performance.now() / 1000);
   if (voulue === null) return;
   definitionAuRepos = voulue;
+  rendu.quitterLImage();
   dimensionner();
 }
 
-const lieuOccupe = () => lieuEn(corps.set(tete.position.x, marche.piedsY + 1, tete.position.z));
+// L'emprise du Heikhal prend aussi les cellules qui le flanquent : l'œil s'y croyait devant la Menora, et n'y voyait rien.
+function lieuOccupe() {
+  const lieu = lieuEn(corps.set(tete.position.x, marche.piedsY + 1, tete.position.z));
+  if (lieu === "heikhal" && !salleDuHeikhal.containsPoint(corps)) return "taim";
+  // Sous le dallage de l'Azara, hors des chambres qui ont leur emprise, il n'y a que la fosse des Shitin.
+  return lieu === "azara" && corps.y < 0 ? "shit" : lieu;
+}
 let lieuPresent = null;
 // Le lieu se relève toutes les quatre images ; la lampe et l'air le rejoignent au temps écoulé, pas à l'image.
 const IMAGES_ENTRE_RELEVES = 4;
@@ -820,6 +857,8 @@ let depuisLeReleve = 0;
 // La lampe garde l'éclat qu'on lui voyait avant que l'œil ne s'adapte.
 function accorderLampe(lieu, part) {
   lampe.intensity += ((LAMPE_PAR_LIEU[lieu] ?? 0) / oeilAdapte.facteur - lampe.intensity) * part;
+  // Nulle, chaque pixel la saute ; elle n'y arrivait jamais tout à fait.
+  if (lampe.intensity < LAMPE_ETEINTE) lampe.intensity = 0;
 }
 // Le Heikhal et le Kodesh HaKodashim s'éclairent à leurs lampes, réglées sans adaptation, chacun derrière son seuil.
 // À l'approche du seuil l'œil cesse déjà de s'ouvrir : il s'ouvrait dans le passage de l'Oulam puis se refermait dans le Heikhal.
@@ -832,11 +871,12 @@ function retenueDevantLeSeuil(oeil) {
   for (const seuil of SEUILS) proche = Math.min(proche, distanceAuSol(seuil, oeil));
   return 1 - THREE.MathUtils.smoothstep(proche, 0, APPROCHE_DU_SEUIL);
 }
-function accorderExposition(dt) {
+function accorderLOeil(dt) {
   oeilAdapte.mesurer(tete.position);
   const facteur = SANS_ADAPTATION.has(lieuPresent) ? oeilAdapte.relacher(dt)
-    : oeilAdapte.accorder(dt, rendu.luminance, retenueDevantLeSeuil(tete.position));
+    : oeilAdapte.accorder(dt, rendu.mesure, retenueDevantLeSeuil(tete.position));
   renderer.toneMappingExposure = EXPOSITION.value = EXPOSITION_DEHORS * facteur;
+  BLANC.value.copy(oeilAdapte.blanc);
 }
 // L'air ne rend que le ciel : sous un toit il n'a rien à rendre, et son voile couvrait le cèdre des lishkot.
 // Les faisceaux des fenêtres, flous à la taille de la carte d'ombre, voilaient d'une fumée les salles qui vivent à leurs lampes.
@@ -875,14 +915,14 @@ const guides = parcours({
     preterLaCamera(null);
     troupes.montrer();
   },
-  poserA: (pieds, cible) => fondu(() => {
-    marche.tenirLeVol(false);
-    marche.poser(pieds);
-    marche.orienterVers(cible);
-  }),
+  poserA: seTenir,
   changerDeMoment: passerAuMoment,
-  changerDeTroupe: (voulue = TROUPE_LIBRE) => {
-    if (troupes.demander(voulue)) fondu(() => troupes.presenter(voulue));
+  // Un parcours sans troupe garde celle qui est là : ses stations n'en montrent personne.
+  changerDeTroupe: (voulue = troupes.presente) => {
+    troupes.demander(voulue);
+    if (troupes.presente !== voulue) fondu(() => troupes.presenter(voulue));
+    troupes.deplacer();
+    serviceMontre.taire();
   },
   changerDeFete: (fete) => fondu(() => fetes.celebrer(fete)),
   appelerFigurants: (noms) => fondu(() => {
@@ -890,6 +930,14 @@ const guides = parcours({
     troupes.montrer();
   }),
   relayerFigurants: troupes.appeler,
+  sortir: () => fondu(async () => {
+    fetes.celebrer();
+    servir(cours.service);
+    if (troupes.presente !== (PROFIL.journee?.troupe ?? TROUPE_LIBRE)) await troupes.presenter(TROUPE_LIBRE);
+    troupes.montrer();
+    await passerAuMoment(cours.heure);
+    faireVenirLaTroupeDuJour();
+  }),
   ouvrirFiche: montrer,
   fermerFiche: fermer,
 });
@@ -978,7 +1026,7 @@ function conduire(dt) {
 }
 
 await detail.acheve((part) => chargement.avancer("detail", part));
-await rendu.amorcer(scene, (part) => chargement.avancer("amorceDuDecor", part));
+await rendu.amorcer(scene, { suivre: (part) => chargement.avancer("amorceDuDecor", part) });
 voilerLInvisible({ renderer, scene, camera, marche, detail, temple: gltf.scene }).then((accueillir) => {
   accueillirLaVille = accueillir;
   if (ville) accueillir(ville.groupe);
@@ -989,6 +1037,12 @@ function avancer(dt) {
   if (filme) suivreLeFilm(dt); else conduire(dt);
   compagnon?.suivre(dt);
   passants?.(dt, tete.position);
+  depuisLOmbre += dt;
+  cours.suivre(dt);
+  cohanim?.(dt, guides.ouvert() ? null : cours.service, cours.part);
+  avodot?.(dt, guides.ouvert() ? null : cours.service, cours.part, guides.ouvert() ? null : journee.prochaineAvoda(cours.heure));
+  suivreLesNerot?.(guides.ouvert() ? null : cours.heure);
+  if (!filme && !guides.ouvert() && !CINEMA) troupes.releverLeService(dt);
   depuisLeReleve += dt;
   if (++image % IMAGES_ENTRE_RELEVES === 0) {
     releverLeLieu();
@@ -1001,8 +1055,10 @@ function avancer(dt) {
   }
   annonces?.suivre();
 }
+const releverLesGestes = guetterLesGestes(camera);
 function tracer(dt) {
-  accorderExposition(dt);
+  releverLesGestes();
+  accorderLOeil(dt);
   avancerLeReleve();
   dessiner(dt);
 }
@@ -1015,15 +1071,18 @@ const commande = () => manette.tourne || manette.long !== 0 || manette.lat !== 0
 let reposPermis = true;
 function suivreLeRepos(dt) {
   if (!guetteur) return;
-  if (film || fondus > 0 || !reposPermis) guetteur.reprendre();
+  // Une image unique ne se redessine pas : les ombres qu'une heure demande n'y viendraient jamais.
+  const aRefaire = eclairage.tourne && !PROFIL.repos.vivant;
+  if (film || fondus > 0 || !reposPermis || aRefaire) guetteur.reprendre();
   // La boucle qui continue montre la lumière s'adapter : seule l'image unique attend qu'elle ait fini.
   const lumiere = PROFIL.repos.vivant ? [] : [Math.log(oeilAdapte.facteur), lampe.intensity / LAMPE_MAX, brume.density / AIR_DEHORS];
   if (guetteur.suivre(dt, { occupe: commande(), lumiere }) === toileAuRepos) return;
+  if (DEFINITION_DE_LA_TOILE && !toileAuRepos) rendu.quitterLImage();
+  else rendu.laisserLImage();
   dimensionner();
   if (toileAuRepos && !PROFIL.repos.vivant) dessiner(0);
 }
-renderer.setAnimationLoop(() => {
-  if (pannes.enReprise || pannes.contextePerdu) return;
+renderer.setAnimationLoop(pannes.malgreUnePerte(() => {
   // Le plan couvre la scène : elle ne se dessine pas dessous, et ne rattrape pas le temps passé à le lire.
   if (planMiddot.ouvert()) {
     horloge.getDelta();
@@ -1037,41 +1096,52 @@ renderer.setAnimationLoop(() => {
   if (toileAuRepos) ajusterLeRepos(dt);
   else ajusterEchelle(dt);
   tracer(dt);
-});
-const figer = () => renderer.setAnimationLoop(null);
+}));
+function figer() {
+  heureFigee = true;
+  renderer.setAnimationLoop(null);
+}
 
 // La première image fige Safari plusieurs secondes : le voile ne part qu'une fois qu'elle est rendue.
 async function ouvrir() {
   await laisserPeindre();
   chargement.lever();
+  partagerChaqueImage();
+  mesurerLesLots(obstacles);
+  // Dès le voile levé : retenue jusqu'au dernier chargement, l'heure laissait deux minutes les cohanim figés en plein geste sur un iPhone.
+  ouverte = true;
+  if (!CINEMA) cours.mettreA(cours.heure);
   // Le profil sobre se passe de figurants : un corps de plus y coûterait le contexte d'un vieil iPad.
-  if (compagnon && PROFIL.figurants.presents && lireRetenu(SEUL) === null) accompagner(true);
+  if (compagnon && PROFIL.figurants.presents) compagnon.appeler().catch((echec) => console.warn("compagnon", echec));
   // Ouverte sur une vue, la visite la montre d'abord : il paraît aux premiers pas.
   if (!demande) compagnon?.rejoindre();
   try {
+    await eclairage.tracerLesOmbresDeNuit(() => new Promise(requestAnimationFrame));
     if (enCoulisse) await faireEntrerLesCoulisses();
-    await construireLesArbresDus();
-    window.__complet = true;
+    window.__complet = decorComplet = true;
     if (PROFIL.ville?.attend) {
       await troupes.chargements();
       await faireVenirLaVille();
     }
   } finally {
     marquerChargementAcheve();
-    preparerLAutreEclairage();
+    if (!CINEMA) faireVenirLaTroupeDuJour().finally(toutEstCharge);
   }
 }
 ouvrir();
 pannes.lancer();
-if (reprise?.moment === "nuit" || typeof reprise?.moment === "number") passerAuMoment(reprise.moment);
+if (reprise?.moment === "nuit" || typeof reprise?.moment === "number") {
+  cours.mettreA(heureDu(reprise.moment));
+  passerAuMoment(reprise.moment);
+}
 
 // Three renvoie seul géométries et images ; les cartes relâchées, les environnements, les ombres figées et le reflet du Heikhal sont à refaire.
 async function reprendre() {
+  regrefferLesOmbres(renderer);
   cuireLesNuages(renderer);
   eclairage.refaireLesReflets();
   scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.needsUpdate = true; });
-  eclairage.retracerLOmbreLointaine();
-  rendu.remettre(eclairage.tracerLesOmbresDeNuit);
+  eclairage.retracerLesOmbres();
   await rechargerCartes();
   refleterDUnCoup();
 }
@@ -1117,7 +1187,6 @@ if (CINEMA) {
 // Points d'accroche de la vérification headless (cdp.py) : sans eux, impossible de
 // savoir depuis un terminal si la page a fini de charger ni ce qu'elle montre.
 window.__vue = (id) => { vues.allerVers(id); compagnon?.suivre(0); dessiner(0); };
-window.__compagnon = (present) => compagnon.appeler(present);
 window.__demande = montrerDemande;
 window.__vues = () => [...reperes.entrees, ...reperes.vues].map((v) => v.id);
 function poserLOeil(position, regard) {
@@ -1150,7 +1219,7 @@ window.__etat = () => {
            piedsY: +marche.piedsY.toFixed(3), vise: survole, echelle: +echelle.toFixed(2), repos: toileAuRepos, definition: +(HAUTEUR_IMAGE.value / innerHeight).toFixed(2),
            fov: +camera.fov.toFixed(1), vol: marche.vol, lieu: lieuOccupe(), niveau: NIVEAU, coulisses: enCoulisse?.reste ?? 0,
            exposition: +renderer.toneMappingExposure.toFixed(3), fermeture: +oeilAdapte.fermeture.toFixed(2),
-           luminance: rendu.luminance && +rendu.luminance.toFixed(4) };
+           luminance: rendu.mesure && +rendu.mesure.luminance.toFixed(4), blanc: BLANC.value.toArray().map((v) => +v.toFixed(2)) };
 };
 window.__ombres = (actives) => {
   renderer.shadowMap.enabled = actives;
@@ -1193,7 +1262,7 @@ window.__lumieres = () => {
            appoint: appoint.intensity, ciel: cielAmbiant.intensity, teinteCuite: TEINTE_CUITE.value.toArray().map(arrondi), calcaire: PART_DU_CALCAIRE.value,
            expositionDehors: EXPOSITION_DEHORS, ...rendu.reglages() };
 };
-window.__moteur = { renderer, scene, rendu, detail, temple: gltf.scene };
+window.__moteur = { renderer, scene, rendu, eclairage, detail, temple: gltf.scene };
 window.__sol = marche.solEn;
 window.__sols = marche.solsLibres;
 window.__mur = (origine, direction, portee) => {
@@ -1204,6 +1273,7 @@ window.__mur = (origine, direction, portee) => {
 window.__parcours = guides;
 window.__plan = planMiddot;
 window.__moment = (voulu) => eclairage.passerAu(voulu);
+window.__journee = { cours, journee, liberer() { heureFigee = false; }, servirA(heure) { cours.mettreA(heure); eclairage.passerAu(heure); troupes.montrer(); } };
 window.__figurantsVus = troupes.figurantsVus;
 window.__temps = (t) => { troupes.reglerLeTemps(t); dessiner(0); };
 window.__pret = true;

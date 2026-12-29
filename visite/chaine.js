@@ -26,10 +26,12 @@
  */
 import * as THREE from "three";
 import { FEU_DE_L_AUTEL, empriseDeLAirRougi, empriseDuFeu, foyersDuFeu } from "./feu_de_l_autel.js";
-import { parTranches } from "./fil.js";
+import { accalmie } from "./accalmie.js";
+import { estUneDoublure } from "./doublures.js";
+import { auFilDesImages, parTranches } from "./fil.js";
 import { JourDeLaPorte } from "./jour_de_la_porte.js";
 import { ETALONNAGES, lueursDeCinema } from "./lueurs.js";
-import { COURBE_DE_L_ECRAN, EXPOSITION, EXPOSITION_DEHORS, TEINTE_CUITE } from "./matieres.js";
+import { BLANC, COURBE_DE_L_ECRAN, EXPOSITION, EXPOSITION_DEHORS, TEINTE_CUITE } from "./matieres.js";
 import { PasseDesNuees } from "./nuee.js";
 import { ombreDeContact } from "./ombre_de_contact.js";
 import { AU_SOLEIL, OMBRE_LOINTAINE, profondeurLointaine, tourneeVersLAstre } from "./ombres.js";
@@ -332,15 +334,26 @@ const VOILE = {
 // Chaque pixel marche de l'œil à ce qu'il voit ; ce que le Temple met à l'ombre reste sombre dans l'air, et les faisceaux sont ce qui passe entre.
 // Au-delà, l'air éclairé de toute l'esplanade noyait l'ombre d'une colonne : les faisceaux se jouent près de l'œil.
 const PORTEE_RAYONS = 50;
-const PLAFOND_RAYONS = 0.45;
-const ECLAT_HORS_CHAMP = 0.12;
+const PLAFOND_RAYONS = 0.20;
+const ECLAT_HORS_CHAMP = 0.05;
 // La poussière des cours tient au sol : entière jusqu'au dallage de l'Azara, elle a perdu les deux tiers de sa densité dix mètres plus haut.
 const SOL_DE_L_AIR = 0, EPAISSEUR_DE_L_AIR = 10;
 const RAYONS = PROFIL.rayons && {
   uniforms: { uCarteLointaine: { value: null }, uOmbreLointaine: { value: new THREE.Matrix4() },
               uMonde: { value: new THREE.Matrix4() }, uVersLAstre: { value: new THREE.Vector3() },
               uTanFov: { value: 0 }, uAspect: { value: 1 }, uDensite: { value: 0 } },
-  vertexShader: OCCLUSION.vertexShader,
+  // Neuf points autour de l'œil : d'un seul, le voile sautait en passant l'ombre d'une colonne.
+  vertexShader: /* glsl */`
+    ${AU_SOLEIL}
+    uniform mat4 uMonde;
+    varying vec2 vUv;
+    varying float vOeilAuSoleil;
+    void main(){
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vOeilAuSoleil = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) vOeilAuSoleil += auSoleil(uMonde[3].xyz + 0.6 * vec3(i, 0, j)) / 9.0;
+    }`,
   fragmentShader: /* glsl */`
     ${DISTANCE_LUE}
     ${AU_SOLEIL}
@@ -348,6 +361,7 @@ const RAYONS = PROFIL.rayons && {
     uniform vec3 uVersLAstre;
     uniform float uTanFov, uAspect, uDensite;
     varying vec2 vUv;
+    varying float vOeilAuSoleil;
 
     void main(){
       float z = distanceLue(vUv);
@@ -366,8 +380,8 @@ const RAYONS = PROFIL.rayons && {
       // L'air diffuse vers l'avant : à contre-jour un faisceau brille, dos à l'astre il s'éteint.
       const float g = 0.5;
       float phase = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(d, uVersLAstre), 1.5);
-      // L'éblouissement : hors du cadre, l'astre voile encore l'œil de son côté.
-      float eblouit = ${ECLAT_HORS_CHAMP} * pow(0.5 + 0.5 * dot(d, uVersLAstre), 8.0) * uDensite / ${PROFIL.rayons.densite};
+      // L'éblouissement : hors du cadre, l'astre voile encore l'œil de son côté, tant qu'aucun mur ne l'en abrite.
+      float eblouit = ${ECLAT_HORS_CHAMP} * vOeilAuSoleil * pow(0.5 + 0.5 * dot(d, uVersLAstre), 12.0) * uDensite / ${PROFIL.rayons.densite};
       // L'air qui diffuse s'épaissit sans jamais dépasser ce plafond : face à l'astre, l'esplanade virait au blanc.
       gl_FragColor = vec4(vec3(${PLAFOND_RAYONS} * (1.0 - exp(-uDensite * phase * eclaire * pas / ${PLAFOND_RAYONS})) + eblouit), 1.0);
     }`,
@@ -395,7 +409,7 @@ const AIR_ECLAIRE = {
 // La SORTIE : le linéaire de la scène passé par la courbe de l'écran, puis en sRGB. Elle tient la place de
 // l'OutputPass de three, qui ne connaît pas encore cette courbe ; l'exposition est celle que l'œil adapté tient à jour.
 const SORTIE = new THREE.ShaderMaterial({
-  uniforms: { tDiffuse: { value: null }, uExposition: EXPOSITION, tJour: { value: null }, uJour: { value: new THREE.Vector3() }, uPasDuJour: { value: new THREE.Vector2() } },
+  uniforms: { tDiffuse: { value: null }, uExposition: EXPOSITION, uBlanc: BLANC, tJour: { value: null }, uJour: { value: new THREE.Vector3() }, uPasDuJour: { value: new THREE.Vector2() } },
   vertexShader: OCCLUSION.vertexShader,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
@@ -403,6 +417,7 @@ const SORTIE = new THREE.ShaderMaterial({
     uniform vec3 uJour;
     uniform vec2 uPasDuJour;
     uniform float uExposition;
+    uniform vec3 uBlanc;
     varying vec2 vUv;
     ${COURBE_DE_L_ECRAN}
     void main(){
@@ -410,7 +425,7 @@ const SORTIE = new THREE.ShaderMaterial({
       if (uJour.r > 0.0) c.rgb += uJour * 0.25
         * (texture2D(tJour, vUv + uPasDuJour * vec2(-1.0, -1.0)) + texture2D(tJour, vUv + uPasDuJour * vec2(1.0, -1.0))
          + texture2D(tJour, vUv + uPasDuJour * vec2(-1.0, 1.0)) + texture2D(tJour, vUv + uPasDuJour)).rgb;
-      gl_FragColor = sRGBTransferOETF(vec4(courbeDeLEcran(c.rgb * uExposition), c.a));
+      gl_FragColor = sRGBTransferOETF(vec4(courbeDeLEcran(c.rgb * uBlanc * uExposition), c.a));
     }`,
 });
 
@@ -528,12 +543,15 @@ const PHOTOMETRIE = new THREE.ShaderMaterial({
     varying vec2 vUv;
     void main(){
       vec2 coin = vUv - 0.5 / ${GRILLE}.0;
-      float somme = 0.0;
+      vec4 somme = vec4(0.0);
       for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) {
-        vec3 c = texture2D(tDiffuse, coin + (vec2(i, j) + 0.5) / (8.0 * ${GRILLE}.0)).rgb;
-        somme += log(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+        vec3 c = max(texture2D(tDiffuse, coin + (vec2(i, j) + 0.5) / (8.0 * ${GRILLE}.0)).rgb, vec3(1e-4));
+        float clarte = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        // Un coin noir n'a pas de couleur à donner.
+        float poids = clarte / (clarte + 0.01);
+        somme += vec4(log(clarte), poids * log(c.r / c.g), poids * log(c.b / c.g), poids);
       }
-      gl_FragColor = vec4(somme / 64.0, 0.0, 0.0, 1.0);
+      gl_FragColor = somme / 64.0;
     }`,
 });
 
@@ -547,7 +565,7 @@ class Photometre extends Pass {
     this.cases = new Float32Array(GRILLE * GRILLE * 4);
     this.quad = new FullScreenQuad(PHOTOMETRIE);
     this.images = 0;
-    this.luminance = null;
+    this.mesure = null;
     this.tampon = null;
     this.lecture = null;
   }
@@ -584,9 +602,10 @@ class Photometre extends Pass {
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.tampon);
     gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.cases);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    let somme = 0;
-    for (let i = 0; i < this.cases.length; i += 4) somme += this.cases[i];
-    this.luminance = Math.exp(somme / (GRILLE * GRILLE));
+    const sommes = [0, 0, 0, 0];
+    this.cases.forEach((valeur, i) => { sommes[i % 4] += valeur; });
+    const [clarte, rouge, bleu, poids] = sommes;
+    this.mesure = { luminance: Math.exp(clarte / (GRILLE * GRILLE)), rougeSurVert: Math.exp(rouge / poids), bleuSurVert: Math.exp(bleu / poids) };
   }
 }
 
@@ -600,10 +619,10 @@ class PrePasseDeProfondeur {
     this.voiles = [];
   }
 
-  // Ce qui n'écrit pas sa profondeur — le dôme, les flammes, ce qu'on voit au travers — ne cache rien ; une feuille découpée y cacherait tout son carton.
+  // Ce qui n'écrit pas sa profondeur — le dôme, les flammes, ce qu'on voit au travers — ne cache rien ; une feuille découpée y cacherait tout son carton, un figurant qui entre tout son corps.
   rendre(renderer, scene = this.scene) {
     scene.traverseVisible((o) => {
-      if (o.material && (o.material.transparent || !o.material.depthWrite || o.material.alphaTest > 0)) this.voiles.push(o);
+      if (o.material && (o.material.transparent || !o.material.depthWrite || o.material.alphaTest > 0 || o.material.tisse)) this.voiles.push(o);
     });
     for (const o of this.voiles) o.visible = false;
     const ombresSuivies = renderer.shadowMap.autoUpdate;
@@ -672,12 +691,13 @@ async function attendreLeGPU(gl) {
   gl.deleteSync(signal);
 }
 const parLots = (elements, taille) => Array.from({ length: Math.ceil(elements.length / taille) }, (_, i) => elements.slice(i * taille, (i + 1) * taille));
-const compterLesLies = (programmes) => programmes.filter((programme) => programme.isReady()).length;
-const liaison = (renderer, suivre) => new Promise((lies) => {
+// D'un programme dont le contexte s'est perdu, WebGL ne répond ni oui ni non : personne ne le liera plus.
+const compterLesLies = (programmes) => programmes.filter((programme) => !programme.program || programme.isReady() !== false).length;
+const liaison = (programmes, suivre = () => {}) => new Promise((lies) => {
+  if (compterLesLies(programmes) === programmes.length) return lies();
   // Les programmes déjà liés ne comptent pas : au passage à la nuit, ceux du jour mettaient la jauge à mi-course d'entrée.
-  const acquis = compterLesLies(renderer.info.programs);
+  const acquis = compterLesLies(programmes);
   const releve = setInterval(() => {
-    const programmes = renderer.info.programs;
     const prets = compterLesLies(programmes);
     if (prets < programmes.length) return suivre(Math.max(0, prets - acquis) / (programmes.length - acquis));
     suivre(1);
@@ -685,8 +705,19 @@ const liaison = (renderer, suivre) => new Promise((lies) => {
     lies();
   }, RELEVE_MS);
 });
-// Three n'interroge un programme qu'à son premier usage, dans l'image qui le trace : interrogés avant elle, par tranches.
-const interrogerAvantUsage = (programme) => programme.getUniforms();
+/** Des maillages épars, à préparer comme s'ils tenaient dans un même groupe. */
+export const enGroupe = (maillages) => ({ traverse: (visiter) => maillages.forEach(visiter), traverseVisible() {}, updateMatrixWorld() {} });
+// Ce qu'une matière neuve attend, visite ouverte, qu'on lui laisse une image immobile.
+const PATIENCE_MS = 2500;
+
+// L'image quittée couvre la suivante et s'efface.
+const RECOUVREMENT = {
+  uniforms: { tDiffuse: { value: null }, uPart: { value: 0 } },
+  vertexShader: OCCLUSION.vertexShader,
+  fragmentShader: "uniform sampler2D tDiffuse; uniform float uPart; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, uPart); }",
+  transparent: true, depthTest: false, depthWrite: false,
+};
+const DUREE_DU_FONDU = 0.6;
 
 export function chaine(renderer, scene, camera) {
   const cibleScene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: PROFIL.antiCrenelage });
@@ -747,7 +778,6 @@ export function chaine(renderer, scene, camera) {
   const rayons = RAYONS && new ShaderPass(RAYONS);
   const airEclaire = rayons && new ShaderPass(AIR_ECLAIRE);
   if (rayons) {
-    rayons.uniforms.uCarteLointaine.value = OMBRE_LOINTAINE.uCarteLointaine.value;
     airEclaire.uniforms.tRayons.value = cibleRayons.texture;
     airEclaire.enabled = false;
     composeur.addPass(airEclaire);
@@ -766,6 +796,30 @@ export function chaine(renderer, scene, camera) {
   composeur.addPass(etalonnage);
   const lueurs = lueursDeCinema({ nuees, jourDeLaPorte, feu, tFeu: cibleFeu?.texture, halo, airEclaire, etalonnage, sortie: SORTIE });
   for (const passe of [passeAO, composition, contact, fumee, feu, rayons, bouge]) if (passe) Object.assign(passe.uniforms, PROFONDEUR_DE_LA_SCENE);
+
+  const quittee = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const recouvrement = new FullScreenQuad(new THREE.ShaderMaterial(RECOUVREMENT));
+  recouvrement.material.uniforms.tDiffuse.value = quittee.texture;
+  let resteDuFondu = 0;
+  /** Garde la dernière image, que celles de la nouvelle définition remplacent peu à peu : à l'arrêt, elle montait d'un coup. */
+  function quitterLImage() {
+    quittee.setSize(composeur.renderTarget1.width, composeur.renderTarget1.height);
+    etalonnage.renderToScreen = false;
+    etalonnage.render(renderer, quittee, composeur.writeBuffer);
+    renderer.setRenderTarget(null);
+    resteDuFondu = 1;
+  }
+  function fondreLImage(dt) {
+    if (resteDuFondu <= 0) return;
+    resteDuFondu = Math.max(resteDuFondu - dt / DUREE_DU_FONDU, 0);
+    recouvrement.material.uniforms.uPart.value = THREE.MathUtils.smoothstep(resteDuFondu, 0, 1);
+    const { autoClear } = renderer;
+    renderer.autoClear = false;
+    recouvrement.render(renderer);
+    renderer.autoClear = autoClear;
+  }
+  /** Le visiteur repart : ce qui reste de l'image d'avant traînerait derrière lui. */
+  function laisserLImage() { resteDuFondu = 0; }
 
   // Un composeur construit sur sa propre cible fige sa définition à 1 : la scène était rendue en CSS, puis agrandie.
   // Les demi-cibles suivent la scène et non la toile, plus fine qu'elle au téléphone : l'occlusion y coûtait quatre fois sa demi-définition.
@@ -829,6 +883,7 @@ export function chaine(renderer, scene, camera) {
     airEclaire.uniforms.uRetenue.value = partDeLAir * EXPOSITION_DEHORS / renderer.toneMappingExposure;
     rayons.uniforms.uMonde.value.copy(camera.matrixWorld);
     rayons.uniforms.uOmbreLointaine.value.copy(OMBRE_LOINTAINE.uOmbreLointaine.value);
+    rayons.uniforms.uCarteLointaine.value = OMBRE_LOINTAINE.uCarteLointaine.value;
     rayons.render(renderer, cibleRayons, null, 0, false);
   }
 
@@ -935,10 +990,15 @@ export function chaine(renderer, scene, camera) {
       if (eclaire) rendreLesRayons();
       renderer.setRenderTarget(null);
       composeur.render();
+      fondreLImage(dt);
     } finally {
       scene.matrixWorldAutoUpdate = true;
     }
   }
+
+  const contextePerdu = () => renderer.getContext().isContextLost();
+  // Three n'interroge un programme qu'à son premier usage, dans l'image qui le trace : interrogés avant elle, par tranches. Ceux d'un contexte perdu l'y faisaient échouer, et le reste du chargement avec eux.
+  const interrogerAvantUsage = (programme) => { if (!contextePerdu() && renderer.info.programs.includes(programme)) programme.getUniforms(); };
 
   // Compilés hors cible, les nuanceurs prendraient le tonemapping de l'écran : la scène se rend dans le composeur, sans lui.
   // compile ne voit que la matière de chaque objet : celle de la pré-passe de profondeur se compilait à sa première image, figée.
@@ -946,26 +1006,70 @@ export function chaine(renderer, scene, camera) {
     const montres = sansLesCoulisses(objets);
     renderer.setRenderTarget(cibleScene);
     compilerSousLesLampes(montres);
-    compilerPleinEcran(passesEnTampon());
+    compilerPleinEcran([...passesEnTampon(), etalonnage.material]);
     if (nuees) renderer.compile(nuees.scene, camera);
     compilerSous(montres, profondeurLointaine, SANS_LAMPES);
     renderer.setRenderTarget(null);
-    compilerPleinEcran([etalonnage.material]);
-    await liaison(renderer, suivre);
+    compilerPleinEcran([etalonnage.material, recouvrement.material]);
+    await liaison(renderer.info.programs, suivre);
     await parTranches([...renderer.info.programs], interrogerAvantUsage);
   }
 
-  // Three compile aussi les matières masquées ; ses lampes, il les lit dans la scène.
+  // Le JavaScript de three assemble chaque nuanceur en plusieurs millisecondes : une matière par pas. Rend les programmes que `objets` attend.
+  function* compilerUneAUne(objets) {
+    const programmes = new Set(), vues = new Set();
+    for (const maillage of maillagesDe(objets)) {
+      const cle = [maillage.material.uuid, maillage.isSkinnedMesh, maillage.isInstancedMesh, ...Object.keys(maillage.geometry.attributes)].join();
+      if (vues.has(cle)) continue;
+      vues.add(cle);
+      while (contextePerdu()) yield;
+      const connus = new Set(renderer.info.programs);
+      renderer.setRenderTarget(cibleScene);
+      compilerSousLesLampes(enGroupe([maillage]));
+      compilerSous(enGroupe([maillage]), profondeurLointaine, SANS_LAMPES);
+      renderer.setRenderTarget(null);
+      for (const programme of renderer.info.programs) if (!connus.has(programme)) programmes.add(programme);
+      programmes.add(renderer.properties.get(maillage.material).currentProgram);
+      yield;
+    }
+    return [...programmes];
+  }
+  async function lier(objets) {
+    const liees = auFilDesImages(compilerUneAUne(objets)).then(async (programmes) => {
+      await liaison(programmes);
+      await parTranches(programmes, interrogerAvantUsage);
+    });
+    enLiaison = Promise.all([enLiaison, liees]).catch(() => {});
+    return liees;
+  }
+
+  // Three compile aussi les matières masquées ; ses lampes, il les lit dans la scène. Les doublures ont leurs programmes avant d'y entrer.
   const enScene = {
-    traverse(visiter) { scene.traverse((o) => { if (o.material?.visible !== false) visiter(o); }); },
+    traverse(visiter) { scene.traverse((o) => { if (o.material?.visible !== false && !estUneDoublure(o.material)) visiter(o); }); },
     traverseVisible() {},
   };
   const sansLesCoulisses = (objets) => (objets === scene ? enScene : objets);
-  const choisis = (maillages) => ({ traverse: (visiter) => maillages.forEach(visiter), traverseVisible() {}, updateMatrixWorld() {} });
-  async function preparer(maillages) {
-    await compiler(choisis(maillages));
-    // Une à la fois : la visite est ouverte, et chaque lot retient une image.
-    await amorcer(choisis(maillages), () => {}, 1);
+  const maillagesDe = (objets) => {
+    const maillages = [];
+    objets.traverse((o) => { if (o.isMesh) maillages.push(o); });
+    return maillages;
+  };
+  // Metal compile d'une seule file : tracée pendant que d'autres se lient, une matière les attendait toutes, et l'image avec elle plus d'une seconde.
+  let enLiaison = Promise.resolve();
+  // Visite ouverte : une matière à la fois, et chacune quand l'image se pose.
+  const amorcerSansBouger = (objets, { patience = PATIENCE_MS, vers } = {}) => amorcer(objets, { vers, parLot: 1, avantUnLot: () => pretATracer(patience) });
+  // Une liaison commencée pendant l'attente de l'accalmie retiendrait encore le tracé.
+  async function pretATracer(patience) {
+    let attendue;
+    do {
+      attendue = enLiaison;
+      await attendue;
+      await accalmie(patience);
+    } while (attendue !== enLiaison);
+  }
+  async function preparer(objets, attente) {
+    await lier(objets);
+    await amorcerSansBouger(objets, attente);
   }
 
   function compilerSousLesLampes(objets) {
@@ -1015,64 +1119,38 @@ export function chaine(renderer, scene, camera) {
     etalonnage: Object.fromEntries(["uContraste", "uNettete", "uReleve", "uSaturation", "uVignette", "uGrain"].map((u) => [u, etalonnage.uniforms[u].value])),
   });
 
-  // Chaque jeu de lampes que la visite allume a ses nuanceurs : `sous(travail)` travaille sous l'un de ceux qui sont éteints.
-  const autresEclairages = [];
-  const compilerAussiSous = (sous) => { autresEclairages.push(sous); };
-
   // Lié, un nuanceur ne s'achève qu'à son premier tracé dans une cible : WebKit y figeait la page une dizaine de secondes à froid,
-  // au premier reflet comme à la première nuit. Chaque matière s'y trace d'avance, par lots : sous les lampes allumées tout de suite,
-  // sous les autres quand la visite est ouverte. Les deux avant l'ouverture, un premier visiteur attendait cinquante secondes au lieu de seize.
+  // au premier reflet. Chaque matière s'y trace d'avance, par lots.
   const lot = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
-  const amorces = new Set();
-  const suite = [];
-  async function amorcer(objets = scene, suivre = () => {}, parLot = PAR_LOT) {
+  const amorces = new Map();
+  // Metal prépare une matière pour la toile où elle se trace, et recommence pour une autre : `vers`, celle qui l'attend.
+  async function amorcer(objets = scene, { suivre = () => {}, parLot = PAR_LOT, avantUnLot = () => {}, vers = cibleScene } = {}) {
     objets.updateMatrixWorld();
     const lampes = lampesDeLaScene();
     // Un lot ne porte que ses ombres : les cartes de lampe qu'il trace sont à refaire. Celle du soleil est tenue à part (`ombres_mobiles.js`).
     const aRetracer = lampes.filter((lampe) => lampe.castShadow && !lampe.isDirectionalLight && lampe.shadow.needsUpdate);
-    const nouveaux = [...representants(sansLesCoulisses(objets))].filter(([cle]) => !amorces.has(cle));
-    for (const [cle] of nouveaux) amorces.add(cle);
+    if (!amorces.has(vers)) amorces.set(vers, new Set());
+    const amorcees = amorces.get(vers), nouveaux = [...representants(sansLesCoulisses(objets))].filter(([cle]) => !amorcees.has(cle));
+    for (const [cle] of nouveaux) amorcees.add(cle);
     const lots = parLots(nouveaux.map(([, maillage]) => maillage), parLot);
-    for (const sous of autresEclairages) remettreSous(sous, objets, lots);
+    let retenue = 0;
     for (const [fait, maillages] of lots.entries()) {
-      tracerLeLot(maillages, lampes);
+      await avantUnLot();
+      const debut = performance.now();
+      tracerLeLot(maillages, { lampes, vers });
       await attendreLeGPU(renderer.getContext());
+      retenue += performance.now() - debut;
       suivre((fait + 1) / lots.length);
     }
     if (!lots.length) suivre(1);
     for (const lampe of aRetracer) lampe.shadow.needsUpdate = true;
+    return lots.length && retenue / lots.length;
   }
 
   function lampesDeLaScene() {
     const lampes = [];
     scene.traverse((o) => { if (o.isLight) lampes.push(o); });
     return lampes;
-  }
-
-  function remettreSous(sous, objets, lots) {
-    // Une troupe renvoyée entre-temps n'a plus rien à préparer.
-    const presents = () => objets.parent !== null;
-    suite.push(async () => {
-      if (!presents()) return;
-      renderer.setRenderTarget(cibleScene);
-      sous(() => compilerSousLesLampes(objets));
-      renderer.setRenderTarget(null);
-      await liaison(renderer, () => {});
-    });
-    suite.push(...lots.map((maillages) => async () => {
-      if (!presents()) return;
-      sous(() => tracerLeLot(maillages, lampesDeLaScene()));
-      await attendreLeGPU(renderer.getContext());
-    }));
-  }
-
-  // Ce qui attend l'ouverture de la visite : un travail à la fois, puis les ombres que ces lots ont tracées à demi.
-  const remettre = (travail) => { suite.push(async () => travail()); };
-  async function amorcerLaSuite() {
-    const travail = suite.shift();
-    if (!travail) return;
-    await travail();
-    if (!suite.length) for (const lampe of lampesDeLaScene()) if (lampe.castShadow) lampe.shadow.needsUpdate = true;
   }
 
   // Un pipeline par programme, mélange et agencement de sommets ; les cachés aussi : les flammes de la nuit le sont de jour.
@@ -1089,7 +1167,7 @@ export function chaine(renderer, scene, camera) {
     return uns;
   }
 
-  function tracerLeLot(maillages, lampes) {
+  function tracerLeLot(maillages, { lampes, vers }) {
     const etats = maillages.map((m) => [m.frustumCulled, m.visible, m.material.visible]);
     const avant = renderer.getRenderTarget();
     Object.assign(lot, { fog: scene.fog, environment: scene.environment, children: [...lampes, ...maillages] });
@@ -1101,7 +1179,7 @@ export function chaine(renderer, scene, camera) {
     const dues = soleils.map(({ shadow }) => shadow.needsUpdate);
     for (const { shadow } of soleils) shadow.needsUpdate = true;
     try {
-      renderer.setRenderTarget(cibleScene);
+      renderer.setRenderTarget(vers);
       if (prePasse) prePasse.rendre(renderer, lot);
       renderer.render(lot, camera);
     } finally {
@@ -1112,5 +1190,5 @@ export function chaine(renderer, scene, camera) {
     }
   }
 
-  return { rendre, redimensionner, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, compilerAussiSous, amorcer, preparer, amorcerLaSuite, remettre, get suite() { return suite.length; }, get luminance() { return photometre.luminance; } };
+  return { rendre, redimensionner, quitterLImage, laisserLImage, doserLOcclusion, doserLaReleve, reglages, enfumer, embraser, eclairerLeFeu, lueurs, eclairerLAir, ouvrirLAir, teinterLaLumiereCuite, compiler, amorcer, amorcerSansBouger, lier, preparer, get mesure() { return photometre.mesure; } };
 }

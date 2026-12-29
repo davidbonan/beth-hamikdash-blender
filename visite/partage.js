@@ -8,4 +8,4 @@ export const CIEL = {"haut": 3104678, "bas": 11060966, "sol": 11050118, "horizon
 export const HALO_DU_SOLEIL = [1.0, 0.84, 0.58];
 export const LAMPES = {"menora": {"couleur": 16769450, "intensite": 35.0, "hauteur": 0.35}, "arche": {"couleur": 16772818, "intensite": 9.0}, "braise": {"couleur": 16742954, "intensite": 6.0}};
 export const SOUFFLE_DES_BRAISES = 0.86;
-export const LUEURS_DE = {"lishkat_hagazit": {"couleur": 16767136, "intensite": 4.0, "vacille": true}, "arche_wilson": {"couleur": 16769720, "intensite": 24.0, "vacille": false}, "beit_hamoked": {"couleur": 16751184, "intensite": 16.0, "vacille": true}};
+export const LUEURS_DE = {"lishkat_hagazit": {"couleur": 16767136, "intensite": 4.0, "vacille": true}, "arche_wilson": {"couleur": 16769720, "intensite": 24.0, "vacille": false}, "beit_hamoked": {"couleur": 16753756, "intensite": 5.0, "vacille": true}};

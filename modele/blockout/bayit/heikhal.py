@@ -1,10 +1,11 @@
+import math
+
 from ..primitives.parametres import PORTES_HEIKHAL_OUVERTES, Z_BAT
-from ..primitives.matieres import MAT_CEDRE, MAT_FER_LAME, MAT_MARBRE_HERODE, MAT_OR, MAT_OR_PLAQUE
-from ..primitives.volumes import box, cyl, empty, plage, rampe
+from ..primitives.matieres import MAT_CEDRE, MAT_MARBRE_HERODE, MAT_OR, MAT_OR_PLAQUE
+from ..primitives.volumes import box, cyl, empty, extrusion, mesh_from_pydata, plage, rampe, tore
 from ..primitives.gravures import vantail_sculpte
-from ..primitives.ouvrages import (EPAISSEUR_PLACAGE, MAAKE_EP, MAAKE_H, couches_middot,
-                                   dalle_percee, paroi_percee)
-from .oulam import BX_E, BX_O, Z_FAITE, Z_PLAFOND_ULAM, Z_TOIT
+from ..primitives.ouvrages import EPAISSEUR_PLACAGE, couches_middot, dalle_percee, paroi_percee
+from .oulam import BX_E, BX_O, Z_PLAFOND_ULAM, Z_TOIT
 
 
 # --- Mur est du Heikhal (6 amot) avec porte 10 × 20, quatre portes plaquées d'or
@@ -16,6 +17,13 @@ HX_E = BX_E - 16      # -92
 PISHPASH = (6, 8, Z_BAT, Z_BAT + 4)        # largeur et hauteur : CHOIX, Middot n'en donne pas
 paroi_percee("Heikhal_mur_est_N", HX_E - 6, HX_E, 5, 35, Z_BAT, Z_TOIT,
              "50_Heikhal", MAT_MARBRE_HERODE(), [PISHPASH])
+# Middot ne décrit pas son battant : d'or comme les autres, rabattu contre le jambage. CHOIX.
+BATTANT_DU_PISHPASH = (1.96, 0.2, 3.96)     # largeur, épaisseur, hauteur
+GOND_DU_PISHPASH = (HX_E - 0.3, PISHPASH[0] + 0.02, PISHPASH[2] + 0.02)
+_x, _y, _z = GOND_DU_PISHPASH
+_l, _e, _h = BATTANT_DU_PISHPASH
+box("Heikhal_pishpash", _x - _l, _x, _y, _y + _e, _z, _z + _h, "50_Heikhal", MAT_OR())
+tore("Heikhal_pishpash_tabaat", _x - _l + 0.36, _y + _e + 0.02, _z + 2.3, 0.18, 0.035, "50_Heikhal", MAT_OR(), rotation=(math.pi / 2, 0, 0))
 box("Heikhal_mur_est_S", HX_E - 6, HX_E, -35, -5, Z_BAT, Z_TOIT, "50_Heikhal", MAT_MARBRE_HERODE())
 box("Heikhal_mur_est_linteau", HX_E - 6, HX_E, -5, 5, Z_BAT + 20, Z_TOIT, "50_Heikhal", MAT_MARBRE_HERODE())
 if PORTES_HEIKHAL_OUVERTES:
@@ -289,44 +297,11 @@ for cote, signe in (("S", -1), ("N", 1)):
     # côté Heikhal : la face ouest du mur est, sur la largeur de la nef (20 amot)
     box(f"Heikhal_or_est_{cote}", HK0 - EPAISSEUR_PLACAGE, HK0, signe * 5, signe * 10,
         Z_BAT + 20, Z_BAT + 40, "50_Heikhal", MAT_OR_PLAQUE())
-    # côté Oulam : tout le mur, du sol au plafond, « גם את האולם חפה בזהב » (Malbim sur Divrei HaYamim II 3:4 ; Rashi l'entend du Heikhal) : CHOIX
-    box(f"Ulam_or_est_{cote}", HX_E, HX_E + EPAISSEUR_PLACAGE, signe * 5, signe * 35,
-        Z_BAT, Z_PLAFOND_ULAM, "40_Ulam", MAT_OR_PLAQUE())
+# côté Oulam : tout le mur, du sol au plafond, « גם את האולם חפה בזהב » (Malbim sur Divrei HaYamim II 3:4 ; Rashi l'entend du Heikhal) : CHOIX
+box("Ulam_or_est_S", HX_E, HX_E + EPAISSEUR_PLACAGE, -35, -5, Z_BAT, Z_PLAFOND_ULAM, "40_Ulam", MAT_OR_PLAQUE())
+# D'un seul tenant : `paroi_percee` laisserait deux coutures dans l'or, du guichet au plafond.
+_u0, _u1, _zb, _zh = PISHPASH
+_au_guichet = [(5, _zb), (_u0, _zb), (_u0, _zh), (_u1, _zh), (_u1, _zb), (35, _zb), (35, Z_PLAFOND_ULAM), (5, Z_PLAFOND_ULAM)]
+mesh_from_pydata("Ulam_or_est_N", *extrusion(_au_guichet, (HX_E, 0), (1, 0), (0, 1), EPAISSEUR_PLACAGE), "40_Ulam", MAT_OR_PLAQUE())
 box("Heikhal_or_est_linteau", HK0 - EPAISSEUR_PLACAGE, HK0, -5, 5, Z_BAT + 20, Z_BAT + 40, "50_Heikhal", MAT_OR_PLAQUE())
 box("Ulam_or_est_linteau", HX_E, HX_E + EPAISSEUR_PLACAGE, -5, 5, Z_BAT + 20, Z_PLAFOND_ULAM, "40_Ulam", MAT_OR_PLAQUE())
-
-# --- Ligne de toit (Middot 4:6) : מַעֲקֶה de 3 amot, puis אַמָּה כָּלֵה עוֹרֵב. Les deux
-#     tiennent DANS les 100 amot : le garde-corps n'est pas posé sur un mur de 100, il
-#     est ce qui monte de 96 à 99. R. Yehouda (là-bas) ne compte pas le kaleh orev dans
-#     la mesure et donne 4 amot au maake ; le film suit le tana kama.
-#     Le pourtour n'est pas un rectangle : l'Oulam déborde de 15 amot au nord et au sud
-#     (Middot 4:7), et le toit décroche donc à l'aplomb du mur du Heikhal.
-POURTOUR_TOIT = [
-    ("est",         BX_E - MAAKE_EP, BX_E,         -50, 50),
-    ("sud_oulam",   HX_E, BX_E - MAAKE_EP,            -50, -50 + MAAKE_EP),
-    ("nord_oulam",  HX_E, BX_E - MAAKE_EP,            50 - MAAKE_EP, 50),
-    ("retour_sud",  HX_E, HX_E + MAAKE_EP,            -50 + MAAKE_EP, -35 + MAAKE_EP),
-    ("retour_nord", HX_E, HX_E + MAAKE_EP,            35 - MAAKE_EP, 50 - MAAKE_EP),
-    ("sud_corps",   BX_O, HX_E,                       -35, -35 + MAAKE_EP),
-    ("nord_corps",  BX_O, HX_E,                       35 - MAAKE_EP, 35),
-    ("ouest",       BX_O, BX_O + MAAKE_EP,            -35 + MAAKE_EP, 35 - MAAKE_EP),
-]
-# Le kaleh orev est une LAME, pas une rangée de pointes. Le Rambam le décrit sur place
-# (commentaire sur Middot 4:6) : « שֶׁהָיָה מַקִּיף הַהֵיכָל לְמַעְלָה מִן הַמַּעֲקֶה מֵאַרְבַּע רוּחוֹתָיו
-# בְּחֶשֶׁק שֶׁל בַּרְזֶל גֹּבַהּ אַמָּה חַד כְּמוֹ הַסַּיִף, כְּדֵי שֶׁלֹּא יֵשֵׁב עָלָיו שׁוּם עוֹף עַל הַהֵיכָל,
-# מִפְּנֵי שֶׁנֶּחְתָּכִים רַגְלָיו בְּאוֹתוֹ הַסַּיִף » — un cerclage de FER d'une ama, continu sur les
-# quatre côtés, affilé comme une épée. Le blockout en faisait une lisse de bronze
-# hérissée d'une pointe par ama — une lecture qui ne vient d'aucune source juive.
-# Le fil n'est pas modélisé : à 0,05 ama d'épaisseur la lame tient dans deux
-# pixels sur la façade entière, et l'affûtage est sous le pixel.
-LAME_EP = 0.10
-for suffixe, xa, xb, ya, yb in POURTOUR_TOIT:
-    box(f"Maake_{suffixe}", xa, xb, ya, yb, Z_TOIT, Z_TOIT + MAAKE_H, "50_Heikhal", MAT_MARBRE_HERODE())
-    if (xb - xa) >= (yb - ya):
-        c = (ya + yb) / 2
-        box(f"Kaleh_orev_{suffixe}", xa, xb, c - LAME_EP / 2, c + LAME_EP / 2,
-            Z_TOIT + MAAKE_H, Z_FAITE, "50_Heikhal", MAT_FER_LAME())
-    else:
-        c = (xa + xb) / 2
-        box(f"Kaleh_orev_{suffixe}", c - LAME_EP / 2, c + LAME_EP / 2, ya, yb,
-            Z_TOIT + MAAKE_H, Z_FAITE, "50_Heikhal", MAT_FER_LAME())

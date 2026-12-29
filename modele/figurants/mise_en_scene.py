@@ -2,7 +2,6 @@ import math
 from typing import NamedTuple
 
 import bpy
-import numpy as np
 from mathutils import Matrix, Vector
 
 import beit_hamikdash_gestes as G
@@ -39,55 +38,6 @@ def _rayon_sol(x, y, z_haut):
     touche, lieu, *_ = scene.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, y, z_haut + 1.5)), BAS,
                                       distance=8.0)
     return lieu.z if touche else z_haut
-
-
-# Relevé avant de poser les figures : un rayon tiré ensuite toucherait les corps.
-class Terrain:
-    def __init__(self, x0, x1, y0, y1, z_haut, pas=0.1):
-        self.x0, self.y0, self.pas = x0, y0, pas
-        nx, ny = int((x1 - x0) / pas) + 2, int((y1 - y0) / pas) + 2
-        self.z = np.array([[_rayon_sol(x0 + i * pas, y0 + j * pas, z_haut) for j in range(ny)] for i in range(nx)])
-
-    def __call__(self, x, y):
-        u = min(max((x - self.x0) / self.pas, 0.0), self.z.shape[0] - 1.001)
-        v = min(max((y - self.y0) / self.pas, 0.0), self.z.shape[1] - 1.001)
-        i, j = int(u), int(v)
-        fu, fv = u - i, v - j
-        z = self.z
-        return ((z[i, j] * (1 - fu) + z[i + 1, j] * fu) * (1 - fv) + (z[i, j + 1] * (1 - fu) + z[i + 1, j + 1] * fu) * fv)
-
-
-# En amot : aller-retour de `a` à `b`, demi-tours de `rayon` aux deux bouts ; l'aller se fait à gauche de `a` → `b`, ou à droite avec `sens=-1`.
-class Stade:
-    def __init__(self, a, b, rayon, pas=0.04, sens=1):
-        a, b, r = Vector(a) * AMA, Vector(b) * AMA, rayon * AMA
-        d = (b - a).normalized()
-        n = Vector((-d.y, d.x)) * sens
-        droit = (b - a).length
-        k, m = max(2, int(droit / pas)), max(8, int(math.pi * r / pas))
-        points = [a + n * r + d * (droit * i / k) for i in range(k)]
-        points += [b + n * (r * math.cos(math.pi * i / m)) + d * (r * math.sin(math.pi * i / m)) for i in range(m)]
-        points += [b - n * r - d * (droit * i / k) for i in range(k)]
-        points += [a - n * (r * math.cos(math.pi * i / m)) - d * (r * math.sin(math.pi * i / m)) for i in range(m)]
-        self.points = points
-        self.cumul = [0.0]
-        for p, q in zip(points, points[1:] + points[:1]):
-            self.cumul.append(self.cumul[-1] + (q - p).length)
-        self.longueur = self.cumul[-1]
-
-    def en(self, s):
-        s %= self.longueur
-        i = max(0, np.searchsorted(self.cumul, s, side="right") - 1)
-        p, q = self.points[i], self.points[(i + 1) % len(self.points)]
-        t = (s - self.cumul[i]) / max(self.cumul[i + 1] - self.cumul[i], 1e-9)
-        return p.lerp(q, t)
-
-    def direction(self, s):
-        return (self.en(s + 0.25) - self.en(s - 0.25)).normalized()
-
-    def bornes(self, marge):
-        xs, ys = [p.x for p in self.points], [p.y for p in self.points]
-        return min(xs) - marge, max(xs) + marge, min(ys) - marge, max(ys) + marge
 
 
 def placement(x, y, z, direction, sol_local):
@@ -140,6 +90,31 @@ def poser_la_paume(a, cote, contact, pole=None):
         sortie.translation = m.translation
         return sortie
     return G.composer(G.bras(a, cote, poignet, pole or coude_ouvert(a, cote)), {coude: pronation, main: orienter})
+
+
+COUDE_DEVANT_SOI = Vector((0.3, -0.2, -1.0))
+
+
+def sur_les_yeux(h, a, corps):
+    """La droite sur les yeux, la paume contre la pommette, les doigts en travers du front."""
+    # La tête vient après les bras dans l'ossature : le bras ne la trouve que dans le corps déjà posé.
+    poses = a.sq.resoudre(corps)[0]
+    contact = Contact(a.au("head", Vector((-0.060, -0.172, h.z_tete - 0.115)))(poses), a.dans("head", poses, -G.DEVANT - G.GAUCHE * 0.15),
+                      a.dans("head", poses, G.GAUCHE + G.HAUT * 0.6))
+    return G.composer(corps, poser_la_paume(a, "r", contact, G.Coude(a, "r", COUDE_DEVANT_SOI)), G.doigts(a, "r", 0.12, 0.1))
+
+
+BRAS_ET_MAIN = ("clavicle", "upperarm", "lowerarm", "hand", *(f"{doigt}_{k:02d}" for doigt in ("thumb", *G.DOIGTS) for k in (1, 2, 3)))
+
+
+def lever_le_bras(a, repos, pose, cote, part):
+    """Des règles `repos` à celles de `pose`, chaque articulation du bras `cote` faisant sa part du chemin : la main ne traverse rien."""
+    de, vers = (a.sq.resoudre(regles)[1] for regles in (repos, pose))
+
+    def tourner(nom):
+        rotation = de[nom].to_quaternion().slerp(vers[nom].to_quaternion(), part).to_matrix().to_4x4()
+        return lambda m, _: m @ rotation
+    return {**repos, **{f"{os_}_{cote}": tourner(f"{os_}_{cote}") for os_ in BRAS_ET_MAIN}}
 
 
 def du_bout_des_doigts(cible, paume, doigts):
@@ -274,8 +249,7 @@ TEKIA = 12.0
 
 # Le coude part en dehors et vers le bas : le pôle par défaut, en arrière, pliait les bras levés à rebours.
 def coude_ouvert(a, cote):
-    s = 1.0 if cote == "l" else -1.0
-    return lambda poses: a.dans("spine_03", poses, Vector((s, 0.2, -0.6)))
+    return G.Coude(a, cote, Vector((0.6, 0.1, -1.0)))
 
 
 # `corps` posé, chaque main `cote` ferme sa poigne sur un manche de `rayon` au point `voulus[cote]`, dans l'axe
@@ -284,19 +258,23 @@ def coude_ouvert(a, cote):
 def saisir(a, corps, rayon, voulus, directions, poles=None):
     poles = poles or {c: coude_ouvert(a, c) for c in voulus}
 
-    def tenir_a(cibles):
+    def coudes_pour(cibles):
+        return {c: G.coude_pour_manche(a, c, rayon, cibles[c], directions[c], poles[c]) for c in voulus}
+
+    def tenir_a(cibles, coudes):
         regles = [corps]
         for c in voulus:
-            coude = G.coude_pour_manche(a, c, rayon, cibles[c], directions[c], poles[c])
-            regles += [G.bras(a, c, cibles[c], coude), G.aligner_prise(a, c, rayon, directions[c]),
-                       G.poigne(a, c, rayon)]
+            regles += [G.bras(a, c, cibles[c], coudes[c]), G.aligner_prise(a, c, rayon, directions[c]), G.poigne(a, c, rayon)]
         return G.composer(*regles)
 
-    cibles = dict(voulus)
-    for _ in range(3):
-        poses = a.sq.resoudre(tenir_a(cibles))[0]
+    cibles, coudes = dict(voulus), coudes_pour(voulus)
+    for tour in range(4):
+        poses = a.sq.resoudre(tenir_a(cibles, coudes))[0]
         cibles = {c: cibles[c] + voulus[c] - G.manche(a, c, rayon, poses)[0] for c in voulus}
-    return tenir_a(cibles)
+        # Rechoisi à chaque tour, le coude renverrait le poing d'un côté puis de l'autre sans jamais le poser où on le veut.
+        if tour == 0:
+            coudes = coudes_pour(cibles)
+    return tenir_a(cibles, coudes)
 
 
 # Le manche passe dans le poing fermé, la tête du côté du pouce.
@@ -305,11 +283,6 @@ def dans_la_poigne(cote, rayon):
         centre, axe = G.manche(a, cote, rayon, poses)
         return repere_vers(centre, axe, a.dans(f"hand_{cote}", poses, a.jointure[cote]))
     return matrice
-
-
-def pas_de_marche(h, a, horloge, t, phase, foulee, sol):
-    return G.composer(G.marche(a, phase, foulee, sol), G.respiration(horloge, t),
-                      G.tete(lacet=0.08 * horloge.onde(t, 6.0)))
 
 
 # Un point du Temple, en amot, dans le repère de l'armature d'une figure posée en `ou`, tournée vers `cap`, pieds à `sol`.
@@ -323,19 +296,28 @@ def vers_la_figure(ou, cap, point, sol):
 # Assis sur un siège de `hauteur` m : le bassin recule et descend, les pieds restent posés, un peu avancés.
 RECUL_ASSIS = 0.40
 SOUS_LE_BASSIN = 0.09
+# Plus le siège est bas, plus les jambes s'allongent devant, les pieds sur le talon : sinon les genoux montent et s'écartent.
+ENTRE_LES_PIEDS, SIEGE_HAUT, PIEDS_EN_AVANT, SUR_LE_TALON = 0.34, 0.48, 1.0, 2.2
 
 
 def assis(a, horloge, t, hauteur, graine=0.0):
-    descente = a.sol + hauteur + SOUS_LE_BASSIN - a.bassin.z
-    return G.composer(G.pied(a, "l", G.DEVANT * 0.10), G.pied(a, "r", G.DEVANT * 0.10),
+    descente, phase = a.sol + hauteur + SOUS_LE_BASSIN - a.bassin.z, graine + a.humeur
+    penche = G.tenu(horloge.onde(t, 14.0, phase))
+
+    trop_bas = max(SIEGE_HAUT - hauteur, 0.0)
+
+    def pied(cote, s):
+        return G.pied(a, cote, Vector((s * ENTRE_LES_PIEDS / 2.0 - a.cheville[cote].x, -PIEDS_EN_AVANT * trop_bas - 0.10, 0.0)), tangage=SUR_LE_TALON * trop_bas)
+    return G.composer(pied("l", 1.0), pied("r", -1.0),
                       G.bassin(Vector((0.0, RECUL_ASSIS, descente)), tangage=-0.08),
-                      G.respiration(horloge, t, phase=graine), G.buste(flexion=0.10))
+                      G.respiration(horloge, t, phase=phase), G.buste(flexion=0.10 + 0.02 * horloge.onde(t, 8.0, phase + 0.2), inclinaison=0.035 * penche),
+                      G.tete(lacet=0.10 * G.tenu(horloge.onde(t, 10.0, phase + 0.6), 2.0), inclinaison=-0.02 * penche))
 
 
 # Un peu en retrait et plus bas que ses cuisses : la robe assise retombe dessus au lieu de le laisser percer.
 def poser_un_siege(h, hauteur):
     mm = Maillage()
-    tabouret(mm, Vector((0.0, RECUL_ASSIS + 0.09, h.sol)), hauteur - 0.05, 0.34)
+    tabouret(mm, Vector((0.0, RECUL_ASSIS + 0.03, h.sol)), hauteur - 0.03, 0.40)
     return porter(h, mm, f"{h.nom}_kisse")
 
 
@@ -352,7 +334,7 @@ def repere_sefer(h):
 
 
 def repere_sefer_sur_les_genoux(h):
-    return repere_vers(devant_poitrine(h, 0.40, 0.17), Vector((0.0, -1.10, 1.0)), G.GAUCHE)
+    return repere_vers(devant_poitrine(h, 0.48, 0.17), Vector((0.0, -1.10, 1.0)), G.GAUCHE)
 
 
 # Chaque main ferme son poing sur un des deux bois, sous le rouleau ; la tête penchée sur la colonne.

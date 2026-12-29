@@ -8,11 +8,12 @@ dist="${1:-$racine/dist}"
 mkdir -p "$dist/visite"
 rsync -a --delete --delete-excluded --exclude='visite/' --exclude='*.py' --exclude='*.mjs' --exclude='.DS_Store' "$racine/site/" "$dist/"
 rsync -a --delete \
-  --include='index.html' --include='apercu.jpg' --include='temple.glb' --include='niveaux.bin' --include='figures*.glb' --include='marcheur.glb' --include='passants.glb' --include='ville.bin' --include='arbres.bin' --include='lointain.bin' \
+  --include='index.html' --include='apercu.jpg' --include='temple.glb' --include='niveaux.bin' --include='figures*.glb' --include='marcheur.glb' --include='avodot/' --include='avodot/*.glb' --include='passants.glb' --include='ville.bin' --include='arbres.bin' --include='lointain.bin' --include='atmosphere.bin' \
   --include='*.js' --include='*.json' --include='mini_*.png' \
   --include='matieres/' --include='matieres/*.webp' \
   --include='occlusion/' --include='occlusion/*.webp' \
   --include='lumiere/' --include='lumiere/*.webp' \
+  --include='lumiere_des_portes/' --include='lumiere_des_portes/*.webp' \
   --include='lumiere_des_figurants/' --include='lumiere_des_figurants/*.webp' --exclude='*' \
   "$racine/visite/" "$dist/visite/"
 

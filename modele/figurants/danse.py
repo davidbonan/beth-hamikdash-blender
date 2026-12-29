@@ -147,11 +147,11 @@ def danse(h, a, hora, b, pieds):
     t = hora.torche
     s = 1.0 if t == "l" else -1.0
     # La torche, coude plié à hauteur de tête, se soulève à chaque temps un peu après le rebond du corps, traîne
-    # à l'opposé du pas de côté, et monte bras tendu vers le jongleur quand la ronde avance.
+    # à l'opposé du pas de côté, et se tend vers le jongleur quand la ronde avance.
     elan = 0.5 - 0.5 * math.cos(TOUR * (b - 0.2))
     traine = -marche * (1.0 - lever)
-    torche = a.au("spine_03", a.epaule[t] + G.HAUT * (0.13 + 0.05 * elan + 0.22 * lever)
-                  + G.GAUCHE * (s * 0.10 + 0.03 * traine) + G.DEVANT * (0.20 + 0.20 * lever))
+    torche = a.au("spine_03", a.epaule[t] + G.HAUT * (0.13 + 0.05 * elan + 0.05 * lever)
+                  + G.GAUCHE * (s * 0.10 + 0.03 * traine) + G.DEVANT * (0.20 + 0.24 * lever))
     droite = a.dans("spine_03", poses, G.HAUT + G.GAUCHE * (s * 0.12 * (1.0 - lever) + 0.08 * traine)
                     + G.DEVANT * (0.05 + 0.12 * lever))
     tenue = saisir(a, corps, RAYON_MANCHE, {t: torche(poses)}, {t: droite})

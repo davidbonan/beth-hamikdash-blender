@@ -13,8 +13,8 @@ from ..corps import Gabarit, _alea
 from ..maillage import TOUR, Maillage, pave
 from ..habillage import HAUT_Z, _objet, lier, objet_du_maillage, porter
 from ..ustensiles import MACHTA_DE_KIPPOUR, PRISE_DU_SEFER, machta, mizrak, sefer, tube_simple
-from ..mise_en_scene import (Contact, poser_la_paume, assis, ecouter, lire_le_sefer, mains_aux_genoux,
-                             repere_sefer_sur_les_genoux, repere_vers, saisir, tenir, tenir_le_sefer)
+from ..mise_en_scene import (assis, ecouter, lire_le_sefer, mains_aux_genoux, repere_sefer_sur_les_genoux, repere_vers, saisir,
+                             sur_les_yeux, tenir, tenir_le_sefer)
 from ..bigdei_kehouna import cohen, pendre_les_grelots
 from ..genere import plier_la_robe
 from ..tenues import fidele
@@ -59,16 +59,13 @@ def prosternation(h, a, horloge, t):
         return {f"foot_{cote}": lambda m, poses: G.viser(m, m.translation + couche @ (loin + G.LATERAL * 0.3)),
                 f"ball_{cote}": lambda m, poses: G.viser(m, m.translation + couche @ loin)}
 
-    def main_devant(s):
-        return a.au("spine_03", Vector((s * 0.17, -0.10, h.z_tete + 0.32)))
+    def bras_etendu(cote, s):
+        return G.composer(G.bras(a, cote, a.au("spine_03", Vector((s * 0.36, -0.10, h.z_tete + 0.20))), lambda poses: a.dans("spine_03", poses, Vector((s, 0.5, 0.0)))),
+                          G.paume(a, cote, lambda poses: a.dans("spine_03", poses, G.DEVANT)), G.doigts(a, cote, 0.08, 0.1))
 
     return G.composer(G.bassin(descente, tangage=math.pi / 2.0), G.respiration(horloge, t, ampleur=0.008),
                       G.buste(flexion=-0.06), G.tete(flexion=-0.10),
-                      pointe("l"), pointe("r"),
-                      G.bras(a, "l", main_devant(1.0)), G.bras(a, "r", main_devant(-1.0)),
-                      G.paume(a, "l", lambda poses: a.dans("spine_03", poses, G.DEVANT)),
-                      G.paume(a, "r", lambda poses: a.dans("spine_03", poses, G.DEVANT)),
-                      G.doigts(a, "l", 0.08, 0.1), G.doigts(a, "r", 0.08, 0.1))
+                      pointe("l"), pointe("r"), bras_etendu("l", 1.0), bras_etendu("r", -1.0))
 
 
 # Au nord-est de l'autel, où les boucs ont été tirés au sort (Yoma 3:9), tourné vers la porte de son départ (Yoma 4:2).
@@ -171,11 +168,8 @@ def _zaken(k, ou, lit):
 # « הוּא פוֹרֵשׁ וּבוֹכֶה, וְהֵן פּוֹרְשִׁין וּבוֹכִין » (Yoma 1:5) : chacun détourné, la tête basse, la droite sur les yeux.
 def pleurer(h, a, horloge, t):
     sanglot = 0.5 + 0.5 * horloge.onde(t, 3.4)
-    yeux = a.au("spine_03", Vector((0.02, -0.15, h.z_epaule + 0.16)))
-    sur_les_yeux = lambda poses: Contact(yeux(poses), a.dans("spine_03", poses, -G.DEVANT), a.dans("spine_03", poses, G.GAUCHE + G.HAUT * 0.6))
-    return G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.buste(flexion=0.10 + 0.04 * sanglot),
-                      G.tete(flexion=0.30 + 0.06 * sanglot), poser_la_paume(a, "r", sur_les_yeux),
-                      G.doigts(a, "r", 0.20, 0.1), G.doigts(a, "l", 0.35, 0.15))
+    return sur_les_yeux(h, a, G.composer(G.debout(a, horloge, t, 0.5, regard=0.0), G.buste(flexion=0.10 + 0.04 * sanglot),
+                                         G.tete(flexion=0.30 + 0.06 * sanglot), G.doigts(a, "l", 0.35, 0.15)))
 
 
 # Les anciens de la kehouna qui le reçoivent au Beit Avtinas (Yoma 1:5), hors service : vêtus comme ceux du Beit Din.

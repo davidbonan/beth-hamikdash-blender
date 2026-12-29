@@ -3,12 +3,12 @@
     "kat_shniya": {
       "min": [
         14.461617469787598,
-        -4.960275650024414,
-        -4.847055435180664
+        -4.962986946105957,
+        -4.822427272796631
       ],
       "max": [
         17.5773983001709,
-        -2.948467254638672,
+        -2.9566149711608887,
         4.143279552459717
       ]
     },
@@ -16,12 +16,12 @@
       "min": [
         -16.183643341064453,
         -0.15720000863075256,
-        -13.36699390411377
+        -13.42495346069336
       ],
       "max": [
         -7.350161552429199,
-        6.156537055969238,
-        7.5829691886901855
+        6.150828838348389,
+        7.582679271697998
       ]
     },
     "bazikhin": {
@@ -40,12 +40,12 @@
       "min": [
         -16.001407623291016,
         -0.1600177139043808,
-        -14.477438926696777
+        -14.371136665344238
       ],
       "max": [
-        -13.981008529663086,
-        1.8477503061294556,
-        -3.4637537002563477
+        -13.97872543334961,
+        1.842671513557434,
+        -3.4598076343536377
       ]
     },
     "leviim": {
@@ -74,38 +74,38 @@
     },
     "tolin_umafshitin": {
       "min": [
-        -22.220001220703125,
-        -0.15714970231056213,
+        -22.219999313354492,
+        -0.15753686428070068,
         -25.647972106933594
       ],
       "max": [
-        -18.24018669128418,
-        1.9611222743988037,
-        -22.238698959350586
+        -18.20929718017578,
+        1.951805830001831,
+        -22.284828186035156
       ]
     },
     "magis": {
       "min": [
-        -15.909843444824219,
-        4.090921401977539,
-        6.652363300323486
+        -15.810063362121582,
+        4.09263801574707,
+        6.653398513793945
       ],
       "max": [
-        -14.823637008666992,
-        6.156537055969238,
-        7.5829691886901855
+        -14.913174629211426,
+        6.150828838348389,
+        7.582679271697998
       ]
     },
     "yoshvim_bacheil": {
       "min": [
-        72.02677917480469,
-        -7.840023040771484,
-        -10.936423301696777
+        72.02738952636719,
+        -7.855255126953125,
+        -10.93645191192627
       ],
       "max": [
-        73.36241149902344,
-        -6.3776774406433105,
-        -3.2688148021698
+        73.5694580078125,
+        -6.377782344818115,
+        -3.383533239364624
       ]
     }
   },
@@ -1085,51 +1085,63 @@
   "cartes": {
     "leviim_6": {
       "carte": "./lumiere_des_figurants/leviim_6.webp",
-      "echelle": 1.25
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_7": {
       "carte": "./lumiere_des_figurants/leviim_7.webp",
-      "echelle": 1.75
+      "echelle": 1.75,
+      "racine": true
     },
     "leviim_1": {
       "carte": "./lumiere_des_figurants/leviim_1.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_2": {
       "carte": "./lumiere_des_figurants/leviim_2.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_3": {
       "carte": "./lumiere_des_figurants/leviim_3.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_4": {
       "carte": "./lumiere_des_figurants/leviim_4.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_5": {
       "carte": "./lumiere_des_figurants/leviim_5.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_8": {
       "carte": "./lumiere_des_figurants/leviim_8.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_9": {
       "carte": "./lumiere_des_figurants/leviim_9.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_10": {
       "carte": "./lumiere_des_figurants/leviim_10.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_11": {
       "carte": "./lumiere_des_figurants/leviim_11.webp",
-      "echelle": 1.5
+      "echelle": 1.5,
+      "racine": true
     },
     "leviim_12": {
       "carte": "./lumiere_des_figurants/leviim_12.webp",
-      "echelle": 1.75
+      "echelle": 1.5,
+      "racine": true
     },
     "bazikhin_1": {
       "carte": "./lumiere_des_figurants/bazikhin_1.webp",

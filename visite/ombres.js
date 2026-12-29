@@ -43,13 +43,16 @@ const fenetre = new THREE.OrthographicCamera(-PROFIL.ombres.portee, PROFIL.ombre
   PROFONDEUR.pres, PROFONDEUR.loin);
 const lointaine = new THREE.OrthographicCamera();
 lointaine.layers.set(CALQUE_LOINTAIN);
-const cibleLointaine = new THREE.WebGLRenderTarget(COTE_LOINTAIN.x, COTE_LOINTAIN.y,
+const carteLointaine = () => new THREE.WebGLRenderTarget(COTE_LOINTAIN.x, COTE_LOINTAIN.y,
   { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+// Celle qu'on lit, et celle que l'heure suivante trace bande après bande.
+let carteLue = carteLointaine(), carteSuivante = carteLointaine();
+const BANDES = 4;
 // La face tournée vers l'astre : par l'arrière, comme three, l'ombre d'un bandeau plus mince qu'un texel sortait en pointillé.
 const PROFONDEUR_SEULE = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.FrontSide });
 const VERS_UNITE = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export const OMBRE_LOINTAINE = {
-  uCarteLointaine: { value: cibleLointaine.texture },
+  uCarteLointaine: { value: carteLue.texture },
   uOmbreLointaine: { value: new THREE.Matrix4() },
   uPenteLointaine: { value: new THREE.Matrix3() },
   uPenteProche: { value: new THREE.Matrix3() },
@@ -84,7 +87,7 @@ function grilleSurLesMurs(regard) {
     0, 0, 0, 1);
 }
 
-// La grille de la fenêtre proche, posée par cadrerLesOmbres : calerSurLesTexels la relit.
+// La grille de la fenêtre proche, posée par adopter : calerSurLesTexels la relit.
 let grilleProche = new THREE.Matrix4();
 const HAUT = new THREE.Vector3(0, 1, 0);
 
@@ -109,14 +112,12 @@ function projeterSur(oeil, grille) {
   oeil.updateProjectionMatrix();
 }
 
-/** Tourne les deux cartes vers l'astre, et serre la lointaine sur l'enceinte (Box3, mètres). */
-export function cadrerLesOmbres(versLAstre, enceinte) {
+// Tourne la carte lointaine vers l'astre, et la serre sur l'enceinte. Rend la grille des deux cartes.
+function cadrerAuLoin(versLAstre, enceinte) {
   enceinte.getCenter(lointaine.position);
   lointaine.lookAt(lointaine.position.clone().sub(versLAstre));
   lointaine.updateMatrixWorld();
   const grille = grilleSurLesMurs(lointaine.matrixWorldInverse);
-  grilleProche = grille;
-  projeterSur(fenetre, grille);
   const vueDe = (g) => enceinte.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(g, lointaine.matrixWorldInverse));
   const taille = vueDe(grille).getSize(new THREE.Vector3());
   // Le grand côté de l'enceinte prend le grand côté de la carte.
@@ -128,27 +129,52 @@ export function cadrerLesOmbres(versLAstre, enceinte) {
   Object.assign(lointaine, { left: vue.min.x, right: vue.max.x, bottom: vue.min.y, top: vue.max.y,
     near: -vue.max.z, far: -vue.max.z + COURSE_LOINTAINE });
   projeterSur(lointaine, grilleLointaine);
+  return grille;
+}
+
+// D'un coup, les deux cartes regardent du même œil : seule leur échelle change.
+function adopter(grille) {
+  [carteLue, carteSuivante] = [carteSuivante, carteLue];
+  grilleProche = grille;
+  projeterSur(fenetre, grille);
+  OMBRE_LOINTAINE.uCarteLointaine.value = carteLue.texture;
   OMBRE_LOINTAINE.uOmbreLointaine.value.copy(VERS_UNITE).multiply(lointaine.projectionMatrix).multiply(lointaine.matrixWorldInverse);
   OMBRE_LOINTAINE.uPenteLointaine.value.getNormalMatrix(OMBRE_LOINTAINE.uOmbreLointaine.value);
-  // La fenêtre proche regarde du même œil : seule son échelle change.
   OMBRE_LOINTAINE.uPenteProche.value.getNormalMatrix(
     new THREE.Matrix4().copy(VERS_UNITE).multiply(fenetre.projectionMatrix).multiply(lointaine.matrixWorldInverse));
 }
 
 // Une scène à part, sans brume : tracée sur la vraie, la carte y laissait un éclairage vide dont three tirait d'autres nuanceurs d'ombre, compilés page figée.
 const decorLointain = Object.assign(new THREE.Scene(), { overrideMaterial: PROFONDEUR_SEULE });
-export function tracerOmbreLointaine(renderer, scene) {
+function tracerUneBande(renderer, scene, bande) {
+  const largeur = COTE_LOINTAIN.x / BANDES, hauteur = COTE_LOINTAIN.y;
+  carteSuivante.viewport.set(bande * largeur, 0, largeur, hauteur);
+  carteSuivante.scissor.copy(carteSuivante.viewport);
+  carteSuivante.scissorTest = true;     // sans quoi chaque bande efface les autres
+  lointaine.setViewOffset(COTE_LOINTAIN.x, hauteur, bande * largeur, 0, largeur, hauteur);
   const cible = renderer.getRenderTarget();
   const fond = renderer.getClearColor(new THREE.Color()), alphaFond = renderer.getClearAlpha();
   decorLointain.children = scene.children;
   try {
     renderer.setClearColor(0xffffff, 1);
-    renderer.setRenderTarget(cibleLointaine);
+    renderer.setRenderTarget(carteSuivante);
     renderer.render(decorLointain, lointaine);
   } finally {
     renderer.setClearColor(fond, alphaFond);
     renderer.setRenderTarget(cible);
+    lointaine.clearViewOffset();
   }
+}
+
+/** Les deux cartes, tournées vers l'astre : une bande de la lointaine (`enceinte`, Box3 en mètres) par pas, puis elles servent ensemble. `avantUneBande()` choisit la finesse des tuiles. */
+export function* tournerLesOmbres({ renderer, scene, versLAstre, enceinte, avantUneBande }) {
+  const grille = cadrerAuLoin(versLAstre, enceinte);
+  for (let bande = 0; bande < BANDES; bande++) {
+    avantUneBande();
+    tracerUneBande(renderer, scene, bande);
+    yield;
+  }
+  adopter(grille);
 }
 
 // Les lampes gardent la face arrière de three : leur carte se lit sans le plan de la face, et s'ombrerait elle-même.
@@ -217,6 +243,26 @@ float getShadow(sampler2D carte, vec2 taille, float biais, float rayon, vec4 coo
 }
 `;
 
+// Une lampe a une étendue : ses prises s'étalent sur un disque tourné d'un pixel à l'autre, chacune comparée au plan de la face sur son propre rayon. Les neuf prises de three tenaient dans un demi-texel, et l'ombre du feu sortait en dents de scie.
+const PRISES_D_UNE_LAMPE = PROFIL.ombres.penombre ? 16 : 8;
+const PENTE_D_UNE_LAMPE = 1.5;     // m : ce qu'une face rasante peut réclamer d'une prise à l'autre
+const LAMPE = (normaleMonde) => /* glsl */`
+float getPointShadow(int lampe, vec2 taille, float biais, float etendue, vec4 coord, float pres, float loin){
+  float texel = 0.5 / taille.y, eloignement = length(coord.xyz);
+  vec3 axe = coord.xyz / eloignement, normale = ${normaleMonde};
+  vec3 travers = normalize(cross(axe, abs(axe.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), dresse = cross(axe, travers);
+  float plan = dot(normale, coord.xyz), tour = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
+  float lumiere = 0.0;
+  for (int i = 0; i < ${PRISES_D_UNE_LAMPE}; i++) {
+    float rayon = etendue * texel * sqrt((float(i) + 0.5) / ${PRISES_D_UNE_LAMPE.toFixed(1)}), angle = tour + 2.39996 * float(i);
+    vec3 vers = normalize(axe + rayon * (cos(angle) * travers + sin(angle) * dresse));
+    float attendu = clamp(plan / min(dot(normale, vers), -1e-3), eloignement - ${PENTE_D_UNE_LAMPE.toFixed(1)}, eloignement + ${PENTE_D_UNE_LAMPE.toFixed(1)});
+    lumiere += comparerALaLampe(lampe, cubeToUV(vers, texel), (attendu - pres) / (loin - pres) + biais);
+  }
+  return lumiere / ${PRISES_D_UNE_LAMPE.toFixed(1)};
+}
+`;
+
 // Chaque prise se compare au plan de la face, au centre de son texel : le biais constant qu'il faudrait au dallage décollerait les ombres de leur pied.
 const fondues = (pointMonde, normaleMonde, pixelMonde) => /* glsl */`
 #ifdef USE_SHADOWMAP
@@ -265,9 +311,14 @@ vec2 ombreLointaine(vec3 point, vec3 normale, float pixel){
 }
 
 ${PROFIL.ombres.penombre ? NETTE + PENOMBRE(pointMonde, normaleMonde, pixelMonde) : SANS_PENOMBRE(pointMonde, normaleMonde, pixelMonde)}
+#if NUM_POINT_LIGHT_SHADOWS > 0
+${LAMPE(normaleMonde)}
+#endif
 #endif
 `;
 
+/** Où une matière dit ce qu'une lampe sans carte d'ombre lui apporte. */
+export const LAMPE_SANS_OMBRE = "/* lampe sans ombre */";
 const APPORT = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
 
 // La lumière de `info`, son ombre et son apport ne se calculent que sous `garde` : ailleurs l'apport est nul, ombre ou pas.
@@ -283,10 +334,99 @@ function brancher(morceau, info, garde) {
   return `${morceau.slice(0, debut)}\n\t\tif ( ${garde} ) {${corps}\n\t\t}${morceau.slice(fin)}`;
 }
 
-// Le ternaire de three est aplati à la compilation : les ombres des lampes se lisaient sur toute l'esplanade, la pénombre sur les faces dos au soleil.
+/** Rend de quoi relever les lampes allumées, à refaire quand une intensité change : après la dernière de sa boucle, un déclin nul arrête le pixel. */
+export function releverLesLampes(scene) {
+  const lampes = [];
+  scene.traverse((o) => { if (o.isPointLight) lampes.push({ lampe: o, declin: o.decay }); });
+  const boucles = [true, false].map((ombre) => lampes.filter(({ lampe }) => lampe.castShadow === ombre).reverse());
+  return () => {
+    for (const boucle of boucles) {
+      let suivie = false;
+      for (const { lampe, declin } of boucle) {
+        suivie ||= lampe.intensity > 0;
+        lampe.decay = suivie ? declin : 0;
+      }
+    }
+  };
+}
+
+const uneLampe = (portee) => `pointLight = pointLights[ i ];
+		if ( pointLight.color != vec3( 0.0 ) ) {
+			getPointLightInfo( pointLight, geometryPosition, directLight );
+			if ( directLight.visible ) {
+				${portee}
+				${APPORT}
+			}
+		}`;
+
+// L'écart à la lampe, qui lit sa carte, se calcule ici : au sommet, il prenait une variable par lampe, allumée ou non.
+const sousSonOmbre = (rang) => `#ifdef USE_SHADOWMAP
+				if ( receiveShadow ) {
+					PointLightShadow ombre = pointLightShadows[ i ];
+					vec4 ecart = vec4( ( vec4( geometryPosition - pointLight.position, 0.0 ) * viewMatrix ).xyz, 1.0 );
+					directLight.color *= getPointShadow( ${rang}, ombre.shadowMapSize, ombre.shadowBias, ombre.shadowRadius, ecart, ombre.shadowCameraNear, ombre.shadowCameraFar );
+				}
+				#endif`;
+
+const enBoucle = (debut, fin, portee) => `for ( int i = ${debut}; i < ${fin}; i ++ ) {
+		if ( pointLights[ i ].decay == 0.0 ) break;
+		${uneLampe(portee)}
+	}`;
+
+// La Menora, l'Arche et les braises, que rien n'éteint, restent déroulées comme chez three : en boucle, elles coûtaient 5 % de l'image. Celles du soir y sont :
+// déroulées, elles ajoutaient trois secondes à l'ouverture d'un ordinateur ; absentes le jour, elles demandaient à chaque matière un second programme.
+// Bornes fixes : passer par la liste des allumées coûtait un tiers de l'image.
+const TOUJOURS_ALLUMEES = 3;
+const LAMPES = `#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
+	PointLight pointLight;
+	#if NUM_POINT_LIGHT_SHADOWS > 0
+	#pragma unroll_loop_start
+	for ( int i = 0; i < ${TOUJOURS_ALLUMEES}; i ++ ) {
+		#if UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS
+		${uneLampe(sousSonOmbre("UNROLLED_LOOP_INDEX"))}
+		#endif
+	}
+	#pragma unroll_loop_end
+	${enBoucle(TOUJOURS_ALLUMEES, "NUM_POINT_LIGHT_SHADOWS", sousSonOmbre("i"))}
+	#endif
+	${enBoucle("NUM_POINT_LIGHT_SHADOWS", "NUM_POINT_LIGHTS", LAMPE_SANS_OMBRE)}
+#endif`;
+
+// GLSL n'indexe une carte que par une constante.
+const LECTURE_D_UNE_LAMPE = `float comparerALaLampe( int lampe, vec2 uv, float attendu ) {
+		#pragma unroll_loop_start
+		for ( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i ++ ) {
+			if ( lampe == UNROLLED_LOOP_INDEX ) return step( attendu, unpackRGBAToDepth( textureLod( pointShadowMap[ i ], uv, 0.0 ) ) );
+		}
+		#pragma unroll_loop_end
+		return 1.0;
+	}
+	`;
+
+function changer(morceau, avant, apres) {
+  if (!THREE.ShaderChunk[morceau].includes(avant)) throw new Error(`three a changé ${morceau} : les lampes ne se lisent plus en boucle`);
+  THREE.ShaderChunk[morceau] = THREE.ShaderChunk[morceau].replaceAll(avant, apres);
+}
+
+function lireLesLampesEnBoucle() {
+  const eclairement = THREE.ShaderChunk.lights_fragment_begin, fin = "#pragma unroll_loop_end\n#endif";
+  const debut = eclairement.indexOf("#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )");
+  changer("lights_fragment_begin", eclairement.slice(debut, eclairement.indexOf(fin, debut) + fin.length), LAMPES);
+
+  const auSommet = "varying vec4 vPointShadowCoord[ NUM_POINT_LIGHT_SHADOWS ];";
+  changer("shadowmap_pars_vertex", auSommet, "");
+  changer("shadowmap_vertex", "#if NUM_POINT_LIGHT_SHADOWS > 0", "#if 0");
+  changer("shadowmask_pars_fragment", "#if NUM_POINT_LIGHT_SHADOWS > 0", "#if 0");
+  changer("shadowmap_pars_fragment", auSommet, "");
+  const signature = "float getPointShadow( sampler2D shadowMap,", cartes = THREE.ShaderChunk.shadowmap_pars_fragment;
+  const lecture = cartes.slice(cartes.indexOf(signature));
+  changer("shadowmap_pars_fragment", lecture, LECTURE_D_UNE_LAMPE + lecture.replace(signature, "float getPointShadow( int lampe,").replaceAll("texture2DCompare( shadowMap,", "comparerALaLampe( lampe,"));
+}
+
+// Le ternaire de three est aplati à la compilation : la pénombre se lisait sur les faces dos au soleil.
 export function epargner() {
-  THREE.ShaderChunk.lights_fragment_begin = brancher(brancher(THREE.ShaderChunk.lights_fragment_begin,
-    "getPointLightInfo( pointLight, geometryPosition, directLight );", "directLight.visible"),
+  lireLesLampesEnBoucle();
+  THREE.ShaderChunk.lights_fragment_begin = brancher(THREE.ShaderChunk.lights_fragment_begin,
     "getDirectionalLightInfo( directionalLight, directLight );", "dot( nonPerturbedNormal, directLight.direction ) > 0.0");
 }
 
@@ -295,5 +435,7 @@ export function assemblage(pointMonde, normaleMonde, pixelMonde) {
   const morceau = THREE.ShaderChunk.shadowmap_pars_fragment;
   const ecarte = morceau.replace("float getShadow(", PROFIL.ombres.penombre ? "float getShadowDur(" : "float ombreProche(");
   if (ecarte === morceau) throw new Error("three a renommé getShadow : pénombre perdue");
-  return ecarte + fondues(pointMonde, normaleMonde, pixelMonde);
+  const sansLesLampes = ecarte.replace("float getPointShadow(", "float getPointShadowDur(");
+  if (sansLesLampes === ecarte) throw new Error("three a renommé getPointShadow : ombre des lampes en dents de scie");
+  return sansLesLampes + fondues(pointMonde, normaleMonde, pixelMonde);
 }

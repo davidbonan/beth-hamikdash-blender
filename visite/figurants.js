@@ -2,13 +2,17 @@
 import * as THREE from "three";
 import { enBoite } from "./cadrage.js";
 import { animerLesDoubles, poserLesDoubles } from "./doubles.js";
-import { laisserPeindre } from "./fil.js";
+import { auFilDesImages, laisserPeindre } from "./fil.js";
 import { flamme } from "./flamme.js";
-import { eclairerParSonLieu } from "./lumiere_des_figurants.js";
+import { imagesAPart } from "./images_a_part.js";
+import { jupeDuPassant } from "./jupe.js";
+import { eclairerParSonLieu, reglerLaPresence } from "./lumiere_des_figurants.js";
+import { lumiereDuSol } from "./lumiere_du_sol.js";
 import { ETOFFES } from "./matieres.js";
 import { appuyerAuSol, quitterLeSol } from "./ombre_de_contact.js";
+import { AMA } from "./partage.js";
 import { PROFIL } from "./qualite.js";
-import { reduire } from "./textures.js";
+import { plafondDuDecodage, reduire } from "./textures.js";
 
 // Une troupe pour la visite libre, une par parcours : chacune descend la première fois qu'on la demande.
 // Chemins écrits en entier : empreintes.py ne signe que ceux qu'il lit.
@@ -27,13 +31,25 @@ export const TROUPE_LIBRE = "figures";
 
 // Le générateur rend un relief presque plat, moins d'un degré de pente médiane : en 1024, normales et rugosité pesaient les deux tiers d'un figurant.
 // La lumière cuite, une carte par place, n'a pas plus de finesse.
-const COTE_D_UNE_CARTE_DOUCE = 512;
+const COTE_D_UNE_CARTE_DOUCE = Math.min(PROFIL.textures.figurants / 2, 512);
 const estGenere = ({ name }) => name.startsWith("Figure_Genere_");
 // Pris en pose, il garde son relief entier : c'est le grain de sa peau. Peau, lin et métal se distinguent bien plus grossièrement.
 const estPrisEnPose = ({ name }) => name.startsWith("Figure_Pose_");
 const MARGE_GESTE = 0.35;
 const MARGE_OBJET = 0.12;
 const HAUTEUR_FLAMME_TORCHE = 0.3;
+const HAUTEUR_DE_POITRINE = 1.3;
+// Un service succède à l'autre sous les yeux : la relève attend qu'on les détourne, puis se fait en fondu.
+const SURSIS = 3, DUREE_DE_LA_RELEVE = 1.4;
+
+// Os par os, toute la peau d'une troupe figeait l'image près d'une seconde à son arrivée. Ceux-ci rendent sa boîte à cinq centimètres près, et un petit objet se lit en entier.
+const SOMMETS_LUS = 600;
+function boiteEnPose(maillage) {
+  const boite = new THREE.Box3(), sommet = new THREE.Vector3(), { count } = maillage.geometry.attributes.position;
+  const pas = Math.max(1, Math.floor(count / SOMMETS_LUS));
+  for (let i = 0; i < count; i += pas) boite.expandByPoint(maillage.getVertexPosition(i, sommet));
+  return boite;
+}
 
 function texturesDe(racine) {
   const textures = new Set();
@@ -54,10 +70,13 @@ function cartesDouces(racine) {
   return cartes;
 }
 
+/** À donner au lecteur des figurants : leurs images se décodent une à une, déjà ramenées à la mesure du profil. */
+export const imagesDesFigurants = imagesAPart(plafondDuDecodage(PROFIL.textures.figurants));
+
 // Un figurant se lit sur quelques centaines de pixels au plus : le profil léger ramène ses textures à cette mesure.
 export async function plafonnerLesFigurants(racine) {
   const textures = texturesDe(racine), douces = cartesDouces(racine);
-  await Promise.all(textures.map((t) => reduire(t, { cote: douces.has(t) ? Math.min(PROFIL.textures.figurants / 2, COTE_D_UNE_CARTE_DOUCE) : PROFIL.textures.figurants })));
+  await Promise.all(textures.map((t) => reduire(t, { cote: douces.has(t) ? COTE_D_UNE_CARTE_DOUCE : PROFIL.textures.figurants })));
   return textures;
 }
 
@@ -74,19 +93,21 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
   const PRISE = new THREE.MeshBasicMaterial();
 
   // Le clic vise une boîte portée par le figurant : un rayon sur un corps animé transforme chaque sommet en JavaScript.
-  function prendreEnMain(figurant) {
-    const emprise = new THREE.Box3();
-    figurant.traverse((o) => {
-      if (!o.isMesh) return;
-      o.material.side = ETOFFES.has(o.material.name) ? THREE.DoubleSide : THREE.FrontSide;
-      o.castShadow = PROFIL.figurants.ombre;
-      o.receiveShadow = true;
-      if (!o.isSkinnedMesh) return;
-      o.computeBoundingSphere();
-      o.boundingSphere.radius += MARGE_GESTE;
-      o.computeBoundingBox();
-      emprise.union(o.boundingBox.clone().applyMatrix4(o.matrix));
-    });
+  function* prendreEnMain(figurant) {
+    const emprise = new THREE.Box3(), maillages = [];
+    figurant.traverse((o) => { if (o.isMesh) maillages.push(o); });
+    for (const maillage of maillages) {
+      const { material: matiere } = maillage;
+      matiere.side = ETOFFES.has(matiere.name) ? THREE.DoubleSide : THREE.FrontSide;
+      maillage.castShadow = PROFIL.figurants.ombre;
+      maillage.receiveShadow = true;
+      if (!maillage.isSkinnedMesh) continue;
+      maillage.boundingBox = boiteEnPose(maillage);
+      maillage.boundingSphere = maillage.boundingBox.getBoundingSphere(new THREE.Sphere());
+      maillage.boundingSphere.radius += MARGE_GESTE;
+      emprise.union(maillage.boundingBox.clone().applyMatrix4(maillage.matrix));
+      yield;
+    }
     // Un objet posé sans personne pour le tenir n'a pas de corps : sa forme est sa prise.
     if (emprise.isEmpty() && figurant.isMesh) {
       figurant.geometry.computeBoundingBox();
@@ -129,7 +150,10 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
   const estAppele = (figurant) => appeles === null || appeles.has(figurant.name) || appeles.has(conceptDe(figurant));
 
   // Caché, un figurant sort de ce que le doigt vise, et ses torches s'éteignent.
-  function montrerFigurant({ figurant, prise, torches }, visible) {
+  function montrerFigurant(membre, visible) {
+    const { figurant, prise, torches } = membre;
+    membre.presence = visible ? 1 : 0;
+    reglerLaPresence(figurant, 1);
     figurant.visible = visible;
     for (const { meche } of torches) meche.visible = visible;
     const rang = obstacles.indexOf(prise);
@@ -146,12 +170,46 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
     }
   }
 
-  // En marche, un figurant ne paraît ni ne disparaît sous les yeux : il attend d'être hors du cadre.
   const cadre = new THREE.Frustum(), projection = new THREE.Matrix4();
+  const cadrer = () => cadre.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+
+  function tisser(membre, presence) {
+    if (presence === 0 || presence === 1) return montrerFigurant(membre, presence === 1);
+    if (!membre.figurant.visible) montrerFigurant(membre, true);
+    membre.presence = presence;
+    reglerLaPresence(membre.figurant, presence);
+  }
+
+  function releverLeService(dt) {
+    const troupe = troupes[troupePresente];
+    if (!troupe) return;
+    cadrer();
+    for (const membre of troupe.membres) {
+      const voulue = estAppele(membre.figurant) ? 1 : 0;
+      if (membre.presence === voulue) { membre.sursis = SURSIS; continue; }
+      membre.sursis -= dt;
+      if (!cadre.intersectsBox(membre.etendue)) tisser(membre, voulue);
+      else if (membre.sursis <= 0) tisser(membre, THREE.MathUtils.clamp(membre.presence + (voulue ? dt : -dt) / DUREE_DE_LA_RELEVE, 0, 1));
+    }
+  }
+
+  // Le tamid s'égorge au couchant le matin, au levant l'après-midi (Tamid 4:1) : les mêmes cohanim, `ailleurs` en amot par concept.
+  function deplacer(ailleurs = {}) {
+    for (const { membres } of Object.values(troupes)) for (const membre of membres) {
+      const [x, z] = ailleurs[conceptDe(membre.figurant)] ?? [0, 0];
+      const pas = membre.place.clone().add(new THREE.Vector3(x * AMA, 0, z * AMA)).sub(membre.figurant.position);
+      if (pas.lengthSq() === 0) continue;
+      membre.figurant.position.add(pas);
+      membre.etendue.translate(pas);
+      membre.figurant.updateMatrixWorld(true);
+    }
+  }
+
+  // En marche, un figurant ne paraît ni ne disparaît sous les yeux : il attend d'être hors du cadre.
   function relayerHorsDuCadre() {
     const troupe = troupes[troupePresente];
     if (!troupe) return;
-    cadre.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    cadrer();
     for (const membre of troupe.membres) {
       const voulu = estAppele(membre.figurant);
       if (membre.figurant.visible !== voulu && !cadre.intersectsBox(membre.etendue)) montrerFigurant(membre, voulu);
@@ -181,27 +239,36 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
   // Compilés avant d'entrer en scène : sinon la première image qui les voit fige la marche le temps de leurs nuanceurs.
   async function poserFigurants({ scene: troupe, animations }, { emprises, lumiere = {}, cartes = {}, doubles = {} }) {
     poserLesDoubles(troupe, doubles);
-    await Promise.all(troupe.children.filter(({ name }) => lumiere[name])
-      .map((figurant) => eclairerParSonLieu(figurant, lumiere[figurant.name], cartes[figurant.name])));
+    const lumiereEn = await lumiereDuSol();
+    const facesDe = ({ name, position: { x, y, z } }) => lumiere[name] ?? lumiereEn({ x, y: y + HAUTEUR_DE_POITRINE, z })?.map((face) => face.toArray());
+    await Promise.all(troupe.children.map((figurant) => {
+      const faces = facesDe(figurant);
+      const cuite = cartes[figurant.name];
+      return faces && eclairerParSonLieu(figurant, faces, cuite && { ...cuite, plafond: plafondDuDecodage(COTE_D_UNE_CARTE_DOUCE) });
+    }));
     const textures = await plafonnerLesFigurants(troupe);
-    const melangeur = new THREE.AnimationMixer(troupe);
-    for (const clip of animations) melangeur.clipAction(clip).play();
-    animerLesDoubles(melangeur, animations, doubles);
-    melangeur.update(0);
-    troupe.updateMatrixWorld(true);
-    let rang = 0;
-    const membres = troupe.children.map((figurant) => {
-      const prise = prendreEnMain(figurant);
-      appuyerAuSol(figurant, lumiere[figurant.name]);
-      prise.updateMatrixWorld();
-      const torches = allumerTorches(figurant, rang);
-      rang += torches.length;
-      return { figurant, prise, torches, etendue: etendueDe(figurant, prise, emprises, animations) };
-    });
+    const melangeur = new THREE.AnimationMixer(troupe), membres = [], torches = [];
+    await auFilDesImages((function* () {
+      for (const clip of animations) {
+        melangeur.clipAction(clip).play();
+        yield;
+      }
+      animerLesDoubles(melangeur, animations, doubles);
+      yield melangeur.update(0);
+      troupe.updateMatrixWorld(true);
+      for (const figurant of [...troupe.children]) {
+        const prise = yield* prendreEnMain(figurant);
+        appuyerAuSol(figurant, lumiere[figurant.name]);
+        prise.updateMatrixWorld();
+        const siennes = allumerTorches(figurant, torches.length);
+        torches.push(...siennes);
+        membres.push({ figurant, prise, torches: siennes, tomber: jupeDuPassant(figurant), etendue: etendueDe(figurant, prise, emprises, animations), place: figurant.position.clone(), presence: 1, sursis: SURSIS });
+        yield;
+      }
+    })());
     await envoyerTextures(textures);
-    await rendu.compiler(troupe);
-    await rendu.amorcer(troupe);
-    return { scene: troupe, melangeur, membres, torches: membres.flatMap((m) => m.torches) };
+    await rendu.preparer(troupe);
+    return { scene: troupe, melangeur, membres, torches };
   }
 
   // Une troupe renvoyée pendant sa descente est libérée à l'arrivée, sans entrer en scène.
@@ -265,6 +332,15 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
     allegerLaTroupeLibre();
   }
 
+  // La troupe du jour prend la suite de celle de l'ouverture sans voile : qui n'y était pas entre en fondu.
+  async function prendreLaSuite(voulue) {
+    const deja = new Set(figurantsVus());
+    await presenterTroupe(voulue);
+    for (const membre of troupes[voulue].membres) if (!deja.has(membre.figurant.name)) montrerFigurant(membre, false);
+  }
+
+  const figurantsVus = () => troupes[troupePresente]?.membres.filter((m) => m.figurant.visible).map((m) => m.figurant.name) ?? [];
+
   // Une carte d'ombre figée garderait l'ombre des figurants à leur pose de départ.
   const ombresPres = (point) => PROFIL.figurants.ombre && troupePresente in troupes
     && EMPRISES_FIGURANTS[troupePresente].some((b) => b.distanceToPoint(point) < PROFIL.ombres.portee);
@@ -273,6 +349,7 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
     const troupe = troupes[troupePresente];
     if (!troupe) return;
     troupe.melangeur.update(dt);
+    for (const { figurant, tomber } of troupe.membres) if (figurant.visible) tomber(dt, figurant.position.distanceTo(camera.position));
     suivreTorches(troupe);
   }
 
@@ -285,10 +362,16 @@ export function troupesDeFigurants({ scene, camera, renderer, chargeur, rendu, a
   }
 
   return {
-    charger: chargerTroupe, demander, presenter: presenterTroupe, montrer: montrerTroupes, relayerHorsDuCadre, animer, ombresPres,
+    charger: chargerTroupe, demander, presenter: presenterTroupe, montrer: montrerTroupes, relayerHorsDuCadre, releverLeService, deplacer, animer, ombresPres,
     appeler(noms) { appeles = noms ? new Set(noms) : null; },
     chargements: () => Promise.all(Object.values(chargements)),
-    figurantsVus: () => troupes[troupePresente]?.membres.filter((m) => m.figurant.visible).map((m) => m.figurant.name) ?? [],
-    reglerLeTemps(t) { troupes[troupePresente]?.melangeur.setTime(t); },
+    figurantsVus, prendreLaSuite,
+    get presente() { return troupePresente; },
+    reglerLeTemps(t) {
+      const troupe = troupes[troupePresente];
+      if (!troupe) return;
+      troupe.melangeur.setTime(t);
+      for (const { tomber } of troupe.membres) tomber(Infinity, 0);
+    },
   };
 }

@@ -2,9 +2,9 @@ import math
 
 from .primitives.parametres import CANDELABRES_SHOEVA, Z_EZN, Z_HAR
 from .primitives.matieres import (MAT_BOIS_MAARAKHA, MAT_BRONZE, MAT_CEDRE, MAT_CHENE, MAT_EAU, MAT_ECHELLE,
-                                  MAT_LECHEM, MAT_OR, MAT_PIERRE, MAT_SOL, MAT_TERRE_CUITE, braise)
-from .primitives.volumes import (BALUSTRE, FENTES_GZIR, alea, box, colonne_cannelee, cone, cyl, cyl_between, graver, gzir,
-                                 piece_tournee, plage, prism, revolution, tube_between)
+                                  MAT_FER, MAT_LECHEM, MAT_OR, MAT_PIERRE, MAT_SOL, MAT_TERRE_CUITE, braise)
+from .primitives.volumes import (BALUSTRE, alea, billot, box, colonne_cannelee, cone, cyl, cyl_between, graver, gzir,
+                                 piece_tournee, plage, prism, revolution, tore, tube_between)
 from .primitives.gravures import bandeau_fleurons
 from .primitives.taille_des_cours import parement
 from .primitives.ouvrages import (BANDEAU, BANDEAU_CHAMBRE, CORNICHE, ENCADREMENT_SHAAR, FILET_OR, PILASTRE_CHAPITEAU, Porte,
@@ -147,8 +147,7 @@ for _tas, (_cx, _cy, _n) in (("vrac", (112.0, 42.0, 14)), ("pasoul", (130.0, 38.
 for _k in range(3):
     _a = math.radians(200 + 70 * _k)
     _bx, _by = 112 + 6.5 * math.cos(_a), 42 + 6.5 * math.sin(_a)
-    gzir(f"Lishkat_Etzim_NE_billot_{_k}", (_bx, _by, Z_EZN), (_bx, _by, Z_EZN + 1.2), 0.7, "10_EzratNashim", MAT_CHENE(),
-         fentes=FENTES_GZIR[:1])
+    billot(f"Lishkat_Etzim_NE_billot_{_k}", (_bx, _by, Z_EZN), 1.2, 0.7, "10_EzratNashim", MAT_CHENE())
 # « רָאָה הָרִצְפָּה שֶׁהִיא מְשֻׁנָּה מֵחֲבֵרוֹתֶיהָ » (Shekalim 6:2), « לֹא הָיְתָה הָאֶבֶן שָׁוָה לִשְׁאַר אַבְנֵי הָרִצְפָּה » (Bartenura). CHOIX : une dalle entière du pavage tracé par la visite, face à la porte, relevée d'un dixième d'ama.
 box("Lishkat_Etzim_NE_ritzpa_meshuna", *RITZPA_MESHUNA, Z_TETE, Z_EZN + 0.1, "10_EzratNashim", MAT_SOL())
 # SUD-EST, Lishkat HaNezirim : « מְבַשְּׁלִין אֶת שַׁלְמֵיהֶן, וּמְגַלְּחִין אֶת שְׂעָרָן,
@@ -161,9 +160,17 @@ for _nm, _a, _b, _c, _d in (("S", -4, 4, -4, -3), ("N", -4, 4, 3, 4),
         Z_EZN, Z_EZN + 2.4, "10_EzratNashim")
 box("Lishkat_Nezirim_SE_braises", DOUD_X - 3, DOUD_X + 3, DOUD_Y - 3, DOUD_Y + 3,
     Z_EZN + 0.1, Z_EZN + 0.5, "10_EzratNashim", braise("Braise"))
-revolution("Lishkat_Nezirim_SE_doud", DOUD_X, DOUD_Y, Z_EZN + 2.4,
-           [(0.0, 0.0), (1.8, 0.4), (2.6, 1.6), (2.7, 2.4), (2.5, 2.45),
-            (2.4, 1.7), (1.6, 0.5), (0.0, 0.15)], "10_EzratNashim", MAT_BRONZE(), verts=24)
+# Le chaudron porte sur deux barres jetées d'un mur à l'autre du foyer. Barres, anses, galbe : CHOIX.
+DOUD_BARRE, DOUD_R_BARRE = 1.2, 0.14
+for _k, _s in enumerate((-1, 1)):
+    cyl_between(f"Lishkat_Nezirim_SE_foyer_barre_{_k}", (DOUD_X + _s * DOUD_BARRE, DOUD_Y - 3.7, Z_EZN + 2.4 + DOUD_R_BARRE),
+                (DOUD_X + _s * DOUD_BARRE, DOUD_Y + 3.7, Z_EZN + 2.4 + DOUD_R_BARRE), DOUD_R_BARRE, "10_EzratNashim", MAT_FER())
+DOUD = [(0.0, 0.0), (0.6, 0.04), (1.2, 0.19), (1.75, 0.48), (2.2, 0.92), (2.48, 1.42), (2.58, 1.92), (2.52, 2.3), (2.44, 2.44),
+        (2.62, 2.52), (2.62, 2.62), (2.34, 2.62), (2.32, 2.4), (2.4, 1.9), (2.3, 1.45), (2.04, 1.0), (1.62, 0.6), (1.1, 0.33), (0.0, 0.16)]
+piece_tournee("Lishkat_Nezirim_SE_doud", DOUD_X, DOUD_Y, Z_EZN + 2.4 + 2 * DOUD_R_BARRE - 0.19, DOUD, "10_EzratNashim", MAT_BRONZE())
+for _k, _s in enumerate((-1, 1)):
+    tore(f"Lishkat_Nezirim_SE_doud_anse_{_k}", DOUD_X, DOUD_Y + _s * 2.66, Z_EZN + 4.3, 0.4, 0.07, "10_EzratNashim", MAT_BRONZE(),
+         rotation=(math.pi / 2, 0, 0))
 # « וְסַל מַצּוֹת סֹלֶת חַלֹּת… וּרְקִיקֵי מַצּוֹת » (Bamidbar 6:15), dix de chaque — « חוּץ מֵחַלּוֹת
 # תּוֹדָה וְהַנְּזִירוּת, שֶׁהֵן בָּאוֹת עֶשֶׂר עֶשֶׂר » (Mena'hot 6:5). Le panier sur une table de pierre, les
 # galettes épaisses en deux piles, les minces en deux autres. Table, panier, formes : CHOIX.

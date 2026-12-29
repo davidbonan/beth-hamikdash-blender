@@ -1,0 +1,1116 @@
+{
+  "secondesParHeure": 45,
+  "services": [
+    {
+      "id": "mishmarot",
+      "debut": 20.0,
+      "fin": 4.0,
+      "figurants": [
+        "shomer_levi"
+      ],
+      "concept": "shomer_levi",
+      "source": {
+        "oeuvre": "Middot",
+        "ref": "1:1-2"
+      },
+      "point": [
+        9,
+        1
+      ],
+      "sol": -2.5,
+      "cible": [
+        17,
+        -0.5,
+        -4
+      ],
+      "titre": {
+        "fr": "La garde de nuit",
+        "en": "The night watch",
+        "he": "משמרות הלילה"
+      },
+      "texte": {
+        "fr": "Les cohanim veillent en trois lieux, les Léviim en vingt et un. Le préposé du Har HaBayit passe de garde en garde, des torches devant lui. Sur l'autel, les graisses et les membres brûlent jusqu'à l'aube (Berakhot 1:1).",
+        "en": "The kohanim keep watch in three places, the Leviim in twenty-one. The officer of the Har HaBayit goes from watch to watch, torches before him. On the altar the fats and limbs burn until dawn (Berakhot 1:1).",
+        "he": "בשלושה מקומות הכהנים שומרים, והלויים בעשרים ואחד מקום. איש הר הבית מחזר על כל משמר ומשמר, ואבוקות דולקין לפניו. על המזבח נשרפים החלבים והאברים עד שיעלה עמוד השחר (ברכות א:א)."
+      },
+      "avoda": "hekter_halavim",
+      "reprises": 3,
+      "autour": [
+        "shomer_levi"
+      ]
+    },
+    {
+      "id": "payis_rishon",
+      "debut": 4.0,
+      "fin": 4.1,
+      "avoda": "payis_rishon",
+      "figurants": [
+        "shomer_levi"
+      ],
+      "concept": "beit_hamoked",
+      "point": [
+        -14.5,
+        -71.3
+      ],
+      "sol": 0,
+      "cible": [
+        -17,
+        1.5,
+        -64
+      ],
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "1:2"
+      },
+      "titre": {
+        "fr": "Le premier payis",
+        "en": "The first lottery",
+        "he": "הפיס הראשון"
+      },
+      "texte": {
+        "fr": "Le préposé frappe à la porte du Beit HaMoked, on lui ouvre : « Qui s'est trempé, qu'il vienne et tire au sort. » En cercle, dans la moitié consacrée de la salle, chacun lève un doigt ; on compte, et un seul gagne : il retirera la cendre de l'autel. Ainsi la Mishna, avant l'inspection de l'Azara (Tamid 1:2-3) ; le Rambam met les payisot à la Lishkat HaGazit (Temidin 4:1).",
+        "en": "The officer knocks at the door of the Beit HaMoked, and they open to him: “Whoever has immersed, let him come and draw lots.” In a circle, in the consecrated half of the hall, each raises a finger; they count, and one man wins: he will lift the ash from the altar. So the Mishnah, before the inspection of the Azara (Tamid 1:2-3); the Rambam places the lotteries in the Lishkat HaGazit (Temidin 4:1).",
+        "he": "הממונה דופק על פתח בית המוקד, והם פותחים לו: «מי שטבל יבוא ויפיס.» עומדים בעיגול, בחצי הקודש של הבית, וכל אחד מוציא אצבעו; מונים, ואחד זוכה: הוא תורם את המזבח. כך במשנה, קודם לבדיקת העזרה (תמיד א:ב-ג); לדעת הרמב״ם מפיסין בלשכת הגזית (תמידין ד:א)."
+      },
+      "autour": [
+        "shomer_levi"
+      ]
+    },
+    {
+      "id": "bedikat_haazara",
+      "debut": 4.12,
+      "fin": 4.47,
+      "figurants": [
+        "shomer_levi"
+      ],
+      "concept": "beit_hamoked",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "1:3"
+      },
+      "point": [
+        -12,
+        -30
+      ],
+      "sol": 0,
+      "cible": [
+        -20,
+        3,
+        -56
+      ],
+      "titre": {
+        "fr": "L'inspection de l'Azara",
+        "en": "The inspection of the Azara",
+        "he": "בדיקת העזרה"
+      },
+      "texte": {
+        "fr": "Les clefs de l'Azara sont sous une dalle du Beit HaMoked. Le préposé les prend, ouvre le guichet, et les cohanim entrent après lui, deux torches à la main. Les uns vont par l'est, les autres par l'ouest ; ils vérifient chaque ustensile et se rejoignent au lieu de ceux qui font les 'havitin : « Shalom ? — Tout est shalom ! »",
+        "en": "The keys of the Azara lie beneath a slab in the Beit HaMoked. The officer takes them and opens the wicket, and the kohanim enter after him, two torches in hand. Some go by the east, others by the west; they check every vessel and meet at the place of the makers of chavitin: “Shalom? — All is shalom!”",
+        "he": "מפתחות העזרה נתונים תחת טבלא של שיש בבית המוקד. הממונה נוטלם ופותח את הפשפש, והכהנים נכנסים אחריו, ושתי אבוקות של אור בידם. אלו הולכים דרך המזרח ואלו דרך המערב, בודקין והולכין, עד שמגיעים למקום בית עושי חביתין: «שלום, הכל שלום!»"
+      },
+      "avoda": "bedikat_haazara",
+      "autour": [
+        "shomer_levi"
+      ]
+    },
+    {
+      "id": "kiddoush_yadayim",
+      "debut": 4.5,
+      "fin": 4.57,
+      "figurants": [
+        "kiddoush_yadayim"
+      ],
+      "station": "kiddoush_yadayim",
+      "avoda": "kiddoush_yadayim"
+    },
+    {
+      "id": "terumat_hadeshen",
+      "debut": 4.57,
+      "fin": 4.72,
+      "figurants": [
+        "aliyat_hakevesh"
+      ],
+      "station": "terumat_hadeshen",
+      "avoda": "terumat_hadeshen",
+      "point": [
+        -12,
+        50
+      ],
+      "cible": [
+        -36,
+        6,
+        39
+      ]
+    },
+    {
+      "id": "dishun_hamizbeach",
+      "avoda": "dishun_hamizbeach",
+      "figurants": [],
+      "concept": "tapuach",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "2:1-2"
+      },
+      "point": [
+        -26,
+        18
+      ],
+      "sol": 9,
+      "cible": [
+        -38,
+        10,
+        8
+      ],
+      "titre": {
+        "fr": "Les frères accourent : les cendres au tapoua'h",
+        "en": "The brothers come running: the ashes to the tapuach",
+        "he": "אחיו רצים: האפר לתפוח"
+      },
+      "texte": {
+        "fr": "Ses frères l'ont vu redescendre : ils courent se sanctifier au Kiyor, prennent les pelles et les fourches, et montent. Les membres et les graisses que la nuit n'a pas consumés vont sur les côtés de l'autel ; la cendre s'entasse au tapoua'h, au milieu.",
+        "en": "His brothers saw him come down: they run to sanctify themselves at the Kiyor, take the rakes and forks, and go up. The limbs and fats the night did not consume go to the sides of the altar; the ash is heaped on the tapuach, in the middle.",
+        "he": "ראוהו אחיו שירד, והם רצים ובאים, קידשו ידיהם ורגליהם מן הכיור, נטלו את המגרפות ואת הצינורות ועלו לראש המזבח. האברים והפדרים שלא נתאכלו מבערב סונקין אותם על צידי המזבח, ומעלין את האפר על גבי התפוח."
+      },
+      "debut": 4.72,
+      "fin": 4.92
+    },
+    {
+      "id": "siddour_hamaarakha",
+      "debut": 4.92,
+      "fin": 5.08,
+      "figurants": [
+        "siddour_hamaarakha"
+      ],
+      "station": "siddour_hamaarakha",
+      "avoda": "siddour_hamaarakha"
+    },
+    {
+      "id": "payis",
+      "avoda": "payis",
+      "figurants": [],
+      "concept": "lishkat_hagazit",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "3:1"
+      },
+      "point": [
+        -140,
+        -58.5
+      ],
+      "sol": 0,
+      "cible": [
+        -148,
+        2.5,
+        -64
+      ],
+      "titre": {
+        "fr": "Le deuxième payis",
+        "en": "The second lottery",
+        "he": "הפיס השני"
+      },
+      "texte": {
+        "fr": "« Venez et tirez au sort » : qui égorge, qui jette le sang, qui nettoie l'autel d'or et la Menora, et qui monte chaque membre au kevesh. Treize le gagnent (Yoma 2:3).",
+        "en": "“Come and draw lots”: who slaughters, who casts the blood, who clears the golden altar and the Menorah, and who brings each limb up to the ramp. Thirteen win it (Yoma 2:3).",
+        "he": "אמר להם הממונה: בואו והפיסו, מי שוחט, מי זורק, מי מדשן מזבח הפנימי, מי מדשן את המנורה, ומי מעלה אברים לכבש. שלושה עשר כהנים זוכין בו (יומא ב:ג)."
+      },
+      "debut": 5.08,
+      "fin": 5.16
+    },
+    {
+      "id": "barkai",
+      "debut": 5.165,
+      "fin": 5.195,
+      "figurants": [],
+      "concept": "shaar_hanitzotz",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "3:2-4"
+      },
+      "point": [
+        -104,
+        -44
+      ],
+      "sol": 0,
+      "cible": [
+        -109,
+        1.5,
+        -45
+      ],
+      "titre": {
+        "fr": "« Barkaï ! » : le jour se lève",
+        "en": "“Barkai!”: day breaks",
+        "he": "«ברקאי!»"
+      },
+      "texte": {
+        "fr": "On n'égorge que de jour. Un cohen guette du haut du toit, jusqu'à ce que tout l'orient s'éclaire, « jusqu'à Hébron ». Alors trois sonneries ouvrent les portes (Souca 5:5), on amène l'agneau de la Lishkat HaTla'im, et l'on sort les quatre-vingt-treize ustensiles du jour.",
+        "en": "One slaughters only by day. A kohen watches from the rooftop until the whole east is lit, “as far as Hebron”. Then three blasts open the gates (Sukkah 5:5), the lamb is brought from the Lishkat HaTla'im, and the day's ninety-three vessels are brought out.",
+        "he": "אין שוחטין אלא ביום. הרואה עומד על הגג, עד שהאיר פני כל המזרח, «עד שהוא בחברון». אז שלוש תקיעות לפתיחת שערים (סוכה ה:ה), מביאים טלה מלשכת הטלאים, ומוציאים תשעים ושלושה כלי כסף וכלי זהב."
+      },
+      "avoda": "barkai"
+    },
+    {
+      "id": "dishun_hapnimi",
+      "avoda": "dishun_hapnimi",
+      "figurants": [],
+      "concept": "mizbeach_hazahav",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "3:6-9"
+      },
+      "point": [
+        -112,
+        4
+      ],
+      "sol": 6,
+      "cible": [
+        -120,
+        8,
+        1
+      ],
+      "titre": {
+        "fr": "Au Heikhal : l'autel d'or et cinq lampes",
+        "en": "In the Heikhal: the golden altar and five lamps",
+        "he": "בהיכל: מזבח הזהב וחמש נרות"
+      },
+      "texte": {
+        "fr": "Par le guichet du nord ils entrent, et ouvrent de l'intérieur le grand portail. L'un ramasse la cendre de l'autel d'or dans le teni ; l'autre nettoie cinq lampes de la Menora et en met la cendre dans le kouz. Ils laissent là le teni et le kouz, et sortent. Abba Shaul met les cinq lampes après le sang (Yoma 33a) ; ainsi le Rambam (Temidin 6:3).",
+        "en": "They enter by the northern wicket, and open the great gate from within. One gathers the ash of the golden altar into the teni; the other clears five lamps of the Menorah, putting their ash into the kuz. They leave the teni and the kuz there and go out. Abba Shaul places the five lamps after the blood (Yoma 33a); so does the Rambam (Temidin 6:3).",
+        "he": "נכנסים בפשפש הצפוני, ופותחים מבפנים את השער הגדול. מי שזכה בדישון מזבח הפנימי חופן ונותן לתוך הטני, ומי שזכה בדישון המנורה מדשן חמש נרות ונותן לתוך הכוז. הניחו שם את הטני ואת הכוז ויצאו. לאבא שאול חמש הנרות אחרי הדם (יומא לג ע״א), וכן ברמב״ם (תמידין ו:ג)."
+      },
+      "debut": 5.2,
+      "fin": 5.32
+    },
+    {
+      "id": "shechitat_hatamid",
+      "debut": 5.35,
+      "fin": 5.45,
+      "figurants": [
+        "shechitat_hatamid"
+      ],
+      "concept": "shechitat_hatamid",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "4:1"
+      },
+      "point": [
+        -43.5,
+        -27.5
+      ],
+      "sol": 0,
+      "cible": [
+        -50.4,
+        1.2,
+        -18.8
+      ],
+      "titre": {
+        "fr": "La che'hita du tamid",
+        "en": "The shechita of the tamid",
+        "he": "שחיטת התמיד"
+      },
+      "texte": {
+        "fr": "« Barkaï ! » : tout l'orient s'est éclairé (Tamid 3:2). L'agneau n'est pas ligoté ; ceux qui ont gagné ses membres le tiennent, la tête au sud, la face à l'ouest. Le sho'het se tient à l'est, au deuxième anneau du coin nord-ouest, et un autre reçoit le sang.",
+        "en": "“Barkai!”: the whole east has lit up (Tamid 3:2). The lamb is not tied; those who won its limbs hold it, head to the south, face to the west. The shochet stands to the east, at the second ring of the north-west corner, and another receives the blood.",
+        "he": "«ברקאי!» — האיר פני כל המזרח (תמיד ג:ב). לא היו כופתין את הטלה; מי שזכו באברים אוחזין בו, ראשו לדרום ופניו למערב. השוחט עומד במזרח, על טבעת שניה שבקרן צפונית מערבית, והמקבל מקבל את הדם."
+      },
+      "avoda": "shechitat_hatamid"
+    },
+    {
+      "id": "zerika",
+      "debut": 5.45,
+      "fin": 5.55,
+      "figurants": [
+        "zerika"
+      ],
+      "station": "zerika",
+      "avoda": "zerika"
+    },
+    {
+      "id": "hefshet_venitouach",
+      "avoda": "hefshet_venitouach",
+      "figurants": [],
+      "concept": "beit_hamitbahayim",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "4:2-3"
+      },
+      "point": [
+        -26,
+        -46
+      ],
+      "sol": 0,
+      "cible": [
+        -32.5,
+        2.5,
+        -52.5
+      ],
+      "titre": {
+        "fr": "L'agneau dépouillé et découpé",
+        "en": "The lamb flayed and cut up",
+        "he": "ההפשט והניתוח"
+      },
+      "texte": {
+        "fr": "Pendu à un crochet du Beit HaMitba'haïm, l'agneau est dépouillé, puis découpé membre par membre ; chacun reçoit ceux que le payis lui a donnés. À la fin ils se tiennent en rang, les membres à la main.",
+        "en": "Hung on a hook of the slaughterhouse, the lamb is flayed, then cut up limb by limb; each kohen receives those the lottery gave him. At the end they stand in a row, the limbs in their hands.",
+        "he": "תולין את הטלה בבית המטבחיים, מפשיטין אותו ומנתחין אותו איבר איבר, וכל איבר ניתן למי שזכה בו. נמצאו כולן עומדין בשורה והאברים בידם."
+      },
+      "debut": 5.57,
+      "fin": 5.7
+    },
+    {
+      "id": "melihat_haevarim",
+      "debut": 5.7,
+      "fin": 5.9,
+      "figurants": [
+        "melihat_haevarim"
+      ],
+      "station": "melihat_haevarim",
+      "avoda": "haalaat_haevarim"
+    },
+    {
+      "id": "shema",
+      "debut": 5.95,
+      "fin": 6.04,
+      "figurants": [],
+      "concept": "lishkat_hagazit",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "5:1"
+      },
+      "point": [
+        -140,
+        -58.5
+      ],
+      "sol": 0,
+      "cible": [
+        -149,
+        2.5,
+        -65
+      ],
+      "titre": {
+        "fr": "Le Shema, à la Lishkat HaGazit",
+        "en": "The Shema, in the Lishkat HaGazit",
+        "he": "קריאת שמע בלשכת הגזית"
+      },
+      "texte": {
+        "fr": "Les membres salés sur le kevesh, les cohanim gagnent la Lishkat HaGazit. Ils y disent une bénédiction, les dix paroles et le Shema, et bénissent le peuple de trois bénédictions. Leurs gestes, ici, sont une reconstitution : la Mishna ne donne que les paroles.",
+        "en": "The limbs salted on the ramp, the kohanim go to the Lishkat HaGazit. There they say one blessing, the ten commandments and the Shema, and bless the people with three blessings. Their gestures here are a reconstruction: the Mishnah gives only the words.",
+        "he": "מלחו את האברים על הכבש, ובאו להם ללשכת הגזית. ברכו ברכה אחת, קראו עשרת הדברים ושמע, וברכו את העם שלש ברכות. התנועות כאן הן שחזור: המשנה מוסרת רק את הדברים."
+      },
+      "avoda": "shema"
+    },
+    {
+      "id": "payis_haketoret",
+      "debut": 6.05,
+      "fin": 6.11,
+      "avoda": "payis_haketoret",
+      "figurants": [],
+      "concept": "lishkat_hagazit",
+      "point": [
+        -140,
+        -58.5
+      ],
+      "sol": 0,
+      "cible": [
+        -148,
+        2.5,
+        -64
+      ],
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "5:2"
+      },
+      "titre": {
+        "fr": "Le payis de la ketoret, puis le quatrième",
+        "en": "The lottery of the ketoret, then the fourth",
+        "he": "פיס הקטורת והפיס הרביעי"
+      },
+      "texte": {
+        "fr": "« Nouveaux pour la ketoret, venez et tirez au sort » : seul y vient celui qui ne l'a jamais fait fumer (Rambam Temidin 4:7). Puis nouveaux et anciens ensemble : qui montera les membres du kevesh à l'autel.",
+        "en": "“Those new to the ketoret, come and draw lots”: only one who has never burned it may come (Rambam Temidin 4:7). Then new and old together: who will take the limbs up from the ramp to the altar.",
+        "he": "«חדשים לקטורת בואו והפיסו»: רק מי שלא הקטיר קטורת מימיו (רמב״ם תמידין ד:ז). ואחר כך חדשים עם ישנים: מי מעלה אברים מן הכבש למזבח."
+      }
+    },
+    {
+      "id": "gehalim_umagrefa",
+      "debut": 6.12,
+      "fin": 6.3,
+      "figurants": [],
+      "concept": "magrefa",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "5:5-6"
+      },
+      "point": [
+        -48,
+        -27
+      ],
+      "sol": 0,
+      "cible": [
+        -68,
+        5,
+        -2
+      ],
+      "titre": {
+        "fr": "Les braises de la ketoret, et la magrefa",
+        "en": "The coals of the ketoret, and the magrefa",
+        "he": "גחלי הקטורת והמגרפה"
+      },
+      "texte": {
+        "fr": "À la seconde ma'arakha, le cohen puise les braises dans la ma'hta d'argent et les vide, en bas, dans celle d'or. Puis la magrefa est jetée entre l'Oulam et l'autel : à Jérusalem, nul n'entend la voix de son voisin. À ce bruit les cohanim accourent se prosterner et les Léviim chanter.",
+        "en": "At the second fire the kohen scoops the coals with the silver machta and empties them, below, into the golden one. Then the magrefa is thrown between the Oulam and the altar: in Jerusalem no one can hear his neighbour's voice. At that sound the kohanim run to bow down and the Leviim to sing.",
+        "he": "מי שזכה במחתה חותה במחתת הכסף מן המערכה השנייה, יורד ומערה לתוך של זהב. בין האולם ולמזבח נוטל אחד את המגרפה וזורקה: אין אדם שומע קול חברו בירושלים מקול המגרפה. הכהנים רצים להשתחוות, והלויים לדבר בשיר."
+      },
+      "avoda": "gehalim_umagrefa"
+    },
+    {
+      "id": "ketoret",
+      "debut": 6.32,
+      "fin": 6.5,
+      "figurants": [
+        "hatavat_hanerot"
+      ],
+      "concept": "mizbeach_hazahav",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "6:1-3"
+      },
+      "point": [
+        -112,
+        4
+      ],
+      "sol": 6,
+      "cible": [
+        -119.5,
+        8,
+        0
+      ],
+      "titre": {
+        "fr": "La ketoret, sur l'autel d'or",
+        "en": "The ketoret, on the golden altar",
+        "he": "הקטורת על מזבח הזהב"
+      },
+      "texte": {
+        "fr": "Le teni est repris, deux lampes sont préparées, les braises étalées sur l'autel d'or. Le cohen de la ketoret la reçoit dans ses paumes ; tous se retirent, et il la fait fumer. Chacun se prosterne avant de sortir. La Mishna met les deux lampes avant la ketoret ; le Rambam, après (Temidin 6:4).",
+        "en": "The teni is taken back, two lamps are tended, the coals spread on the golden altar. The kohen of the ketoret receives it in his palms; all withdraw, and he burns it. Each bows down before going out. The Mishnah places the two lamps before the ketoret; the Rambam, after it (Temidin 6:4).",
+        "he": "נוטלין את הטני, מדשנין שתי נרות, וצוברין את הגחלים על מזבח הזהב. מי שזכה בקטורת מקבלה בחפניו, פורשין העם, והוא מקטיר ומשתחווה ויוצא. במשנה שתי הנרות קודם הקטורת; ברמב״ם אחריה (תמידין ו:ד)."
+      },
+      "avoda": "haktarat_haketoret"
+    },
+    {
+      "id": "hishtachavaya",
+      "debut": 6.505,
+      "fin": 6.545,
+      "figurants": [],
+      "concept": "heikhal",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "5:6"
+      },
+      "point": [
+        -113.5,
+        3.5
+      ],
+      "sol": 6,
+      "cible": [
+        -104,
+        7.2,
+        0
+      ],
+      "titre": {
+        "fr": "Les cohanim se prosternent au Heikhal",
+        "en": "The kohanim bow down in the Heikhal",
+        "he": "השתחוויה בהיכל"
+      },
+      "texte": {
+        "fr": "La ketoret offerte, les cohanim entrent au Heikhal, se prosternent de tout leur long et ressortent, avant d'aller bénir le peuple sur les marches de l'Oulam.",
+        "en": "The ketoret offered, the kohanim enter the Heikhal, bow down full length and go out again, before going to bless the people on the steps of the Oulam.",
+        "he": "אחר הקטורת נכנסים הכהנים להיכל, משתחווים בפישוט ידיים ורגליים ויוצאים, ובאים ועומדים על מעלות האולם לברך את העם."
+      },
+      "avoda": "hishtachavaya"
+    },
+    {
+      "id": "birkat_cohanim",
+      "debut": 6.55,
+      "fin": 6.65,
+      "figurants": [
+        "birkat_cohanim"
+      ],
+      "concept": "birkat_cohanim",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "7:2"
+      },
+      "point": [
+        -55.5,
+        -20
+      ],
+      "sol": 0,
+      "cible": [
+        -73.6,
+        8.6,
+        0
+      ],
+      "titre": {
+        "fr": "La bénédiction des cohanim",
+        "en": "The blessing of the kohanim",
+        "he": "ברכת כהנים"
+      },
+      "texte": {
+        "fr": "Debout sur les marches de l'Oulam, les cohanim bénissent le peuple d'une seule bénédiction. Au Mikdash ils lèvent les mains au-dessus de leur tête, et disent le Nom comme il s'écrit.",
+        "en": "Standing on the steps of the Oulam, the kohanim bless the people with one single blessing. In the Mikdash they raise their hands above their heads, and say the Name as it is written.",
+        "he": "באו ועמדו על מעלות האולם, וברכו את העם ברכה אחת. במקדש נושאים את ידיהם על גבי ראשיהם, ואומרים את השם ככתבו."
+      },
+      "avoda": "birkat_cohanim"
+    },
+    {
+      "id": "haktarat_evarim",
+      "avoda": "haktarat_evarim",
+      "figurants": [
+        "melihat_haevarim"
+      ],
+      "concept": "maarakhot",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "7:3"
+      },
+      "point": [
+        -27,
+        19
+      ],
+      "sol": 9,
+      "cible": [
+        -33,
+        10.5,
+        9
+      ],
+      "titre": {
+        "fr": "Les membres au feu",
+        "en": "The limbs to the fire",
+        "he": "האברים אל האש"
+      },
+      "texte": {
+        "fr": "Du kevesh, les cohanim du quatrième payis montent les membres et les jettent au feu. Tamid 7 les raconte après la bénédiction des cohanim ; le Rambam, avant elle (Temidin 6:5).",
+        "en": "From the ramp, the kohanim of the fourth lottery bring up the limbs and throw them into the fire. Tamid 7 tells of them after the priestly blessing; the Rambam, before it (Temidin 6:5).",
+        "he": "מי שזכו בפיס הרביעי מעלין את האברים מן הכבש למזבח וזורקין אותם לאש. במשנה (תמיד ז) אחרי ברכת כהנים; ברמב״ם לפניה (תמידין ו:ה)."
+      },
+      "debut": 6.7,
+      "fin": 6.85
+    },
+    {
+      "id": "nissoukh_hayayin",
+      "avoda": "nissoukh_hayayin",
+      "figurants": [],
+      "autour": [
+        "leviim",
+        "tzoarei_haleviim",
+        "anshei_maamad"
+      ],
+      "concept": "tokei_hatzotzrot",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "7:3"
+      },
+      "point": [
+        -42,
+        18
+      ],
+      "sol": 9,
+      "cible": [
+        -49,
+        10,
+        22.5
+      ],
+      "titre": {
+        "fr": "La farine, les 'havitin et le vin",
+        "en": "The flour, the griddle cakes and the wine",
+        "he": "הסולת, החביתין והיין"
+      },
+      "texte": {
+        "fr": "La farine et les 'havitin au feu, on donne le vin au coin sud-ouest. Quand le cohen se penche, le segan lève le soudar, Ben Arza frappe le tziltzal et les Léviim entrent dans le chant. À chacune de ses trois pauses on sonne, et le peuple se prosterne : neuf sonneries (Souca 5:5).",
+        "en": "The flour and the griddle cakes on the fire, the wine is poured at the south-west corner. As the kohen bends, the segan waves the cloth, Ben Arza strikes the cymbal and the Leviim break into song. At each of its three pauses the trumpets sound and the people bow down: nine blasts (Sukkah 5:5).",
+        "he": "אחר הסולת והחביתין מנסכין את היין בקרן מערבית דרומית. שחה לנסך, הניף הסגן בסודרין, הקיש בן ארזא בצלצל, ודברו הלויים בשיר. על כל אחד משלושת הפרקים תוקעים והעם משתחווים: תשע תקיעות (סוכה ה:ה)."
+      },
+      "debut": 6.9,
+      "fin": 7.1
+    },
+    {
+      "id": "leviim",
+      "debut": 7.1,
+      "fin": 8.7,
+      "secondes": 180,
+      "figurants": [
+        "leviim",
+        "tzoarei_haleviim",
+        "anshei_maamad"
+      ],
+      "station": "leviim"
+    },
+    {
+      "id": "korbanot_hayakhid",
+      "debut": 9.2,
+      "fin": 11.6,
+      "figurants": [
+        "zerika",
+        "kiddoush_yadayim",
+        "anshei_maamad"
+      ],
+      "marches": [
+        "du_beit_hamitbahayim",
+        "vers_le_kiyor"
+      ],
+      "concept": "mizbeach",
+      "source": {
+        "oeuvre": "Rambam Temidin",
+        "ref": "1:3"
+      },
+      "point": [
+        -14,
+        -6
+      ],
+      "sol": 0,
+      "cible": [
+        -23,
+        3,
+        -6
+      ],
+      "titre": {
+        "fr": "Les korbanot de chacun",
+        "en": "Everyone's korbanot",
+        "he": "קרבנות היחידים"
+      },
+      "texte": {
+        "fr": "Rien ne s'offre avant le tamid du matin, et rien ne s'égorge après celui de l'après-midi, sauf le pessa'h : entre les deux viennent les korbanot des particuliers et du tsibour. C'est pour eux que le second tamid attend.",
+        "en": "Nothing is offered before the morning tamid, and nothing slaughtered after the afternoon one, save the pesach: between the two come the korbanot of individuals and of the community. It is for them that the second tamid waits.",
+        "he": "אסור להקריב קרבן כלל קודם תמיד של שחר, ולא שוחטין קרבן אחר תמיד של בין הערבים, חוץ מקרבן פסח: ביניהם באים קרבנות היחידים והציבור, ומפניהם מאחרין את התמיד השני."
+      },
+      "avoda": "korban_ola",
+      "reprises": 2,
+      "autour": [
+        "anshei_maamad"
+      ]
+    },
+    {
+      "id": "hefshet_hayakhid",
+      "debut": 11.6,
+      "fin": 12.9,
+      "avoda": "hefshet_venitouach",
+      "figurants": [],
+      "autour": [
+        "anshei_maamad"
+      ],
+      "concept": "beit_hamitbahayim",
+      "point": [
+        -26,
+        -46
+      ],
+      "sol": 0,
+      "cible": [
+        -32.5,
+        2.5,
+        -52.5
+      ],
+      "source": {
+        "oeuvre": "Yoma",
+        "ref": "2:7"
+      },
+      "titre": {
+        "fr": "La ola d'un particulier, dépouillée et découpée",
+        "en": "An individual's olah, flayed and divided",
+        "he": "עולת יחיד: הפשט וניתוח"
+      },
+      "texte": {
+        "fr": "On dépouille et on découpe toute ola, celle du particulier comme celle du tsibour (Yoma 2:7). Un non-cohen peut le faire (Yoma 26b) ; ici, des cohanim.",
+        "en": "Every olah is flayed and divided, an individual's like the community's (Yoma 2:7). A non-kohen may do it (Yoma 26b); here, kohanim do.",
+        "he": "«הפשטן ונתוחן של אלו ואלו שוין» (יומא ב:ז), וכשרים בזר (יומא כו ע״ב); כאן עושים אותם כהנים."
+      }
+    },
+    {
+      "id": "haktarat_haola",
+      "debut": 12.9,
+      "fin": 14.2,
+      "avoda": "haktarat_haola",
+      "figurants": [],
+      "autour": [
+        "anshei_maamad"
+      ],
+      "concept": "maarakhot",
+      "point": [
+        -27,
+        19
+      ],
+      "sol": 9,
+      "cible": [
+        -33,
+        10.5,
+        9
+      ],
+      "source": {
+        "oeuvre": "Zeva'him",
+        "ref": "5:4"
+      },
+      "titre": {
+        "fr": "La ola, tout entière au feu",
+        "en": "The olah, wholly on the fire",
+        "he": "העולה כליל לאישים"
+      },
+      "texte": {
+        "fr": "De la ola on ne mange rien : ses membres montent au kevesh, et tous vont au feu. Seule la peau revient aux cohanim (Zeva'him 12:3).",
+        "en": "Nothing of the olah is eaten: its limbs go up the ramp, and all go to the fire. Only the hide goes to the kohanim (Zevachim 12:3).",
+        "he": "העולה כליל לאישים: אבריה עולים בכבש וכולם נתנים באש, ורק עורה לכהנים (זבחים יב:ג)."
+      }
+    },
+    {
+      "id": "shechita_bein_haarbayim",
+      "debut": 14.5,
+      "fin": 14.62,
+      "figurants": [
+        "shechitat_hatamid"
+      ],
+      "concept": "shechitat_hatamid",
+      "source": {
+        "oeuvre": "Pesachim",
+        "ref": "5:1"
+      },
+      "point": [
+        -19.5,
+        -27.5
+      ],
+      "sol": 0,
+      "cible": [
+        -26.4,
+        1.2,
+        -18.8
+      ],
+      "titre": {
+        "fr": "Le tamid de l'après-midi",
+        "en": "The afternoon tamid",
+        "he": "תמיד של בין הערביים"
+      },
+      "texte": {
+        "fr": "Égorgé à huit heures et demie du jour, offert à neuf heures et demie : 14 h 30 et 15 h 30 quand le jour a douze heures. Le matin on l'égorge à l'ouest, l'après-midi à l'est, « en face du soleil » (Rambam Temidin 1:11).",
+        "en": "Slaughtered at eight and a half hours of the day, offered at nine and a half: 2:30 and 3:30 pm when the day has twelve hours. In the morning it is slaughtered on the west side, in the afternoon on the east, “facing the sun” (Rambam Temidin 1:11).",
+        "he": "נשחט בשמונה ומחצה וקרב בתשע ומחצה: 14:30 ו־15:30 ביום של שתים עשרה שעות. של שחר במערב ושל בין הערביים במזרח, «כנגד השמש» (רמב״ם תמידין א:יא)."
+      },
+      "avoda": "shechita_bein_haarbayim"
+    },
+    {
+      "id": "zerika_bein_haarbayim",
+      "debut": 14.62,
+      "fin": 14.75,
+      "figurants": [
+        "zerika",
+        "anshei_maamad"
+      ],
+      "concept": "zerika",
+      "source": {
+        "oeuvre": "Rambam Temidin",
+        "ref": "6:11"
+      },
+      "point": [
+        -14,
+        -1
+      ],
+      "sol": 0,
+      "cible": [
+        -21,
+        3,
+        -5
+      ],
+      "titre": {
+        "fr": "L'ordre du matin recommence",
+        "en": "The morning order begins again",
+        "he": "כסדר של שחר"
+      },
+      "texte": {
+        "fr": "L'après-midi suit l'ordre du matin, sauf trois choses qui ne se font qu'à l'aube : retirer les cendres de l'autel extérieur, dresser les ma'arakhot et tirer au sort.",
+        "en": "The afternoon follows the morning's order, except for three things done only at dawn: removing the ashes from the outer altar, laying the ma'arakhot and drawing lots.",
+        "he": "כסדר שעושין בכל יום בבוקר כך עושין בין הערביים, חוץ מהרמת הדשן, וסידור המערכות והפייסות, שאין עושין אלא בשחר."
+      },
+      "avoda": "zerika",
+      "autour": [
+        "anshei_maamad"
+      ]
+    },
+    {
+      "id": "hefshet_bein_haarbayim",
+      "figurants": [],
+      "avoda": "hefshet_venitouach",
+      "concept": "beit_hamitbahayim",
+      "source": {
+        "oeuvre": "Rambam Temidin",
+        "ref": "6:11"
+      },
+      "point": [
+        -26,
+        -46
+      ],
+      "sol": 0,
+      "cible": [
+        -32.5,
+        2.5,
+        -52.5
+      ],
+      "titre": {
+        "fr": "L'agneau de l'après-midi, découpé",
+        "en": "The afternoon lamb, cut up",
+        "he": "ניתוח התמיד של בין הערביים"
+      },
+      "texte": {
+        "fr": "L'après-midi suit l'ordre du matin (Rambam Temidin 6:11).",
+        "en": "The afternoon follows the morning's order (Rambam Temidin 6:11).",
+        "he": "בין הערביים עושין כסדר שעושין בבוקר (רמב״ם תמידין ו:יא)."
+      },
+      "autour": [
+        "anshei_maamad"
+      ],
+      "debut": 14.8,
+      "fin": 14.95
+    },
+    {
+      "id": "haalaat_bein_haarbayim",
+      "figurants": [],
+      "avoda": "haalaat_haevarim",
+      "autour": [
+        "anshei_maamad"
+      ],
+      "source": {
+        "oeuvre": "Rambam Temidin",
+        "ref": "6:11"
+      },
+      "titre": {
+        "fr": "Les membres montés au kevesh et salés",
+        "en": "The limbs brought to the ramp and salted",
+        "he": "האברים עולים לכבש ונמלחים"
+      },
+      "texte": {
+        "fr": "L'après-midi suit l'ordre du matin (Rambam Temidin 6:11).",
+        "en": "The afternoon follows the morning's order (Rambam Temidin 6:11).",
+        "he": "בין הערביים עושין כסדר שעושין בבוקר (רמב״ם תמידין ו:יא)."
+      },
+      "concept": "melihat_haevarim",
+      "point": [
+        -36,
+        52
+      ],
+      "sol": 1,
+      "cible": [
+        -42.5,
+        5,
+        46
+      ],
+      "debut": 15.0,
+      "fin": 15.25
+    },
+    {
+      "id": "evarim_bein_haarbayim",
+      "debut": 15.5,
+      "fin": 15.7,
+      "figurants": [
+        "melihat_haevarim",
+        "anshei_maamad"
+      ],
+      "concept": "melihat_haevarim",
+      "source": {
+        "oeuvre": "Yoma",
+        "ref": "2:5"
+      },
+      "point": [
+        -27,
+        19
+      ],
+      "sol": 9,
+      "cible": [
+        -33,
+        10.5,
+        9
+      ],
+      "titre": {
+        "fr": "Les membres, avant la ketoret",
+        "en": "The limbs, before the ketoret",
+        "he": "האברים, קודם הקטורת"
+      },
+      "texte": {
+        "fr": "Neuf le portent, et deux de plus montent chacun une bûche. Le matin, la ketoret vient entre le sang et les membres ; l'après-midi, entre les membres et le vin (Yoma 3:5).",
+        "en": "Nine carry it, and two more each bring up a log. In the morning the ketoret comes between the blood and the limbs; in the afternoon, between the limbs and the wine (Yoma 3:5).",
+        "he": "בתשעה, ושניים בידם שני גזרי עצים. קטורת של שחר קרבה בין דם לאברים; של בין הערביים, בין אברים לנסכים (יומא ג:ה)."
+      },
+      "avoda": "evarim_bein_haarbayim",
+      "autour": [
+        "anshei_maamad"
+      ]
+    },
+    {
+      "id": "nerot_bein_haarbayim",
+      "debut": 15.75,
+      "fin": 15.95,
+      "figurants": [
+        "hatavat_hanerot"
+      ],
+      "concept": "menora",
+      "source": {
+        "oeuvre": "Exode",
+        "ref": "30:8"
+      },
+      "point": [
+        -112,
+        4
+      ],
+      "sol": 6,
+      "cible": [
+        -122.5,
+        8.8,
+        7.5
+      ],
+      "titre": {
+        "fr": "La ketoret et les lampes du soir",
+        "en": "The ketoret and the evening lamps",
+        "he": "הקטורת ונרות הערב"
+      },
+      "texte": {
+        "fr": "La ketoret d'abord, les lampes ensuite (Pesa'him 59a) : « Quand Aharon allumera les lampes entre les deux soirs, il la fera fumer. » La Menora brûle « du soir au matin » (Exode 27:21).",
+        "en": "The ketoret first, the lamps after it (Pesachim 59a): “When Aharon lights the lamps between the two evenings, he shall burn it.” The Menorah burns “from evening to morning” (Exodus 27:21).",
+        "he": "קטורת קודמת לנרות (פסחים נט ע״א): «ובהעלות אהרן את הנרות בין הערבים יקטירנה». המנורה דולקת «מערב עד בקר» (שמות כז:כא)."
+      },
+      "avoda": "ketoret_bein_haarbayim"
+    },
+    {
+      "id": "shirat_haleviim_bein_haarbayim",
+      "debut": 16.0,
+      "fin": 16.5,
+      "figurants": [
+        "leviim",
+        "tzoarei_haleviim",
+        "anshei_maamad"
+      ],
+      "concept": "leviim",
+      "source": {
+        "oeuvre": "Tamid",
+        "ref": "7:3"
+      },
+      "point": [
+        -20.5,
+        30
+      ],
+      "sol": 0,
+      "cible": [
+        -13,
+        1.5,
+        0
+      ],
+      "titre": {
+        "fr": "Le vin et le chant",
+        "en": "The wine and the song",
+        "he": "הנסכים והשיר"
+      },
+      "texte": {
+        "fr": "Le vin versé clôt le tamid de l'après-midi comme celui du matin, et les Léviim entrent dans le chant.",
+        "en": "The pouring of the wine closes the afternoon tamid as it did the morning's, and the Leviim enter into song.",
+        "he": "ניסוך היין חותם את התמיד של בין הערביים כשל שחר, והלויים מדברים בשיר."
+      },
+      "avoda": "nissoukh_hayayin",
+      "autour": [
+        "leviim",
+        "tzoarei_haleviim",
+        "anshei_maamad"
+      ]
+    },
+    {
+      "id": "hekter_halavim",
+      "debut": 17.6,
+      "fin": 20.0,
+      "figurants": [
+        "shomer_levi"
+      ],
+      "concept": "maarakhot",
+      "source": {
+        "oeuvre": "Berakhot",
+        "ref": "1:1"
+      },
+      "point": [
+        -9,
+        27
+      ],
+      "sol": 0,
+      "cible": [
+        -32,
+        12,
+        9
+      ],
+      "titre": {
+        "fr": "Ce qui brûle la nuit",
+        "en": "What burns through the night",
+        "he": "הקטר חלבים ואברים"
+      },
+      "texte": {
+        "fr": "Les graisses et les membres du jour restent au feu jusqu'à ce que monte l'aube. À l'heure où l'on commence à dire le Shema du soir, les cohanim rentrent manger leur terouma.",
+        "en": "The fats and limbs of the day stay on the fire until dawn rises. At the hour when the evening Shema begins, the kohanim go in to eat their terumah.",
+        "he": "הקטר חלבים ואברים מצוותן עד שיעלה עמוד השחר. משעה שמתחילין לקרות את שמע בערבית, הכהנים נכנסים לאכול בתרומתן."
+      },
+      "avoda": "hekter_halavim",
+      "reprises": 3,
+      "autour": [
+        "shomer_levi"
+      ]
+    }
+  ],
+  "marches": {
+    "du_beit_hamitbahayim": {
+      "marcheurs": 3,
+      "torches": 0,
+      "de": 0.0,
+      "a": 0.25,
+      "sol": 0,
+      "chemin": [
+        [
+          -22,
+          -41
+        ],
+        [
+          -18,
+          -30
+        ],
+        [
+          -18,
+          40
+        ],
+        [
+          -26,
+          55.2
+        ],
+        [
+          -38,
+          55.2
+        ]
+      ]
+    },
+    "vers_le_kiyor": {
+      "marcheurs": 2,
+      "torches": 0,
+      "de": 0.45,
+      "a": 0.68,
+      "sol": 0,
+      "chemin": [
+        [
+          -38,
+          55.2
+        ],
+        [
+          -47,
+          55.2
+        ],
+        [
+          -56,
+          46
+        ],
+        [
+          -55.6,
+          26
+        ],
+        [
+          -55.6,
+          -36
+        ]
+      ]
+    }
+  }
+}

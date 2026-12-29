@@ -1,0 +1,42 @@
+{
+  "portes_heikhal": {
+    "carte": "lumiere_des_portes/portes_heikhal.webp",
+    "canal": 1,
+    "echelle": 3.0,
+    "racine": true,
+    "echelle_du_decor": 2.75,
+    "cases": [
+      2,
+      1
+    ],
+    "places": {
+      "dishun_hapnimi_guichet": 1,
+      "dishun_hapnimi_vantail_int_n": 1,
+      "dishun_hapnimi_vantail_ext_n": 1,
+      "dishun_hapnimi_vantail_int_s": 1,
+      "dishun_hapnimi_vantail_ext_s": 1
+    }
+  },
+  "shaarei_beit_hamoked": {
+    "carte": "lumiere_des_portes/shaarei_beit_hamoked.webp",
+    "canal": 1,
+    "echelle": 1.25,
+    "racine": true,
+    "echelle_du_decor": 1.75,
+    "cases": [
+      2,
+      2
+    ],
+    "places": {
+      "payis_rishon_vantail_o": 1,
+      "bedikat_haazara_vantail_o": 1,
+      "bedikat_haazara_guichet": 1,
+      "barkai_vantail_o": 1,
+      "payis_rishon_vantail_e": 1,
+      "bedikat_haazara_vantail_e": 1,
+      "barkai_vantail_e": 1,
+      "payis_rishon_vantail_du_heil_o": 2,
+      "payis_rishon_vantail_du_heil_e": 3
+    }
+  }
+}

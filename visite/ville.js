@@ -1,13 +1,13 @@
 // Jérusalem autour du Temple : `ville.bin` ne porte que le relief et les volumes des maisons (modele/blockout/pays/releve_de_la_ville.py), maillés ici.
 import * as THREE from "three";
-import { parTranches } from "./fil.js";
+import { auFilDesImages, parTranches } from "./fil.js";
 import { telecharger } from "./telechargement.js";
 import { planterLesArbres } from "./arbres.js";
 import { deroulerLeLointain } from "./lointain.js";
 import { dresserLesTombes } from "./tombes.js";
 import { peuplerLesRues } from "./vie_de_la_ville.js";
 import { FENETRES_ALLUMEES, SOL_DE_LA_VILLE, matiereDeLaVille, matiereDuSol } from "./matiere_de_la_ville.js";
-import { reduire } from "./textures.js";
+import { texturer } from "./textures.js";
 import { ombreDeLaVille, porterSurLaVille } from "./ombre_de_la_ville.js";
 
 const [ENCEINTE, DALLE, COURONNE, PAN, COUPOLE, FUT] = [0, 1, 2, 3, 4, 5];
@@ -154,15 +154,16 @@ class Lecteur {
   }
 }
 
-function cotesDuRelief(mots, { finesse, z, relief: { n } }) {
+function* cotesDuRelief(mots, { finesse, z, relief: { n } }) {
   const cotes = new Float32Array(n * n);
-  let rang = 0, debutDeLigne = 0;
-  for (let k = 0; k < n * n; k++) {
-    if (k % n === 0) rang = debutDeLigne += mots[k];
-    else rang += mots[k];
-    cotes[k] = rang;
+  let debutDeLigne = 0;
+  for (let ligne = 0; ligne < n * n; ligne += n) {
+    let rang = debutDeLigne += mots[ligne];
+    cotes[ligne] = z + rang / finesse;
+    for (let k = ligne + 1; k < ligne + n; k++) cotes[k] = z + (rang += mots[k]) / finesse;
+    yield;
   }
-  return cotes.map((c) => z + c / finesse);
+  return cotes;
 }
 
 // Un bloc du relief, au pas que sa distance au rocher permet, bordé d'une jupe.
@@ -215,17 +216,20 @@ function reperesDuRelief({ n, origine: [ox, oy], est, nord }) {
   };
 }
 
+// Les deux triangles qu'affiche `geometrieDuBloc` : un carré courbe s'en écartait de douze centimètres, et les passants flottaient.
 const coteEn = (cotes, n, i, j) => {
   const a = Math.min(Math.max(Math.floor(i), 0), n - 2), b = Math.min(Math.max(Math.floor(j), 0), n - 2), u = i - a, v = j - b;
   const c = (p, q) => cotes[(b + q) * n + a + p];
-  return (c(0, 0) * (1 - u) + c(1, 0) * u) * (1 - v) + (c(0, 1) * (1 - u) + c(1, 1) * u) * v;
+  const coin = u > v ? c(1, 0) : c(0, 1);
+  return c(0, 0) * (1 - Math.max(u, v)) + coin * Math.abs(u - v) + c(1, 1) * Math.min(u, v);
 };
 
 async function chargerLaCarteDuSol(versLaCarte, cote) {
-  const [carte, teintes] = await Promise.all(["./matieres/sol_de_la_ville.webp", "./matieres/teintes_du_sol.webp"].map((adresse) => new THREE.TextureLoader().loadAsync(adresse)));
+  const [carte, teintes] = await Promise.all([
+    texturer("./matieres/sol_de_la_ville.webp", { cote, sorte: "couleur" }),
+    texturer("./matieres/teintes_du_sol.webp", { colorSpace: THREE.SRGBColorSpace }),
+  ]);
   carte.anisotropy = 8;
-  teintes.colorSpace = THREE.SRGBColorSpace;
-  await Promise.all([reduire(carte, { cote, sorte: "couleur" }), reduire(teintes)]);
   Object.assign(SOL_DE_LA_VILLE.uCarteDuSol, { value: carte });
   Object.assign(SOL_DE_LA_VILLE.uTeintesDuSol, { value: teintes });
   SOL_DE_LA_VILLE.uVersLaCarte.value.copy(versLaCarte);
@@ -239,7 +243,7 @@ export async function batirLaVille({ accessoires: avecAccessoires, feuilles, omb
   const matiere = matiereDeLaVille(jeux), sol = matiereDuSol(jeux);
   const solides = [], accessoires = [];
 
-  const { relief } = entete, cotes = cotesDuRelief(mots, entete), blocs = [];
+  const { relief } = entete, cotes = await auFilDesImages(cotesDuRelief(mots, entete)), blocs = [];
   const { versLaCarte, versLaScene, versLesNoeuds, duRocher } = reperesDuRelief(relief);
   const carteChargee = chargerLaCarteDuSol(versLaCarte, coteDuSol);
   const placeDe = (e, n) => {

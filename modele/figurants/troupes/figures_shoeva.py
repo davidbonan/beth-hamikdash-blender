@@ -3,6 +3,7 @@ import math
 from beit_hamikdash_visite import Z_EZI, Z_EZN
 
 from ..corps import Gabarit, _alea
+from ..jupe import tailler_une_robe_teinte
 from ..maillage import TOUR
 from ..ustensiles import avouka
 from ..mise_en_scene import Accessoire, dans_la_poigne
@@ -43,7 +44,7 @@ def _hassid(k):
                       peau="old_caucasian_male" if age > 0.8 else "middleage_caucasian_male")
     tete = "chapeau" if k % 3 == 0 else "kippa"
     torche = "l" if k in (2, 5) else "r"
-    return Role(nom, "hassidim_veanshei_maase", lambda: fidele(nom, "costume", gabarit, gris=age > 0.7, tete=tete),
+    return Role(nom, "hassidim_veanshei_maase", lambda: tailler_une_robe_teinte(fidele(nom, "costume", gabarit, gris=age > 0.7, tete=tete)),
                 trajet=Hora(RONDE, 5.0, TOUR * k / DANSEURS, torche, "ouverte" if k % 2 == 0 else "poing"),
                 sol_haut=Z_EZN, accessoires=(Accessoire("avouka", avouka, dans_la_poigne(torche, RAYON_MANCHE)),))
 

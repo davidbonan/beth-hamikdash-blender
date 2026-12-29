@@ -74,7 +74,17 @@ export function veillerAuxPannes({ etat, chargement }) {
       renderer.domElement.addEventListener("webglcontextrestored", quandContexteRendu);
     },
     lancer() { visiteLancee = true; },
-    get enReprise() { return enReprise; },
-    get contextePerdu() { return contexteEnPerte; },
+    // Three ne redemande pas d'image après une erreur, et un contexte retiré au milieu d'un tracé en jette une : une fois rendu, la visite restait noire.
+    malgreUnePerte(tracer) {
+      return () => {
+        if (enReprise || contexteEnPerte) return;
+        try {
+          tracer();
+        } catch (echec) {
+          if (!contexte.isContextLost()) throw echec;
+          quandContextePerdu();
+        }
+      };
+    },
   };
 }

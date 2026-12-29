@@ -6,7 +6,7 @@ import { CELLULE } from "./visibilite.js";
 const FACES = 6;
 const VOISINES = [[0, 0], [1, 0], [0, 1], [1, 1]];
 
-export async function lumiereDuSol() {
+async function lireLesSondes() {
   const { cote, plafond, cellules, recu } = await json("./lumiere_du_sol.json");
   const rangs = new Map(cellules.split(" ").map((cle, rang) => [cle, rang]));
   const octets = Uint8Array.from(atob(recu), (c) => c.charCodeAt(0));
@@ -34,3 +34,7 @@ export async function lumiereDuSol() {
     return somme;
   };
 }
+
+let lues = null;
+/** Rend `lireEn(point)` : les six faces de la lumière reçue là, à recopier aussitôt, ou null. */
+export const lumiereDuSol = () => (lues ??= lireLesSondes());

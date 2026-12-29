@@ -20,6 +20,7 @@
  */
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { AIR_DU_CIEL, CIEL_DERRIERE, LECTURE_DE_L_ATMOSPHERE, cielSousLeSoleil, gainDeLOeil, hauteurDe, peindreLAir, peindreLAtmosphere, soleilTransmis } from "./atmosphere.js";
 import { CIEL, HALO_DU_SOLEIL, SOLEIL as ASTRE_DU_JOUR } from "./partage.js";
 import { PROFIL } from "./qualite.js";
 
@@ -53,9 +54,10 @@ const AIR = { densite: 8e-4, epaisseur: 110, effacement: [48000, 60000], pres: 1
 
 // Les nuages n'existent que sur le dôme VU : `couverture` 0..1, `lumiere` la face tournée vers l'astre, `ombre` l'autre, `argent` le liseré.
 const SANS_NUAGE = { couverture: 0, lumiere: 0x000000, ombre: 0x000000, argent: 0x000000 };
-const VU = { haut: CIEL.haut, bas: CIEL.bas, sol: CIEL.sol, ambiance: 1.0,
-             soleil: 2.2, etendue: 7e-5, horizon: CIEL.horizon, halo: HALO_DU_SOLEIL, etoiles: 0, rayons: 1,
-             nuages: { couverture: 0.62, lumiere: 0xfff3e2, ombre: 0x8aa2c4, argent: 0xffe2b0 } };
+// Le ciel du soleil vient des tables d'atmosphere.js ; `haut`, `bas` et `halo` ne peignent que ce que la nuit y ajoute.
+const VU = { haut: 0x000000, bas: 0x000000, sol: CIEL.sol, ambiance: 1.0,
+             soleil: 2.2, etendue: 7e-5, horizon: CIEL.horizon, halo: [0, 0, 0], etoiles: 0, rayons: 1,
+             nuages: { couverture: 0.62, lumiere: 0xfff3e2, ombre: 0x9aaec8, argent: 0xffe2b0 } };
 // Le dôme ÉCLAIRANT tient trois réglages que la scène ne sait pas calculer seule.
 //
 // `ambiance` pèse sur le dégradé et jamais sur le disque : c'est le rapport du soleil à
@@ -92,9 +94,9 @@ const VU_AVANT_L_AUBE = { haut: 0x04070e, bas: 0x0a101c, sol: 0x0a0a0a, ambiance
 const ECLAIRANT_AVANT_L_AUBE = { haut: 0x0e121a, bas: 0x12161e, sol: 0x14120e, ambiance: 0.45,
                                  soleil: 0, etendue: 1.6e-3, horizon: 26.0, halo: [0, 0, 0], etoiles: 0 };
 // « הֵאִיר פְּנֵי כָל הַמִּזְרָח » (Tamid 3:2) : l'est s'éclaire, le soleil n'est pas levé.
-const VU_AUBE = { haut: 0x1c2a44, bas: 0x6e7688, sol: 0x2a2826, ambiance: 1.0,
-                  soleil: 0, etendue: 7e-5, horizon: 6.0, halo: [0.55, 0.36, 0.20], etoiles: 0.15, rayons: 0,
-                  nuages: { couverture: 0.55, lumiere: 0x9a7c82, ombre: 0x2c3450, argent: 0xc88c68 } };
+const VU_AUBE = { haut: 0x060b16, bas: 0x0c1220, sol: 0x2a2826, ambiance: 1.0,
+                  soleil: 0, etendue: 7e-5, horizon: 6.0, halo: [0, 0, 0], etoiles: 0.15, rayons: 0,
+                  nuages: { couverture: 0.55, lumiere: 0x000000, ombre: 0x000000, argent: 0x000000 } };
 const ECLAIRANT_AUBE = { haut: 0x3a4152, bas: 0x565c68, sol: 0x4a463e, ambiance: 0.45,
                          soleil: 0, etendue: 1.6e-3, horizon: 26.0, halo: [0.30, 0.20, 0.12], etoiles: 0 };
 // Au chant du coq du 16 Tishri (Soucca 5:4), la même lune pleine se couche à l'ouest.
@@ -106,18 +108,18 @@ const LUNE_COUCHANTE = new THREE.Vector3(-150, 35, -20).normalize();
 // `feu` : le feu de l'autel, qui brûle toute la nuit (Vayikra 6:2) et que le jour noie.
 // `lueurs` : la part de ce que l'objectif et l'air ajoutent au feu dans le noir (escarbilles, air rougi, halo rouge, teintes de nuit).
 // `projecteurs` : ceux de la place du Kotel d'aujourd'hui, allumés tant que le soleil n'est pas levé.
-const LUMIERES_DE_NUIT = { astre: { couleur: 0xa9bde0, intensite: 0.35 }, appoint: 0, ciel: 0.008, cuite: 0.05, shoeva: true, feu: true, projecteurs: true, lueurs: 1 };
+const LUMIERES_DE_NUIT = { astre: { couleur: 0xa9bde0, intensite: 0.35 }, appoint: 0, ciel: 0.008, cuite: 0.05, shoeva: true, feu: 1, projecteurs: 1, lueurs: 1 };
 // `chaleurCuite` : sous l'étalonnage d'un profil, ce que la lumière cuite du jour reprend en clarté, à peine en chaleur. Sous le soleil du matin, à (1,29 1,28 1,24), l'ombre portée se remplissait jusqu'au gris : un quart du surplus reste.
 const CIELS = {
   jour: { vu: VU, eclairant: ECLAIRANT,
-          lumieres: { astre: { couleur: ASTRE_DU_JOUR.couleur, intensite: ASTRE_DU_JOUR.intensite }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: false, projecteurs: false, lueurs: 0,
+          lumieres: { astre: { couleur: ASTRE_DU_JOUR.couleur, intensite: ASTRE_DU_JOUR.intensite }, appoint: 0.12, ciel: 0.16, cuite: 1, shoeva: false, feu: 0, projecteurs: 0, lueurs: 0,
                       chaleurCuite: [1.07, 1.07, 1.06] } },
   nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, lumieres: LUMIERES_DE_NUIT },
   fin_de_nuit: { vu: VU_NUIT, eclairant: ECLAIRANT_NUIT, astre: LUNE_COUCHANTE, lumieres: LUMIERES_DE_NUIT },
   avant_l_aube: { vu: VU_AVANT_L_AUBE, eclairant: ECLAIRANT_AVANT_L_AUBE,
-                  lumieres: { astre: { couleur: 0xa9bde0, intensite: 0 }, appoint: 0, ciel: 0.05, cuite: 0.12, shoeva: false, feu: true, projecteurs: true, lueurs: 1 } },
+                  lumieres: { astre: { couleur: 0xa9bde0, intensite: 0 }, appoint: 0, ciel: 0.05, cuite: 0.12, shoeva: false, feu: 1, projecteurs: 1, lueurs: 1 } },
   aube: { vu: VU_AUBE, eclairant: ECLAIRANT_AUBE,
-          lumieres: { astre: { couleur: 0xb4c0d8, intensite: 0.6 }, appoint: 0.03, ciel: 0.05, cuite: 0.25, shoeva: false, feu: true, projecteurs: true, lueurs: 0.6 } },
+          lumieres: { astre: { couleur: 0xb4c0d8, intensite: 0.12 }, appoint: 0.03, ciel: 0.08, cuite: 0.42, chaleurCuite: [0.84, 1.0, 1.24], shoeva: false, feu: 1, projecteurs: 1, lueurs: 0.6 } },
 };
 
 // Le dégradé des deux dômes, et le ciel que l'air ajoute à ce qu'il éloigne.
@@ -200,29 +202,13 @@ const COULEURS = new Set(["haut", "bas", "sol", "lumiere", "ombre", "argent", "c
 const enCouleurs = (reglage) => Object.fromEntries(Object.entries(reglage).map(([cle, valeur]) => [cle,
   COULEURS.has(cle) ? new THREE.Color(valeur) : valeur?.constructor === Object ? enCouleurs(valeur) : valeur]));
 
-// Un ciel : les teintes des deux dômes, les lumières, et quatre directions. `astre` porte le disque et son halo,
-// `versLumiere` l'ombre portée, `dirLueur` la lueur du soleil sous l'horizon, `dirNuage` ce qui éclaire les nuages.
-const cielsNommes = new Map();
-export function cielDu(moment) {
-  if (!cielsNommes.has(moment)) {
-    const { vu, eclairant, lumieres, astre = SOLEIL } = CIELS[moment];
-    cielsNommes.set(moment, {
-      vu: { lueur: [0, 0, 0], ...enCouleurs(vu) },
-      eclairant: { lueur: [0, 0, 0], ...enCouleurs(eclairant) },
-      lumieres: { chaleurCuite: [1, 1, 1], ...enCouleurs(lumieres) },
-      astre, versLumiere: astre, dirLueur: astre, dirNuage: astre,
-    });
-  }
-  return cielsNommes.get(moment);
-}
-
 // L'heure du curseur. Le soleil se lève plein est à six heures et sa course passe par SOLEIL : c'est sous lui
 // que la lumière a été cuite, le seul point du jour où elle est juste. Ailleurs elle ne suit que sa hauteur
 // (`partDeLaCuisson`) et ne tourne pas avec lui : le rebond reste où le soleil du matin l'a posé. La lune est
 // pleine, à l'opposé du soleil, comme le 16 Tishri : douze heures après HEURE_DU_JOUR, elle est là où la nuit la pose.
 const EST = new THREE.Vector3(1, 0, 0);
 const MONTEE = new THREE.Vector3(0, SOLEIL.y, SOLEIL.z).normalize();
-const HEURE_DU_JOUR = 6 + (12 * Math.acos(SOLEIL.x)) / Math.PI;
+export const HEURE_DU_JOUR = 6 + (12 * Math.acos(SOLEIL.x)) / Math.PI;
 const soleilA = (heure) => {
   const angle = ((heure - 6) / 12) * Math.PI;
   return EST.clone().multiplyScalar(Math.cos(angle)).addScaledVector(MONTEE, Math.sin(angle));
@@ -230,37 +216,109 @@ const soleilA = (heure) => {
 // Où le curseur se pose quand un parcours impose son moment.
 const HEURES_DES_MOMENTS = { jour: HEURE_DU_JOUR, nuit: HEURE_DU_JOUR + 12, avant_l_aube: 4.5, fin_de_nuit: 5, aube: 5.25 };
 export const heureDu = (moment) => (typeof moment === "number" ? moment : HEURES_DES_MOMENTS[moment]);
+// La lune se couche encore quand le soleil est loin sous l'horizon : au chant du coq de Souccot, le ciel est celui de la nuit.
+const SOLEILS_DES_MOMENTS = { fin_de_nuit: -20 };
+
+const { smoothstep } = THREE.MathUtils;
+const HAUTEUR_DE_LA_CUISSON = hauteurDe(SOLEIL);
+const CIEL_DE_LA_CUISSON = cielSousLeSoleil(HAUTEUR_DE_LA_CUISSON);
+const LUMA = [0.2126, 0.7152, 0.0722];
+const clarte = (rvb) => rvb.reduce((somme, v, c) => somme + v * LUMA[c], 0);
+// À la cuisson, le ciel pose au sol le quart de ce qu'y pose le soleil (CIEL de beit_hamikdash_occlusion.py).
+const CIEL_SUR_SOLEIL = 0.25;
+// La carte cuite n'a pas le soleil direct : dans une cour, la moitié de ce qu'elle rend vient du ciel, l'autre du soleil que les murs renvoient.
+const CIEL_DANS_LA_CARTE = 0.5;
+// Les nuages passent plus haut que le Temple : ils voient encore le soleil quand la cour l'a perdu.
+const AVANCE_DES_NUAGES = 2.5;
+// Un mur prend au soleil bas ce qu'une dalle n'en prend plus.
+const PART_DES_MURS = 0.6;
+// Sous quatorze degrés, le mur d'en face couvre la cour : elle ne reçoit plus que le ciel, et la carte cuite à plein soleil la teintait de couchant jusque dans l'ombre.
+const PLEIN_SOLEIL_DANS_LA_COUR = 14;
+const priseAuSoleil = (sinus) => Math.max(sinus, 0) + PART_DES_MURS * Math.sqrt(1 - sinus * sinus);
+
+/** Ce que cette hauteur de soleil fait de la lumière cuite, en parts de celle du matin où elle l'a été : le soleil, le ciel, ce que la cour en reçoit et ce que la carte en garde. */
+function sousLeSoleil(hauteur) {
+  const soleil = soleilTransmis(hauteur);
+  const ciel = cielSousLeSoleil(hauteur).surLaCour.map((v, c) => v / CIEL_DE_LA_CUISSON.surLaCour[c]);
+  const prise = smoothstep(hauteur, 0, PLEIN_SOLEIL_DANS_LA_COUR) * priseAuSoleil(Math.sin(THREE.MathUtils.degToRad(hauteur))) / priseAuSoleil(SOLEIL.y);
+  const recue = [0, 1, 2].map((c) => (CIEL_SUR_SOLEIL * ciel[c] + prise * soleil[c]) / (1 + CIEL_SUR_SOLEIL));
+  const cuite = [0, 1, 2].map((c) => CIEL_DANS_LA_CARTE * ciel[c] + (1 - CIEL_DANS_LA_CARTE) * prise * soleil[c]);
+  return { soleil, ciel, recue, cuite };
+}
+
+const teinter = (couleur, rvb, force = 1) => new THREE.Color(couleur.r * rvb[0] * force, couleur.g * rvb[1] * force, couleur.b * rvb[2] * force);
+const enTeinte = (rvb) => rvb.map((v) => v / Math.max(clarte(rvb), 1e-6));
+
+// Les nuages prennent la lumière du soleil qu'ils voient et l'ombre du ciel qui les entoure.
+function nuagesSous(hauteur, nuages, nuit) {
+  const [ici, plusTard] = [hauteur, hauteur + AVANCE_DES_NUAGES].map(gainDeLOeil);
+  const soleil = soleilTransmis(hauteur + AVANCE_DES_NUAGES).map((v, c) => v * ici[c] / plusTard[c]);
+  const ciel = cielSousLeSoleil(hauteur).moyenne.map((v, c) => v / CIEL_DE_LA_CUISSON.moyenne[c]);
+  const jour = JOUR.vu.nuages;
+  const ajouter = (couleur, autre) => couleur.add(new THREE.Color(autre).multiplyScalar(nuit));
+  return { couverture: nuages.couverture,
+           lumiere: ajouter(teinter(jour.lumiere, soleil).add(teinter(jour.ombre, ciel, 0.4)), nuages.lumiere),
+           ombre: ajouter(teinter(jour.ombre, ciel, 0.8).add(teinter(jour.lumiere, soleil, 0.1)), nuages.ombre),
+           argent: ajouter(teinter(jour.argent, soleil), nuages.argent) };
+}
+
+// Un ciel : la hauteur du soleil, dont les tables font le dôme, les teintes qu'y ajoute la nuit, les lumières, et quatre directions. `astre` porte
+// le disque et son halo, `versLumiere` l'ombre portée, `versLeSoleil` la lueur, même sous l'horizon, `dirNuage` ce qui éclaire les nuages.
+function composer({ vu, ...ciel }, versLeSoleil) {
+  const hauteur = ciel.hauteur ?? hauteurDe(versLeSoleil);
+  const nuit = 1 - smoothstep(hauteur, -12, -2);
+  return { ...ciel, versLeSoleil, hauteur, nuit, vu: { ...vu, nuages: nuagesSous(hauteur, vu.nuages, nuit) } };
+}
+
+const JOUR = enCouleurs(CIELS.jour);
+const cielsNommes = new Map();
+export function cielDu(moment) {
+  if (!cielsNommes.has(moment)) {
+    const { astre = SOLEIL, ...reglages } = CIELS[moment];
+    const { vu, eclairant, lumieres } = enCouleurs(reglages);
+    cielsNommes.set(moment, composer({
+      vu, eclairant: { lueur: [0, 0, 0], ...eclairant }, lumieres: { chaleurCuite: [1, 1, 1], ...lumieres },
+      astre, versLumiere: astre, dirNuage: astre, hauteur: SOLEILS_DES_MOMENTS[moment],
+    }, soleilA(heureDu(moment))));
+  }
+  return cielsNommes.get(moment);
+}
 
 // Les moments qui jalonnent la journée ; entre deux, le ciel passe de l'un à l'autre.
 const JALONS = [[4.25, "nuit"], [5.25, "aube"], [6.75, "jour"], [17.25, "jour"], [18.75, "aube"], [19.75, "nuit"]];
 // L'astre passe de la lune au soleil là où le ciel n'a plus rien de la nuit ni du jour : ni disque ni halo n'y sautent.
 const LEVER = JALONS[1][0], COUCHER = JALONS[4][0];
-// À la cuisson, le ciel pose au sol le quart de ce qu'y pose le soleil (CIEL de beit_hamikdash_occlusion.py).
-const CIEL_SUR_SOLEIL = 0.25;
-const partDeLaCuisson = (hauteur) => (CIEL_SUR_SOLEIL * SOLEIL.y + Math.max(hauteur, 0)) / ((1 + CIEL_SUR_SOLEIL) * SOLEIL.y);
-const SOLEIL_RASANT = new THREE.Color(0xffa868);
 // Plus rasante, l'ombre d'un mur traverserait toute la cour : la lumière qui la porte ne descend pas sous dix degrés.
 const HAUTEUR_MIN = Math.sin(THREE.MathUtils.degToRad(10));
 const ecart = (a, b) => Math.min(Math.abs(a - b), 24 - Math.abs(a - b));
-const { smoothstep } = THREE.MathUtils;
 
 function releve(astre) {
   if (astre.y >= HAUTEUR_MIN) return astre;
   return new THREE.Vector3(astre.x, 0, astre.z).setLength(Math.sqrt(1 - HAUTEUR_MIN * HAUTEUR_MIN)).setY(HAUTEUR_MIN);
 }
 
-function sousLAstre(moment, hauteur, rougit) {
-  const { vu, eclairant, lumieres } = cielDu(moment);
-  const part = partDeLaCuisson(hauteur);
-  const couleur = rougit ? lumieres.astre.couleur.clone().lerp(SOLEIL_RASANT, 1 - smoothstep(hauteur, 0.05, 0.45)) : lumieres.astre.couleur;
-  return { vu, eclairant, lumieres: { ...lumieres, cuite: lumieres.cuite * part, ciel: lumieres.ciel * part, appoint: lumieres.appoint * part,
-                                      astre: { couleur, intensite: lumieres.astre.intensite * smoothstep(hauteur, 0, 0.2) } } };
+function auJour(hauteur) {
+  const { vu, eclairant, lumieres } = cielDu("jour");
+  const { soleil, ciel, recue, cuite } = sousLeSoleil(hauteur);
+  const eclat = Math.max(...soleil), part = clarte(cuite), teinteCuite = enTeinte(cuite);
+  return { vu,
+    eclairant: { ...eclairant, haut: teinter(eclairant.haut, ciel), bas: teinter(eclairant.bas, ciel), sol: teinter(eclairant.sol, recue),
+                 halo: eclairant.halo.map((v, c) => v * soleil[c]), soleil: eclairant.soleil * clarte(soleil) },
+    lumieres: { ...lumieres, cuite: part, ciel: lumieres.ciel * clarte(ciel), appoint: lumieres.appoint * part,
+                chaleurCuite: lumieres.chaleurCuite.map((v, c) => v * teinteCuite[c]),
+                astre: { couleur: teinter(lumieres.astre.couleur, soleil, 1 / Math.max(eclat, 1e-6)), intensite: lumieres.astre.intensite * eclat } } };
+}
+
+function aLaNuit(hauteurDeLaLune) {
+  const { vu, eclairant, lumieres } = cielDu("nuit");
+  // Les mâts de l'Ezrat Nashim ne brûlent qu'à Sim'hat Beit HaSho'éva (Soucca 5:2) : la nuit de l'heure est une nuit ordinaire.
+  return { vu, eclairant, lumieres: { ...lumieres, shoeva: false, astre: { ...lumieres.astre, intensite: lumieres.astre.intensite * smoothstep(hauteurDeLaLune, 0, 0.2) } } };
 }
 
 // À l'aube, la lueur de l'est n'est pas un halo de l'astre : elle suit le soleil sous l'horizon.
 function aLAube() {
   const { vu, eclairant, lumieres } = cielDu("aube");
-  return { vu: { ...vu, halo: [0, 0, 0], lueur: vu.halo }, eclairant: { ...eclairant, halo: [0, 0, 0], lueur: eclairant.halo }, lumieres };
+  return { vu, eclairant: { ...eclairant, halo: [0, 0, 0], lueur: eclairant.halo }, lumieres };
 }
 
 function melange(a, b, t) {
@@ -273,17 +331,21 @@ function melange(a, b, t) {
 
 export function cielA(heure) {
   const h = ((heure % 24) + 24) % 24;
-  const soleil = soleilA(h), lune = soleil.clone().negate();
-  const jalon = (moment) => ({ jour: () => sousLAstre("jour", soleil.y, true), nuit: () => sousLAstre("nuit", lune.y, false), aube: aLAube })[moment]();
+  const soleil = soleilA(h), lune = soleil.clone().negate(), hauteur = hauteurDe(soleil);
+  const jalon = (moment) => ({ jour: () => auJour(hauteur), nuit: () => aLaNuit(lune.y), aube: aLAube })[moment]();
   const jalons = [[JALONS.at(-1)[0] - 24, JALONS.at(-1)[1]], ...JALONS, [JALONS[0][0] + 24, JALONS[0][1]]];
   const i = jalons.findLastIndex(([debut]) => debut <= h);
   const [[debut, avant], [fin, apres]] = [jalons[i], jalons[i + 1]];
   const ciel = melange(jalon(avant), jalon(apres), smoothstep(h, debut, fin));
   // Le soleil prend la place de la lune sans que l'ombre portée ne saute : la lumière s'éteint au passage.
   ciel.lumieres.astre.intensite *= smoothstep(Math.min(ecart(h, LEVER), ecart(h, COUCHER)), 0, 0.35);
+  // Un feu de bois ne donne que quelques lux : dès la fin du crépuscule civil le ciel le couvre, et la cour ne s'en teinte plus.
+  const partDuFeu = 1 - smoothstep(hauteur, -8, -1);
+  ciel.lumieres.feu *= partDuFeu;
+  ciel.lumieres.projecteurs *= partDuFeu;
   const astre = h >= LEVER && h < COUCHER ? soleil : lune;
   const nuitTombee = h <= JALONS[0][0] || h >= JALONS.at(-1)[0];
-  return { ...ciel, astre, versLumiere: releve(astre), dirLueur: soleil, dirNuage: nuitTombee ? lune : soleil };
+  return composer({ ...ciel, astre, versLumiere: releve(astre), dirNuage: nuitTombee ? lune : soleil }, soleil);
 }
 
 function dome(rayon, teintes, ciel) {
@@ -292,7 +354,7 @@ function dome(rayon, teintes, ciel) {
     new THREE.SphereGeometry(rayon, 64, 32),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      defines: nuages ? { NUAGES: "" } : {},
+      defines: nuages ? { VU: "" } : {},
       uniforms: { hautCiel: { value: new THREE.Color() },
                   basCiel: { value: new THREE.Color() },
                   solCiel: { value: new THREE.Color() },
@@ -301,12 +363,15 @@ function dome(rayon, teintes, ciel) {
                   dirNuage: { value: null },
                   ambiance: { value: 0 },
                   soleil: { value: 0 },
+                  teinteDuDisque: { value: new THREE.Color(1.00, 0.95, 0.86) },
                   etendue: { value: 0 },
                   horizon: { value: 0 },
                   halo: { value: new THREE.Vector3() },
                   lueur: { value: new THREE.Vector3() },
                   etoiles: { value: 0 },
-                  ...(nuages && { champNuages: { value: null },
+                  ...(nuages && { tAtmosphere: { value: null },
+                                  uAtmosphere: { value: 1 },
+                                  champNuages: { value: null },
                                   couverture: { value: 0 },
                                   nuageLumiere: { value: new THREE.Color() },
                                   nuageOmbre: { value: new THREE.Color() },
@@ -316,23 +381,27 @@ function dome(rayon, teintes, ciel) {
         void main(){ vD = position;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */`
-        uniform vec3 hautCiel, basCiel, solCiel, dirSoleil, dirLueur, dirNuage;
+        #include <common>
+        uniform vec3 hautCiel, basCiel, solCiel, dirSoleil, dirLueur, dirNuage, teinteDuDisque;
         uniform vec3 halo, lueur;
         uniform float ambiance, soleil, etendue, horizon, etoiles;
         varying vec3 vD;
         ${DEGRADE}
-        #ifdef NUAGES
+        #ifdef VU
+        ${LECTURE_DE_L_ATMOSPHERE}
         ${NUAGES}
         #endif
         void main(){
           vec3 d = normalize(vD);
           float s = max(dot(d, dirSoleil), 0.0);
-          vec3 c = degradeCiel(d.y, s, hautCiel, basCiel, solCiel, ambiance, horizon, halo)
-                 + aureole(max(dot(d, dirLueur), 0.0), lueur);
-          #ifdef NUAGES
+          vec3 c = degradeCiel(d.y, s, hautCiel, basCiel, solCiel, ambiance, horizon, halo);
+          #ifdef VU
+            c += atmosphere(normalize(vec3(d.x, max(d.y, 0.0), d.z)), dirLueur) * (1.0 - min(max(-d.y, 0.0) * horizon, 1.0));
             c = nuager(c, d, dirNuage);
+          #else
+            c += aureole(max(dot(d, dirLueur), 0.0), lueur);
           #endif
-          c += vec3(1.00, 0.95, 0.86) * soleil
+          c += teinteDuDisque * soleil
              * smoothstep(1.0 - etendue, 1.0 - 0.3 * etendue, s);
           vec3 q = d * 420.0;
           float tirage = fract(sin(dot(floor(q), vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -345,21 +414,36 @@ function dome(rayon, teintes, ciel) {
   return coupole;
 }
 
+const { intensite: SOLEIL_DU_JOUR, couleur: COULEUR_DU_JOUR } = ASTRE_DU_JOUR;
+// Les tables comptent le soleil de la cuisson pour un.
+const ECLAT_DE_L_ATMOSPHERE = SOLEIL_DU_JOUR * clarte(new THREE.Color(COULEUR_DU_JOUR).toArray());
+
 function peindre(coupole, teintes, ciel) {
   const { uniforms } = coupole.material;
   for (const cle of ["haut", "bas", "sol"]) uniforms[`${cle}Ciel`].value.set(teintes[cle]);
   for (const cle of ["ambiance", "soleil", "etendue", "horizon", "etoiles"]) uniforms[cle].value = teintes[cle];
   uniforms.halo.value.set(...teintes.halo);
-  uniforms.lueur.value.set(...teintes.lueur);
+  uniforms.lueur.value.set(...(teintes.lueur ?? [0, 0, 0]));
   uniforms.dirSoleil.value = ciel.astre;
-  uniforms.dirLueur.value = ciel.dirLueur;
+  uniforms.dirLueur.value = ciel.versLeSoleil;
   uniforms.dirNuage.value = ciel.dirNuage;
   const { nuages } = teintes;
   if (!nuages) return;
+  for (const cle of ["haut", "bas"]) uniforms[`${cle}Ciel`].value.multiplyScalar(ciel.nuit);
+  uniforms.solCiel.value.copy(solVu(ciel));
+  // Le disque prend la couleur que l'air laisse au soleil : rouge et sans éclat au ras de l'horizon.
+  uniforms.teinteDuDisque.value.setRGB(1.00, 0.95, 0.86);
+  if (ciel.astre === ciel.versLeSoleil || ciel.hauteur > 0) uniforms.teinteDuDisque.value = teinter(uniforms.teinteDuDisque.value, soleilTransmis(ciel.hauteur));
+  uniforms.tAtmosphere.value = peindreLAtmosphere(cielSousLeSoleil(ciel.hauteur).table, ECLAT_DE_L_ATMOSPHERE);
   uniforms.couverture.value = nuages.couverture;
   uniforms.nuageLumiere.value.set(nuages.lumiere);
   uniforms.nuageOmbre.value.set(nuages.ombre);
   uniforms.nuageArgent.value.set(nuages.argent);
+}
+
+// Le pays vu de haut, là où le dôme passe sous l'horizon : la terre au soleil du moment, et ce que la nuit en laisse.
+function solVu({ hauteur, nuit, vu }) {
+  return teinter(new THREE.Color(CIEL.sol), sousLeSoleil(hauteur).recue, 0.8 * (1 - nuit)).add(new THREE.Color(vu.sol).multiplyScalar(nuit));
 }
 
 export function domeVu(renderer, rayon) {
@@ -397,10 +481,12 @@ export function environnement(renderer, ciel) {
 
 export const peindreDome = (domeVu, ciel) => peindre(domeVu, ciel.vu, ciel);
 
-// Le voile est tiré du ciel de jour ; la couleur de la brume le ramène à celui du moment.
-export function teinterAir(brume, ciel) {
-  const jour = new THREE.Color(VU.bas), voulu = ciel.vu.bas;
-  brume.color.setRGB(voulu.r / jour.r, voulu.g / jour.g, voulu.b / jour.b);
+/** Le voile rejoint au loin le dôme peint : même horizon, même zénith. */
+export function teinterAir(ciel) {
+  const { horizons, zenith } = cielSousLeSoleil(ciel.hauteur);
+  const vu = (rvb, deNuit) => rvb.map((v, c) => v * ECLAT_DE_L_ATMOSPHERE + ciel.nuit * deNuit[c]);
+  const bas = new THREE.Color(ciel.vu.bas).toArray(), haut = new THREE.Color(ciel.vu.haut).toArray();
+  peindreLAir({ versLeSoleil: ciel.versLeSoleil, horizons: horizons.map((h) => vu(h, bas)), zenith: vu(zenith, haut), sol: solVu(ciel).toArray() });
 }
 
 const litteral = (c) => `vec3(${c.map((x) => x.toFixed(4)).join(", ")})`;
@@ -409,7 +495,8 @@ const litteral = (c) => `vec3(${c.map((x) => x.toFixed(4)).join(", ")})`;
 // étoffes, figurants — passe par le même air, et `scene.fog = null` l'éteint encore.
 // Le rayon vient de la position vue, que toute matière écrit, skinnée ou non.
 export function brumer(scene) {
-  const teinte = (hex) => litteral(new THREE.Color(hex).toArray());
+  for (const { uniforms } of Object.values(THREE.ShaderLib)) if (uniforms.fogColor) uniforms.uAirDuCiel = AIR_DU_CIEL;
+  teinterAir(cielDu("jour"));
   Object.assign(THREE.ShaderChunk, {
     fog_pars_vertex: "#ifdef USE_FOG\nvarying vec3 vRayonAir;\n#endif",
     fog_vertex: "#ifdef USE_FOG\nvRayonAir = mvPosition.xyz * mat3(viewMatrix);\n#endif",
@@ -418,7 +505,7 @@ export function brumer(scene) {
         uniform float fogDensity;
         uniform vec3 fogColor;
         varying vec3 vRayonAir;
-        ${DEGRADE}
+        ${CIEL_DERRIERE}
         vec3 voiler(vec3 couleur, vec3 rayon){
           float longueur = length(rayon);
           vec3 d = rayon / max(longueur, 1e-4);
@@ -431,9 +518,8 @@ export function brumer(scene) {
             + max(longueur - ${AIR.aLHorizon.depuis.toFixed(1)}, 0.0) * ${AIR.aLHorizon.densite.toExponential(2)};
           float transmis = exp(-epaisseur)
             * (1.0 - smoothstep(${AIR.effacement[0].toFixed(1)}, ${AIR.effacement[1].toFixed(1)}, longueur));
-          float versSoleil = dot(d, ${litteral(SOLEIL.toArray())});
-          vec3 ciel = fogColor * degradeCiel(d.y, max(versSoleil, 0.0), ${teinte(VU.haut)}, ${teinte(VU.bas)},
-                                 ${teinte(VU.sol)}, ${VU.ambiance.toFixed(3)}, ${VU.horizon.toFixed(3)}, ${litteral(VU.halo)});
+          float versSoleil = dot(d, uAirDuCiel[0]);
+          vec3 ciel = fogColor * cielDerriere(d);
           float cote = versSoleil * 0.5 + 0.5;
           vec3 air = mix(${litteral(AIR.froid)}, ${litteral(AIR.chaud)}, cote * cote);
           return mix(ciel * mix(vec3(1.0), air, transmis), couleur, transmis);

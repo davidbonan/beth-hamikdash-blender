@@ -44,7 +44,8 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_photographier_la_pose.py` | `python3 … <face\|dos\|volume> <pose>` : **payant** (fal.ai, 0,15 / 0,15 / 0,40 $), accord d'abord ; regarder chaque sortie en grand avant la suivante | `modele/figurants/poses/<pose>.{face.jpg,dos.jpg,json}`, `render/realisme/poses_brutes/<pose>.glb` |
 | `modele/beit_hamikdash_caler_la_pose.py` | `-b --factory-startup -P … -- <volume brut.glb> <pose>` : caméras et accroches d'une nouvelle pose, ~40 s ; avant `modele/beit_hamikdash_prendre_en_pose.py` | `modele/figurants/poses/<pose>.reperes.json` |
 | `modele/beit_hamikdash_prendre_en_pose.py` | `-b --factory-startup -P … -- render/realisme/poses_brutes/<pose>.glb <pose>` : figurant pris en pose, ~50 s ; avant `modele/beit_hamikdash_figures.py` | `modele/figurants/poses/<pose>.glb` |
-| `modele/beit_hamikdash_sondes.py` | `-- <troupe>[:<concept>]` : lumière cuite à la place de chaque figurant, ~1 min par figurant pris en pose ; après un déplacement, une retouche de lumière ou `modele/beit_hamikdash_prendre_en_pose.py` (l'atlas change) | clés `lumiere` et `cartes` de `visite/<troupe>.json`, `visite/lumiere_des_figurants/*.webp` |
+| `modele/beit_hamikdash_sondes.py` | sous le verrou de cuisson, `-- <troupe>[:<concept>]` : lumière cuite à la place de chaque figurant, ~1 min par figurant pris en pose ; après un déplacement, une retouche de lumière ou `modele/beit_hamikdash_prendre_en_pose.py` (l'atlas change) | clés `lumiere` et `cartes` de `visite/<troupe>.json`, `visite/lumiere_des_figurants/*.webp` |
+| `modele/beit_hamikdash_atmosphere.py` | le ciel de chaque hauteur de soleil, calculé hors de Blender, que `visite/atmosphere.js` lit | `visite/atmosphere.bin`, `visite/atmosphere.json` |
 | `modele/beit_hamikdash_seir.py` | le bouc émissaire de Kippour, champ de distance polygonisé comme le bœuf (outillage commun : `modele/beit_hamikdash_champ.py`), que les figures posent à côté du Cohen Gadol | `modele/seir.blend` |
 | `modele/beit_hamikdash_shor.py` | le bœuf de bronze des douze qui portent le Yam, champ de distance polygonisé (tronc lofté, membres os par os, sabots fendus), que le blockout lit et pose douze fois | `modele/shor.blend` |
 | `modele/beit_hamikdash_keruvim.py` | les deux keruvim de la kaporet, corps MakeHuman agenouillés et ailes plumées, que le blockout lit | `modele/keruvim.blend` |
@@ -53,6 +54,7 @@ sauvegarder, il faut donc chaîner blockout, caméras et export dans la même in
 | `modele/beit_hamikdash_plan.py` | dessine le plan de la visite à plat : polygones par catégorie, coupes | `visite/plan.json` |
 | `modele/beit_hamikdash_plan_de_la_ville.py` | `python3 …`, sans Blender : la vieille ville sur le plan, ses rues et leurs noms, depuis `modele/pays/` (`beit_hamikdash_pays.py -- --noms` les retire d'OpenStreetMap) | `visite/plan_de_la_ville.json` |
 | `modele/beit_hamikdash_vie_de_la_ville.py` | `python3 …`, ~5 s : étals, linge, lanternes, arcs et chemins des passants, entre les façades d'OSM ; à relancer si `modele/pays/` change | `visite/vie_de_la_ville.json` |
+| `modele/beit_hamikdash_avodot.py` | les avodot du jour ; d'abord `-b modele/beit_hamikdash.blend … -- --relever SOL.npz` (une fois, après une retouche du Temple), puis `-b … -- --sol SOL.npz [--planche DOSSIER] [--exporter] <avoda>…`, de 5 s à 2 min par avoda, six instances à la fois au plus | `visite/avodot/<avoda>.glb`, `visite/avodot.json` |
 | `modele/beit_hamikdash_marcheur.py` | le cohen de la vue à la 3ᵉ personne : pas, course et attente, ~8 s | `visite/marcheur.glb` |
 | `modele/beit_hamikdash_passants.py` | les passants de la vieille ville, tous juifs, ~10 s | `visite/passants.glb` |
 | `modele/beit_hamikdash_sondes_du_sol.py` | sous le verrou de cuisson, ~2 min 30 : la lumière que le marcheur reçoit en chaque point du Har HaBayit ; après une retouche de lumière ou du décor | `visite/lumiere_du_sol.json` |
@@ -79,7 +81,7 @@ modele/blockout/
 modele/figurants/
   matieres · etoffes (MPFB) · corps (Gabarit, Humain) · maillage · habillage · ustensiles
   mise_en_scene (gestes, reperes, Accessoire) · bigdei_kehouna · tenues (levi, fidele)
-  danse · role (Role, Objet et les rôles partagés) · betes (seir, par, seh) · animation
+  danse · role (Role, Objet et les rôles partagés) · betes (seir, par, seh) · shechita · animation
   troupes/      figures · figures_tamid · figures_kippour · … · figures_nazir
 ```
 
@@ -95,7 +97,7 @@ modele/figurants/
 - Les figurants : une troupe = un module de `modele/figurants/troupes/`, qui porte ses rôles
   (`roles_kippour()`…) ; la table `TROUPES` et `main()` restent dans
   `modele/beit_hamikdash_figures.py`. Ce que deux troupes partagent descend dans un module commun
-  (`role`, `mise_en_scene`, `ustensiles`, `betes`), jamais d'une troupe à l'autre — seule
+  (`role`, `mise_en_scene`, `ustensiles`, `betes`, `shechita`), jamais d'une troupe à l'autre — seule
   `troupes/figures`, la visite libre, reprend ses rôles au tamid.
 
 ## Où atterrissent les sorties
@@ -278,7 +280,7 @@ Neuf troupes (`TROUPES`) ; la visite libre charge `figures`, chaque parcours la 
 | Troupe | Rôles | Qui |
 |---|---|---|
 | `figures` | `roles_de_la_visite()`, 5 | la zerika, deux Léviim, un anshei ma'amad, le Lévi de garde à Nikanor |
-| `figures_tamid` | `roles_du_tamid()`, 22 | les gestes du tamid du matin, douze Léviim, deux enfants, deux anshei ma'amad |
+| `figures_tamid` | `roles_du_tamid()`, 32 | les gestes du tamid du matin, la she'hita et la birkat cohanim, douze Léviim, deux enfants, deux anshei ma'amad, le Lévi de garde ; aussi la troupe de la visite libre, à l'heure de chacun (`visite/journee.json`) |
 | `figures_kippour` | `roles_kippour()`, 41 | le Cohen Gadol une fois par étape du seder ha'avoda — habits d'or (`bigdei_zahav_*`) ou de lin (`bigdei_lavan_*`), taureau (`modele/shor.blend`), boucs (`modele/seir.blend`), kalpi, ma'hta, mizrak, sefer —, les anciens du Beit Din et ceux de la kehouna, les tenants du drap, le segan et le chef de maison, ceux qui passent le rouleau, cinq cohanim et sept Israélites prosternés, la langue d'écarlate de l'Oulam, rouge puis blanche (deux `Objet`) |
 | `figures_shoeva` | `roles_shoeva()`, 26 | la nuit de l'Ezrat Nashim : Léviim des quinze marches, trompettes, ronde aux torches |
 | `figures_pessah` | `roles_pessah()`, 37 | le korban Pessa'h : le deuxième groupe et ses agneaux, les rangées de bazikhin d'or et d'argent, la she'hita et le sang de main en main, le Hallel des Léviim, les crochets et la baguette, le magis, le troisième groupe assis sur le 'Heil |

@@ -8,16 +8,16 @@ import { PROFIL } from "./qualite.js";
 // `neutre` est celui que mesure le banc.
 export const ETALONNAGES = {
   neutre: { froid: new THREE.Color(0.94, 0.97, 1.06), chaud: new THREE.Color(1.00, 1.00, 0.99), saturation: 1, contraste: 0.25, vignette: 0.12 },
-  cour: { froid: new THREE.Color(0.89, 0.97, 1.11), chaud: new THREE.Color(1.02, 1.00, 0.97), saturation: 1, contraste: 0.42, vignette: 0.26 },
+  cour: { froid: new THREE.Color(0.89, 0.97, 1.11), chaud: new THREE.Color(1.02, 1.00, 0.97), saturation: 1, contraste: 0.36, vignette: 0.14 },
   or: { froid: new THREE.Color(1.01, 0.94, 0.98), chaud: new THREE.Color(1.07, 0.99, 0.86), saturation: 0.95, contraste: 0.42, vignette: 0.50 },
-  nuit: { froid: new THREE.Color(0.86, 0.97, 1.16), chaud: new THREE.Color(1.05, 1.00, 0.92), saturation: 1, contraste: 0.25, vignette: 0.45 },
+  nuit: { froid: new THREE.Color(0.86, 0.97, 1.16), chaud: new THREE.Color(1.05, 1.00, 0.92), saturation: 1, contraste: 0.25, vignette: 0.30 },
 };
 const HALO_DE_LA_SALLE = { seuil: 0.9, gain: 1.6 };
 // Le halo rouge de la pellicule : la lumière que le support renvoie dans la couche rouge, sur les seuls niveaux larges du halo.
 const HALO_BLANC = new THREE.Vector3(1, 1, 1);
 const HALO_ROUGE = [HALO_BLANC, HALO_BLANC, new THREE.Vector3(2.0, 1.2, 1), new THREE.Vector3(3.0, 1.4, 1), new THREE.Vector3(3.5, 1.5, 1)];
-// L'air des cours tourné vers le soleil se dore, sans s'épaissir.
-const AIR_NEUTRE = new THREE.Color(1, 1, 1), AIR_DORE = new THREE.Color(1.20, 0.95, 0.62);
+// L'air des cours tourné vers le soleil se dore, sans s'épaissir ; au soleil couchant, déjà orange, il ne prend que la moitié de sa teinte : à plein, toute la cour tournait au sépia.
+const AIR_NEUTRE = new THREE.Color(1, 1, 1), AIR_DORE = new THREE.Color(1.10, 0.98, 0.82), PART_DU_COUCHANT = 0.5;
 // La nuit, la porte ne donne que le feu de l'autel, déjà orange : elle traîne moins, et sans être teintée deux fois.
 const ECLAT_DE_LA_PORTE = { jour: new THREE.Vector3(1.0, 0.70, 0.42).multiplyScalar(0.32), nuit: new THREE.Vector3(1.0, 0.85, 0.70).multiplyScalar(0.18) };
 
@@ -78,7 +78,7 @@ export function lueursDeCinema({ nuees, jourDeLaPorte, feu, tFeu, halo, airEclai
   return {
     regler,
     eclairerLAir(versLAstre, teinte, eclat) {
-      teinteDeLAir.set(teinte);
+      teinteDeLAir.set(AIR_NEUTRE).lerp(teinte, PART_DU_COUCHANT);
       poussieresDesRais?.tournerVers(versLAstre);
       regler({ eclatDeLAir: eclat });
     },

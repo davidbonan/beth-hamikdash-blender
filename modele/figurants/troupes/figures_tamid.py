@@ -1,15 +1,20 @@
+from mathutils import Matrix, Vector
+
 import beit_hamikdash_gestes as G
 from beit_hamikdash_visite import Z_AZ, Z_BAT
 from blockout.primitives.parametres import Z_MAARAKHA
 
+from ..betes import DEMI_EPAISSEUR_DU_SEH, poser_seh, seh_akoud
 from ..corps import Gabarit, _alea
-from ..habillage import lier
+from ..genere import plier_la_robe
+from ..habillage import lier, porter
 from ..maillage import Maillage
 from ..matieres import bois, metal
-from ..ustensiles import MACHTA_DE_CHAQUE_JOUR, machta
-from ..mise_en_scene import BATTEMENT, MESURES, ecouter, priere, repere_vers
+from ..ustensiles import MACHTA_DE_CHAQUE_JOUR, machta, mizrak
+from ..mise_en_scene import BATTEMENT, MESURES, Accessoire, dans_la_poigne, ecouter, priere, repere_vers, vers_la_figure
+from ..shechita import RAYON_DU_MANCHE_DE_SAKIN, baisse_les_mains_autour, sakin, shechita
 from ..tenues import fidele
-from ..role import LEVIIM_INSTRUMENTS, Role, _levi, cohen_en_pose, role_en_pose
+from ..role import LEVIIM_INSTRUMENTS, Role, _levi, _un_cohen, cohen_en_pose, role_en_pose
 
 # Sur le palier de la pierre de la Menora (Tamid 3:9 ; kelim.py), les orteils à son bord, les doigts de la main droite à la
 # mèche de la première lampe au nord du milieu quand il regarde l'ouest.
@@ -45,6 +50,64 @@ def _shomer_levi():
     return role_en_pose("shomer_levi", "shomer_levi", (17.0, 4.0, Z_AZ), 0.0, duree=24.0)
 
 
+# « רֹאשׁוֹ לַדָּרוֹם וּפָנָיו לַמַּעֲרָב, הַשּׁוֹחֵט עוֹמֵד בַּמִּזְרָח וּפָנָיו לַמַּעֲרָב. שֶׁל שַׁחַר הָיָה נִשְׁחָט עַל קֶרֶן צְפוֹנִית מַעֲרָבִית, עַל טַבַּעַת שְׁנִיָּה » (Tamid 4:1) :
+# le premier anneau de la deuxième rangée (le Mefaresh). La visite les mène au coin nord-est pour celui du soir.
+GORGE_DU_TAMID = (-50.0, 18.6, Z_AZ)
+# Ce que tient celui qui l'a gagné, « מִי שֶׁזָּכוּ בָּאֵבָרִים אוֹחֲזִים בּוֹ » : une patte avant contre une patte arrière.
+PATTES_DU_TAMID = (-51.05, 19.45, Z_AZ)
+SHOCHET_DU_TAMID, MEKABEL_DU_TAMID, OHEZ_DU_TAMID = (-48.6, 18.6, Z_AZ), (-51.0, 17.85, Z_AZ), (-52.1, 20.1, Z_AZ)
+
+
+def _shechitat_hatamid():
+    def vers(ou, cap, point, sol, hauteur):
+        return vers_la_figure(ou, cap, point, sol) + Vector((0.0, 0.0, hauteur))
+
+    def gorge(a_ou_h):
+        return vers(SHOCHET_DU_TAMID, 180.0, GORGE_DU_TAMID, a_ou_h.sol, DEMI_EPAISSEUR_DU_SEH)
+
+    def coupe(a_ou_h):
+        return vers(MEKABEL_DU_TAMID, 37.0, GORGE_DU_TAMID, a_ou_h.sol, 0.05) + Vector((0.0, 0.10, 0.0))
+
+    def batir_le_shochet():
+        h = _un_cohen("shechitat_hatamid_1")
+        poser_seh(h, "shechitat_hatamid_1_seh", seh_akoud(gorge(h)))
+        return plier_la_robe(h)
+
+    def batir_le_mekabel():
+        h = plier_la_robe(_un_cohen("shechitat_hatamid_2"))
+        or_ = Maillage()
+        mizrak(or_, Matrix.Translation(coupe(h)))
+        porter(h, or_, "shechitat_hatamid_2_mizrak")
+        return h
+
+    def role(k, batir, geste, ou, cap):
+        return Role(f"shechitat_hatamid_{k}", "shechitat_hatamid", batir, geste, ou, cap, famille="cohanim")
+
+    return [role(1, batir_le_shochet, lambda h, a, horloge, t: shechita(gorge(a))(h, a, horloge, t), SHOCHET_DU_TAMID, 180.0)._replace(
+                accessoires=(Accessoire("sakin", sakin, dans_la_poigne("r", RAYON_DU_MANCHE_DE_SAKIN)),)),
+            role(2, batir_le_mekabel, lambda h, a, horloge, t: baisse_les_mains_autour(coupe(a), 0.10, 0.05)(h, a, horloge, t), MEKABEL_DU_TAMID, 37.0),
+            role(3, lambda: plier_la_robe(_un_cohen("shechitat_hatamid_3")),
+                 lambda h, a, horloge, t: baisse_les_mains_autour(vers(OHEZ_DU_TAMID, -32.0, PATTES_DU_TAMID, a.sol, 0.12), 0.045, 0.02)(h, a, horloge, t),
+                 OHEZ_DU_TAMID, -32.0)]
+
+
+# « וּבַמִּקְדָּשׁ עַל גַּבֵּי רָאשֵׁיהֶן » (Tamid 7:2) : les mains plus hautes que la tête, les paumes vers le peuple.
+def nesiat_kapayim(h, a, horloge, t):
+    def main(cote, s):
+        au_dessus = a.au("spine_03", Vector((0.17 * s, -0.17, h.z_tete + 0.05 + 0.01 * horloge.onde(t, 5.3))))
+        return [G.bras(a, cote, au_dessus, lambda poses: a.dans("spine_03", poses, Vector((s, -0.15, -0.45)))),
+                G.paume(a, cote, G.DEVANT - G.HAUT * 0.3), G.doigts(a, cote, 0.04, 0.05)]
+    return G.composer(G.debout(a, horloge, t, _alea(h.nom, 5), regard=0.0), G.tete(flexion=0.12), *main("l", 1.0), *main("r", -1.0))
+
+
+# « בָּאוּ וְעָמְדוּ עַל מַעֲלוֹת הָאוּלָם » (Tamid 7:2) : sur la plus haute, face au peuple. Leur nombre : CHOIX.
+def _birkat_cohanim():
+    def debout(k, y):
+        nom = f"birkat_cohanim_{k + 1}"
+        return Role(nom, "birkat_cohanim", lambda: _un_cohen(nom), nesiat_kapayim, (-73.6 + 0.5 * _alea(nom, 6), y, Z_BAT), 0.0, famille="cohanim")
+    return [debout(k, y) for k, y in enumerate((-7.0, -4.2, -1.4, 1.4, 4.2, 7.0))]
+
+
 # Chaque figure fait un geste du tamid du matin, à l'endroit que la Mishna lui donne ; son nom est son concept.
 def roles_du_tamid():
     return [
@@ -68,7 +131,7 @@ def roles_du_tamid():
         Role("anshei_maamad_2", "anshei_maamad",
              lambda: fidele("anshei_maamad_2", "costume", Gabarit(1.69, age=0.85, peau="old_caucasian_male"), gris=True),
              ecouter, (-5.5, 24.0, Z_AZ), 186.0),
-    ]
+    ] + _shechitat_hatamid() + _birkat_cohanim() + [_shomer_levi()]
 
 
 VUES = [

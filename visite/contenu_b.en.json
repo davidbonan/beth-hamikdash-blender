@@ -506,6 +506,43 @@
     ],
     "note": "Adopted: the anonymous view of the mishna (Middot 4:6) — a parapet of three amot and a kaleh orev of one ama. Set aside: R. Yehuda, for whom the parapet is four amot and the kaleh orev is not counted."
   },
+  "tefahot": {
+    "nom": "Tefachot (the Cornice)",
+    "translit": "Tefachot",
+    "resume": "The cornice of the building. Where a ceiling rests its beams, the stones project from the wall: one under each beam end, then a ledge running unbroken around the building. One is seen at the top, below the parapet, and a second at mid-height of the main body, at the ceiling of the lower hall.",
+    "cotes": [
+      "at the ceiling of the lower hall, at 46 amot, and below the roof, from 91 to 96",
+      "projection of the ledge: 1.6 amot"
+    ],
+    "sources": [
+      {
+        "oeuvre": "Melakhim I",
+        "ref": "7:9",
+        "citation": "וּמִמַּסָּד עַד הַטְּפָחוֹת"
+      },
+      {
+        "oeuvre": "Radak sur Melakhim I",
+        "ref": "7:9",
+        "citation": "האבנים שמניחין ראשי הקורות עליהם יוצאים חוץ לכותל כמדת טפח מבית ומחוץ"
+      },
+      {
+        "oeuvre": "Ralbag sur Melakhim I",
+        "ref": "7:9",
+        "citation": "בטור העליון אשר עליו תושם התקרה יוציאו האבנים יותר מהשער כמדת טפח או יותר מעט"
+      },
+      {
+        "oeuvre": "Metsoudat David sur Melakhim I",
+        "ref": "7:9",
+        "citation": "כעין לבזבז בשעור טפח, בולט מהכותל אצל התקרה, והוא מתפארת המלאכה"
+      },
+      {
+        "oeuvre": "Middot",
+        "ref": "4:6",
+        "citation": ""
+      }
+    ],
+    "note": "Adopted: the reading of Radak, Ralbag and Metzudat David, for whom the tefachot are stones projecting at the level of the ceiling, outside as well as inside. Set aside: Rashi (I Kings 7:9), for whom the word means the beam itself. The verse describes the buildings of Solomon. Choice of the visit: several steps instead of a single tefach, the curve and spacing of the corbels, following “one embellishes it as much as one can” (Rambam, Beit HaBechira 1:11)."
+  },
   "menora": {
     "nom": "Menora",
     "translit": "Menora",

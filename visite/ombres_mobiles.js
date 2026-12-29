@@ -1,6 +1,7 @@
 // Le décor ne bouge pas : sa carte d'ombre au soleil se garde, et ne se refait que lorsque la fenêtre glisse. Ce qui marche se trace par-dessus, à chaque image, sur une copie :
 // refaite entière pour un seul cohen, elle coûtait deux fois l'image à un téléphone.
 import * as THREE from "three";
+import { grefferSurLesOmbres } from "./passe_des_ombres.js";
 import { PROFIL } from "./qualite.js";
 
 function paraitDansLaScene(maillage) {
@@ -35,7 +36,7 @@ export function ombresMobiles({ renderer, scene, soleil, tuilesMobiles, troupePr
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   }
 
-  const tracer = renderer.shadowMap.render.bind(renderer.shadowMap);
+  let tracer = null;
 
   function tracerLeDecor(oeil) {
     const caches = mobiles().filter(({ visible }) => visible);
@@ -72,7 +73,8 @@ export function ombresMobiles({ renderer, scene, soleil, tuilesMobiles, troupePr
     ombre.map = decor ?? copie;
   }
 
-  renderer.shadowMap.render = (lampes, vue, oeil) => {
+  grefferSurLesOmbres(renderer, (passe, lampes, vue, oeil) => {
+    tracer = passe;
     const suspendues = !renderer.shadowMap.autoUpdate && !renderer.shadowMap.needsUpdate;
     if (suspendues || !lampes.includes(soleil)) return tracer(lampes, vue, oeil);
     if (vue !== scene) return tracerUnLot(lampes, vue, oeil);
@@ -82,7 +84,7 @@ export function ombresMobiles({ renderer, scene, soleil, tuilesMobiles, troupePr
     demandee = false;
     if (porteurs.length) tracerPardessus(porteurs, oeil);
     else ombre.map = decor;
-  };
+  });
 
   return {
     confier(maillages) { for (const maillage of maillages) confies.add(maillage); },

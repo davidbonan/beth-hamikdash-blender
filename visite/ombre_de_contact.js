@@ -27,17 +27,32 @@ function clarteDuLieu(faces) {
   return [[0, 1], [4, 5]].map(([a, b]) => (recu[a] - recu[b]) / Math.max(recu[a] + recu[b], 1e-4));
 }
 
-const plusLourd = (attribut, i) => [0, 1, 2, 3].reduce((fort, k) => (attribut.getComponent(i, k) > attribut.getComponent(i, fort) ? k : fort), 0);
+const enBrut = (attribut) => (attribut.isInterleavedBufferAttribute
+  ? { array: attribut.data.array, pas: attribut.data.stride, depart: attribut.offset } : { array: attribut.array, pas: attribut.itemSize, depart: 0 });
+// Le rang de l'os qui porte le plus chaque sommet, relevé une fois par maille : les corps d'une troupe la partagent.
+const porteursParMaille = new WeakMap();
+function porteursDe(geometry) {
+  if (porteursParMaille.has(geometry)) return porteursParMaille.get(geometry);
+  const os = enBrut(geometry.attributes.skinIndex), poids = enBrut(geometry.attributes.skinWeight);
+  const porteurs = Uint16Array.from({ length: geometry.attributes.position.count }, (_, i) => {
+    const p = i * poids.pas + poids.depart;
+    let fort = 0;
+    for (let k = 1; k < 4; k++) if (poids.array[p + k] > poids.array[p + fort]) fort = k;
+    return os.array[i * os.pas + os.depart + fort];
+  });
+  porteursParMaille.set(geometry, porteurs);
+  return porteurs;
+}
 
 // Les points de la maille que portent surtout ces os, dans la pose du moment.
 function chairDe(figurant, os) {
   const points = [];
   figurant.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    const { position, skinIndex, skinWeight } = o.geometry.attributes;
-    const rangs = new Set(os.map((un) => o.skeleton.bones.indexOf(un)));
-    for (let i = 0; i < position.count; i++)
-      if (rangs.has(skinIndex.getComponent(i, plusLourd(skinWeight, i)))) points.push(o.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(o.matrixWorld));
+    const [talon, avant] = os.map((un) => o.skeleton.bones.indexOf(un));
+    porteursDe(o.geometry).forEach((porteur, i) => {
+      if (porteur === talon || porteur === avant) points.push(o.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(o.matrixWorld));
+    });
   });
   return points;
 }

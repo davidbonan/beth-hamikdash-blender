@@ -692,6 +692,153 @@ La revue de fin de P0 retient le soleil à 25° et autorise la recuisson et P1 s
 - Première version en ligne : la page tombait sur un vrai iPhone. Les cartes de lumière de `haute`, brutes, y prenaient 370 Mo ; encodées en ASTC sur tactile, comme en `basse`, l'Azara passe de 1 131 à 931 Mo en marche et de 1 283 à 1 083 au repos. 20 arrêts et départs sous `?budget=1100` sans perte de contexte.
 - Non vérifié : que la mémoire était bien la cause de la chute, et le rythme d'un vrai iPhone à 3.
 
+## Le ciel, l'ombre, la journée et le sommet (27 décembre 2026)
+
+Scène reconstruite et toutes les cartes recuites : 107 (98 avant), 40 min, aucune erreur de mémoire graphique. Lumière du sol et des figurants du tamid refaites ; ceux des autres services gardent la leur, l'écart mesuré sur les figurants qui n'ont pas bougé étant de 0 à 5 %.
+
+- **Ciel** : `modele/beit_hamikdash_atmosphere.py` écrit une table par hauteur de soleil (`atmosphere.bin`), `visite/atmosphere.js` la lit. Aube bleue et dure, brume brune à 17 h 30 : remplacées par le ciel calculé.
+- **Lumière d'une cour** : ce qu'elle reçoit du ciel ne compte plus la bande du couchant, que ses murs cachent (`FAITE_DES_MURS`). La carte cuite se teint moitié du ciel, moitié du soleil renvoyé, et perd ce dernier sous 14° de hauteur. Avant, l'ombre de 6 h 14 sortait orange.
+- **Œil dehors** : il s'ouvre d'un demi-diaphragme au plus quand la cour est à l'ombre (`CLE_DEHORS`). Luminance mesurée au Doukhan à 8 h : 0,18 contre 0,52 devant la façade.
+- **Feu de l'autel** : il s'efface quand le crépuscule civil le couvre. Ses ombres prennent seize prises sur un disque, chacune comparée au plan de la face ; three en prenait neuf dans un demi-texel. Le filet de lumière au pied de l'autel venait de faces arrière seules dans la carte d'ombre : la chaux y projette ses deux faces.
+- **Fumée** : seuil des volutes élargi de 0,35 à 0,80, densité de 1,1 à 1,5.
+- **Marbres** : une teinte par pierre, vert et bleu rapprochés du blanc : essayé, puis retiré à la demande. La façade garde sa houle et ses couleurs.
+- **Troisième personne** : plus de bouton ni de touche V. Le cohen marche devant dès qu'il y a la place ; la vue rentre dans ses yeux à l'étroit, au bâtiment, aux stations et hors du Har HaBayit.
+- **Repos** : l'image fine se fond en 0,5 s ; elle arrivait en une image. Finesse mesurée (laplacien moyen) : 10,8 → 14,7 d'un coup avant, 10,1 → 13,7 en rampe après.
+- **Journée** : 24 h en 28 min, vingt services, sept chemins de cohanim. Clarté d'une même vue relevée tous les dixièmes d'heure : pas de saut. Chemins : pas d'obstacle à 35 cm, pas de marche de plus de 35 cm, de 0,7 à 1,3 m/s.
+- **Temps d'image** pendant que l'heure passe (haute, densité 2, un Blender tournant à côté) : médiane 16 à 20 ms, comme à l'heure arrêtée.
+- **Sommet** : voir la fiche, §8a.
+- **Blockout** : `_sol_bati` (`modele/blockout/pays/ville.py`) lançait un rayon par angle de maison sur toute la scène. Un seul arbre de triangles le remplace : 36 s au lieu d'une vingtaine de minutes, les 171 tuiles de la ville identiques au sommet près.
+
+### Seconde passe : soixante-dix-huit lieux regardés un à un
+
+- **Couleur de l'œil** : il s'accoutumait à la clarté, pas à la teinte ; les chambres à lampes restaient orange ou olive. `adaptation.js` lit aussi le rouge et le bleu de l'image et en rend 55 %. Chroma de la pierre au soleil : 15. Lishkat HaGazit : 23,5 → 14.
+- **Taches arc-en-ciel** des chambres sombres : le WebP à perte partage sa couleur entre pixels voisins, et une île sombre prend celle d'une île claire. Cartes rangées en racine, et sans perte pour les salles. Le premier choix ne protégeait que les cartes des meubles ; les murs de ces salles sont dans celles de l'Azara, de l'Ezrat Nashim et du sol du Har HaBayit (`SALLES_ET_LEURS_MURS`, `beit_hamikdash_occlusion.py`). Écart de teinte dans le sombre contre la lumière brute de Cycles : 0,22 à 0,29 → 0,03. Poids : 3,4 Mo de plus pour quarante-cinq cartes ; `visite/lumiere/` passe en tout de 10,1 à 15,9 Mo. Le tout sans perte en aurait coûté 9 de plus.
+- **Lieux noirs** : les ta'im, la mesiba, la fosse des Shitin et l'aliya n'avaient pas de lampe, ou celle d'un autre lieu. La vue de l'aliya déposait à la cote 46, dans le vide du beit dilfa, au lieu de 51 ; les autres vues ont été sondées au rayon, aucune autre n'est fausse.
+- **Nuit** : la pierre ne renvoyait rien du feu de l'autel, et tout ce qu'il n'éclairait pas de face était noir. `retourDuFeu` (`matieres.js`) l'ajoute à la lumière cuite des cours, pas au sanctuaire.
+- **Beit HaMoked** : les foyers passent de 16 à 5 candelas. Sa carte est recuite.
+- **Ronds** : un cercle ne s'écarte plus de plus de 2,5 mm du vrai (`_pans`, `volumes.py`) ; huit pans et moins restent voulus. Scène : 1,85 → 1,94 million de faces.
+- **Objets refaits** : chaudron des nazirs posé sur deux barres, tas de sel au talus du sel, billots ronds, literie molle, couvre-joint de la porte Tadi.
+- **Petites pièces sans carte** (niche de Bilga, tablettes, tables de l'Oulam, cendres et sel de l'autel) : blanches ou noires dans la pénombre. Elles ont maintenant leur carte.
+- **Rejoués** : les neuf parcours, station par station, page vivante ; les profils basse, minimale et sobre sur six vues, puis de nuit après la cuisson.
+- **Deux Cycles à la fois** saturent la mémoire graphique : Metal écrit « Insufficient Memory » et la carte sort noire, code de sortie 0. Quatre Léviim y sont passés ; refaits seuls. `beit_hamikdash_sondes.py` prend maintenant le verrou de cuisson, et donne une carte partagée à toutes les troupes qui la montrent.
+- **Billot de la Lishkat HaEtzim** : une facette d'écorce trop fine pour la carte lisait sa lumière sous le billot, donc du noir. Vingt texels éclairés à la main dans `lishkat_haetzim.webp` ; dans `volumes.py`, le billot n'a plus de dessous, et la prochaine reconstruction s'en passera. La scène et la visite actuelles l'ont encore.
+- **Bande tachetée au bas des murs du Beit HaTevila** : là avant, là encore. Elle demande une carte de l'Ezrat Nashim plus fine.
+- **Refaits après la cuisson** : `lumiere_du_sol.json`, `figures_tamid.json` et ses cartes, `niveaux.bin`, `visibilite.json` (485 tuiles d'architecture, 96 de mobilier) et `visibilite_ville.json`. Voilé à tort : 11 tuiles sur 194 061, de 400 points au hasard.
+- **Parcours** : les neuf rejoués, 70 stations photographiées.
+- **Écart à Cycles**, version commitée puis recuite, même référence, huit cadrages : 9,6 → 9,7 en moyenne, inchangé. Kiyor 6,4 → 7,5 : un cohen s'y lave maintenant, que Cycles n'a pas. Azara nord 9,6 → 8,7. Dossiers `recuisson_avant` et `recuisson_apres`.
+- **Poids** au profil basse, 25 s après l'ouverture : 82 → 109 Mo, dont 18,4 pour `figures_tamid.glb`, que la journée charge pour chaque visiteur.
+- **Safari, iPhone 17 simulé** : aucune erreur ni contexte perdu, 17 à 24 ms par image comme avant ; mémoire GPU 600 → 646 Mo, WebContent 645 → 714 Mo. Pas de vrai téléphone.
+- **Un seul jeu de nuanceurs pour le jour et la nuit** (`ombres.js`). Sur un vrai iPhone, le curseur poussé vers 22 h figeait l'image 7,8 s : la nuit ajoute douze lampes, three les déroule une à une, et chaque matière demandait un second nuanceur. Les lampes du soir sont maintenant dans une boucle à bornes fixes, arrêtée à la dernière allumée ; la Menora, l'Arche et les braises restent déroulées. Plus rien à préparer d'avance : 239 → 140 nuanceurs au téléphone, 261 → 152 sur ordinateur, `changement_de_lampes.js` ne sert plus.
+- **Essayé et écarté** : passer par une liste des lampes allumées, 25 à 65 % de plus par image au téléphone ; tout en boucle, jusqu'à 7 % le jour ; toutes les lampes à ombre déroulées, 3 s de plus à l'ouverture d'un ordinateur.
+- **Changer d'heure par étapes** (`eclairage.rejoindre`). Le reflet du ciel, puis la carte lointaine en quatre bandes tracées dans une seconde carte, un pas par image ; tout sert ensemble au dernier. Le vrai iPhone tombait à 4-5 images par seconde sous le curseur.
+- **Mesuré, deux versions à tour de rôle** : par image, −6 à +4 % le jour et −3 à −14 % la nuit. Safari simulé, visite chargée : 80 ms au pire en changeant d'heure, contre 190 à 230, et la nuit en moins de 0,3 s au lieu de 20. Ouverture à froid : 5,4 s des deux côtés dans Safari, 12,4 → 13,3 s sur ordinateur. Images identiques à quatre heures et cinq vues, hors fumée et flammes. Pas encore de vrai téléphone.
+- **Corrigé au passage** : la nuit de Sim'hat Beit HaShoéva, atteinte depuis une autre heure du soir, gardait au sol l'ombre des candélabres sous leurs propres lampes.
+
+### Charger la ville et les figurants sans à-coups (28 décembre 2026)
+
+- **Ce qui figeait.** Au téléphone, visite ouverte : le premier tracé de chaque matière (0,1 à 0,2 s, Metal la prépare à ce moment-là), les boîtes des figurants calculées sommet par sommet (0,8 s d'un bloc pour la grande troupe), leurs soixante images décodées ensemble (240 Mo), la ville maillée par tranches enchaînées.
+- **Un contexte à part n'y peut rien.** Safari sert tous ses contextes WebGL d'une seule file : tracer d'avance dans un second contexte, ou dans un ouvrier, retient l'affichage pareil (8 blocages pour 8 programmes dans les trois cas). Alléger les nuanceurs non plus : vidés de toute lumière, il reste 50 ms par matière. Restait à choisir le moment.
+- **Le moment** (`accalmie.js`, `coulisses.js`). Une matière entre quand l'image se pose, au plus tard après 0,9 s si elle manque sous les yeux, 4 s sinon. Elles se lient par six, puis se tracent une à une ; tracer pendant que d'autres se lient coûtait jusqu'à 1,3 s, la file de Metal les faisant passer avant.
+- **Le partage** (`fil.js`). Ville, arbres, lointain et figurants se partagent 6 ms par image. Les images se décodent dans un ouvrier, une à une, déjà réduites (`decodeur.js`). La boîte d'un figurant se lit sur 600 sommets par maille : 5 cm d'écart au plus.
+- **Mesuré à tour de rôle, Safari simulé, nuanceurs jamais vus.** En marche, sur 42 s : 34 et 38 images de plus de 0,1 s avant, 7 et 7 après ; 3,7 s perdues, puis 0,75. Aux pauses, l'inverse (11 et 19, puis 26 et 36) : c'est là qu'on les range. Pendant l'arrivée de la ville et de la grande troupe, un passage chacun : 0,37 s au pire, puis 0,20. Décor complet à 44 s, puis 48.
+- **Sans bouger**, rien ne change en nombre : 47 images longues des deux côtés dans Chromium bridé quatre fois, 0,77 s au pire puis 0,31.
+- **Pas vérifié** : un vrai téléphone, et la mémoire qu'il y gagne.
+
+### Les deux gels que le téléphone a nommés (28 décembre 2026)
+
+- **Relevé sur l'iPhone**, 71 s de visite, 42 gels, 9,2 s : 17 pour des arbres de collision (4,9 s, 0,78 au pire), 17 au changement d'heure (3 s, 0,38 au pire), 8 pour des matières et des figurants (1,3 s).
+- **Les arbres** (`collisions.js`). Construire celui d'une pièce entière coûte 3 ms par millier de triangles, et les chaînes de l'Oulam en ont 222 000. Il ne se construit plus que des lots de 500 triangles, là où un rayon passe. 260 rayons contre 501 maillages : aucun écart de réponse.
+- **L'heure.** Ce n'était pas la lumière, mais les cohanim qu'elle fait venir : la sphère de chaque corps calculée os par os au premier tracé, puis le relevé du sol sous leur chemin, qui construisait des arbres entiers. La sphère vient du fichier (`corps_en_mouvement.js`), les corps s'habillent et le sol se relève au fil des images (`fil.js`).
+- **Un piège.** La parokhet et les sculptures des murs sont recoupées à l'ouverture. Sans les retrier, 12 tuiles sur 485 ne se reconnaissaient plus, `visibilite.js` ne voilait plus rien, et la cadence tombait de moitié.
+- **Mesuré dans Chromium bridé dix-huit fois**, deux passages à tour de rôle. Changement d'heure : 10 et 9 images de plus de 0,2 s, puis aucune ; 0,6 s au pire, puis 0,19. En marche : 19 et 16 gels, puis 10 et 13 ; 0,49 s au pire, puis 0,26. Ouverture : 21,2 s, puis 19,3 à 19,6. Tout chargé, la cadence ne change pas.
+- **Sur l'iPhone ensuite**, qualité légère, 113 s, ville comprise : plus aucun gel d'arbre de collision (17 avant), 38 gels et 5,2 s en tout (42 et 9,2 s en 71 s avant), 0,46 s au pire. Ouverture à 9,3 s au lieu de 13.
+
+### L'heure retenue par le chargement (28 décembre 2026)
+
+- **Vu sur l'iPhone en qualité élevée** : aucun personnage ne bougeait. Leurs gestes suivent l'heure, et l'heure attendait la fin de tout le chargement : 107 s pour le décor, puis la ville. Elle passe maintenant dès le voile levé ; seules les sondes de reflet attendent encore la dernière matière. À 12 h 19 pendant le chargement, 2 corps sur 9 bougeaient, puis 9.
+- **Coût** dans Chromium bridé, un passage chacun : 14 gels puis 16 en légère, 5 et 5 en élevée.
+- **Après un changement de qualité**, l'horloge repartait à 8 h 07 ; elle reprend l'heure quittée.
+- **Services voisins** : deux flèches dans la fenêtre de l'heure. L'heure arrêtée, elles montrent quand même qui sert.
+- **Reste, en élevée** : 116 gels et 27 s en 120 s, dont 66 premiers tracés de matière (16 s) et 9 images où la mémoire monte de plus de 40 Mo d'un coup (4,3 s, 2,2 au pire).
+- **Pas vérifié** : ces changements sur l'iPhone.
+
+### Les arrêts de la qualité élevée (28 décembre 2026)
+
+- **Au premier arrêt**, le miroir du dallage s'allumait et toutes ses matières se préparaient dans la même image : 2,2 s de gel sur l'iPhone. Elles se préparent maintenant une à une, et le miroir s'allume ensuite.
+- **En marchant**, une matière cachée n'attendait que 0,9 s avant d'entrer, pour ne pas laisser de trou. Une doublure tient sa place (`doublures.js`) : la matière attend un arrêt, 8 s au plus si elle se voit, 20 s sinon.
+- **À froid dans Safari simulé**, la marche et les pauses de l'iPhone rejouées 40 s, sans Blender à côté, un passage chacun :
+
+| | Avant | Après |
+|---|---|---|
+| Pire gel | 1 636 ms | 213 ms |
+| Images de plus de 250 ms | 4 | 0 |
+| Images de plus de 100 ms en marche | 6 | 1 |
+| Temps gelé, en tout | 7,3 s | 5,7 s |
+
+- **Sur 108 s**, un passage chacun, un export Blender a pu gêner l'un ou l'autre : 21,0 puis 15,1 s de gel, 2,2 puis 0,5 s au pire. La dernière matière entre au même moment (96,6 et 96,5 s), donc la ville aussi.
+- **Inchangé** : l'image une fois tout entré (de 0,5 à 2,2 % d'écart moyen, dix vues de jour et de nuit), les tuiles cachées, le rythme (49 et 50 images par seconde en élevée, 38 et 40 en légère), le changement d'heure.
+- **Reste** : le premier tracé de chaque matière, 100 à 220 ms, une à la fois et le plus souvent à l'arrêt.
+- **Pas vérifié** : l'iPhone réel.
+
+### Le Heikhal qui se finissait trop tard (28 décembre 2026)
+
+- **Mesuré sur l'iPhone en élevée**, avec les doublures : 77 gels et 8,8 s en 76 s (avant : 116 et 26,9 s en 100 s), 372 ms au pire (avant 2 190). Il calculait 1,6 fois plus lentement que la fois d'avant : la même boucle prenait 9 ms au lieu de 5 à 7. Les 18 images par seconde de cette visite ne se comparent donc pas aux 22 de la précédente.
+- **Vu par l'utilisateur** : ombres et textures du Heikhal longues à venir. Trois causes. La salle que l'or reflète, qui fait ses ombres, n'était prise qu'après la dernière matière du Temple : pas encore à 76 s. Les doublures, liées après les figurants, arrivaient en 22 s. Chaque matière pouvait ensuite attendre huit secondes.
+- **Corrigé** : les sondes se prennent sur les doublures, qui gardent gravure et reflet ; les doublures passent avant les figurants ; l'attente suit ce que coûte un tracé ; ce qui tient le plus de place à l'écran entre d'abord, et la file se refait quand le visiteur a marché.
+- **À froid dans Safari simulé**, entrée dans la salle à la sixième seconde, un passage chacun :
+
+| | Avant | Après |
+|---|---|---|
+| Reflet de la salle | pas encore à 45 s | 5,7 s |
+| Parokhet | 35 s passées | dès l'entrée |
+| Image encore en doublure ou vide, à 15 s | 50 % | 3 % |
+
+- **Coût** : en élevée, 5,6 puis 5,9 s de gel sur 40 s de promenade rejouée ; en légère, dans la salle, 2,5 puis 4,4 s sur 26 s, la première prise des sondes tombant maintenant au début (440 ms au pire).
+- **Pas vérifié** : ces changements sur l'iPhone réel.
+
+### Le cohen dans un Temple à trous (28 décembre 2026)
+
+- **Vu sur l'iPhone en élevée** : un personnage paraissait avant que le Temple soit entier. Le voile levé, les doublures ont mis 26 s à venir : 18 s de liaison, puis 7 s avant leurs premiers tracés. Portes, chandeliers et chapiteaux manquaient jusque-là.
+- **Cause** : les 443 doublures se préparaient une à une, à raison d'une petite tranche par image. Sans JIT et à 15 images par seconde, cela dure ; le simulateur, lui, a le JIT et allait six fois plus vite.
+- **Corrigé** : elles se préparent sous le voile, une par programme (16 tracés au lieu de 443 liaisons). Le Temple est entier à la première image. Moins de vraies matières attendent l'ouverture, puisque leur doublure les couvre.
+- **Rattrapé** : trois calculs de l'ouverture passent par une table de nombres au lieu d'un objet par sommet, résultat identique au bit près.
+- **Ouverture**, Chromium sans compilateur JavaScript, réglé sur la boucle de l'iPhone (10 ms) : 10,1 puis 9,6 s ; les trous duraient 8,1 s après le voile, il n'y en a plus. À froid dans Safari simulé, une toute première visite passe de 5,9 à 9,1 s : les programmes des doublures s'y ajoutent à ceux du premier regard.
+- **Rythme** sans JIT : 16,8 ms de JavaScript par image avant comme après les doublures.
+- **Vérifié ensuite sur l'iPhone** : toutes les doublures tracées 0,3 s après l'ouverture ; 14 % du temps gelé au lieu de 20. À l'arrêt, 15,5 images par seconde contre 18 en marche, en mode économie d'énergie : l'utilisateur garde cette finition.
+
+### L'or terni après une perte de contexte (29 décembre 2026)
+
+- **Vu** par la session des avodot : le contexte WebGL rendu, l'or de l'Oulam et du Beit HaMoked perdait ses reflets.
+- **Cause 1** : `refleterDUnCoup` prenait les sondes avant que les ombres du soleil soient retracées ; les cours y étaient à l'ombre, 2 à 4 fois trop sombres. L'ouverture d'un ordinateur avait le même défaut jusqu'au premier relevé de l'heure.
+- **Cause 2** : three recrée `renderer.shadowMap` au retour du contexte, et les trois greffes de la visite s'y perdaient. Ce qui est voilé à l'œil manquait alors aux ombres, au miroir et aux sondes : sans son toit, le plafond du Heikhal passait de 9 à 43 de clarté.
+- **Corrigé** : les ombres d'abord ; et `passe_des_ombres.js` repose les greffes.
+- **Mesuré**, écart moyen à l'image d'avant la perte : 8,9 → 1,4 après la perte, 8,2 → 1,4 au relevé suivant ; deux relevés sans perte diffèrent déjà de 1,4. Au doigt, élevée et légère : 0,8 à 1,6.
+- **Trouvé en contrôlant** : un contexte retiré au milieu d'un tracé faisait jeter three, dont la boucle ne repart pas d'une image qui jette. Le contexte rendu, plus une image ne se traçait et le chargement ne finissait jamais. Forcé en élevée, au doigt et à la souris : 0 image par seconde avant, 117 et 65 après, chargement fini. La boucle tient bon (`malgreUnePerte`, `pannes.js`), et `chaine.js` n'interroge plus les programmes du contexte perdu.
+- **Reste** : au profil minimale d'un ordinateur, l'or de l'Oulam est un peu trop vif de l'ouverture au premier relevé (écart 6, contre 11 avant).
+- **Pas vérifié** : une vraie perte de contexte sur l'iPhone.
+
+### Les corps passés au crible (29 décembre 2026)
+
+- **Demandé** : traquer tout ce qui n'est pas naturel dans les personnages, en commençant par la course du cohen du visiteur. Regardé image par image, relu trois fois par ChatGPT, et compté : pieds qui glissent, mains loin de ce qu'elles tiennent, bras vrillés, peau étirée, vitesse des mains et des têtes, sur les 364 corps animés.
+- **Vu, puis corrigé**, pour ceux que le visiteur croise sans cesse :
+  - la course laissait la robe se froisser de 24 cm sur le mollet levé et le mettait à nu : elle s'y couche, 2 cm ;
+  - sous la robe, la jambe nue ; les cohanim portent maintenant les mikhnasayim jusqu'au genou (Rambam Kelei HaMikdash 8:18).
+- **Dans les services** :
+  - accroupi, genoux et coudes traversaient la robe ou se croisaient : les genoux s'ouvrent, le coude cherche sa place hors des cuisses, le corps ne se baisse que de ce qu'il faut à la main ;
+  - les pieds restent plantés tant qu'ils portent, d'un geste au suivant ;
+  - bras levé, l'épaule ne bougeait pas, et il semblait partir de la poitrine : la clavicule monte avec lui (birkat cohanim, prosternés, roue de la Moukhni, soudarin du segan).
+- **Dans les fêtes et la foule** :
+  - à la she'hita du tamid, les mains restaient à 17 cm au-dessus de la coupe, des pattes et de la tête de l'agneau, et à 7 à celle du pessa'h : elles y sont ;
+  - le nazir tendait un bras raide vers un feu à 1,25 m ; il s'approche et passe la main par-dessus le mur du foyer ;
+  - les deux qui dépouillent avaient les mains dans la bête, et l'un la manquait de 28 cm : elles sont sur la peau (son ventre sort de 24 cm du crochet, pas de 13) ;
+  - les assis avaient les chevilles l'une dans l'autre, ceux de la marche basse les genoux aux coudes, et le roi se tenait au bord de son siège ;
+  - les prosternés avaient le bras vrillé de 112° dans l'épaule, qui s'y pinçait : les bras s'ouvrent, l'épaule est pleine ;
+  - les torches de la Shoeva tournaient à 1 700° par seconde au poignet : 260 ; la main qui asperge le metzora allait à 8,7 m/s : 1.
+- **Reste** : les musiciens et le cohen gadol sont d'un seul bloc avec ce qu'ils tiennent ; seuls leur buste, leur tête et leur bras vivent, pas leurs doigts.
+- **Mesuré** après coup : 364 corps, aucun pied ne glisse en marchant, aucune tête ni main brusque, aucune faute relevée sur les 27 avodot. La robe coûte 0,01 ms de plus par corps et par image, 0,1 sans JIT.
+- **Vérifié** dans la visite : tous les services à quatre moments en moyenne ; l'ouverture en haute, basse et minimale, et quatre visites au doigt : aucune erreur.
+- **Pas vérifié** : l'iPhone réel ; les ombres des robes à deux faces.
+
 ## Écart à Cycles (ΔE moyen)
 
 | Vue | Départ | Fin de l'étape 5 | Consolidation |

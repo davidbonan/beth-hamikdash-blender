@@ -8,8 +8,10 @@ from blockout.primitives.parametres import Z_MAARAKHA, Z_YESSOD
 from ..maillage import Maillage, pave, tube
 from ..habillage import porter
 from ..ustensiles import PANSE_DE_LA_TZELOHIT, PROFIL_DE_LA_TZELOHIT, tourner_profil, tzelohit
-from ..mise_en_scene import (Contact, Stade, poser_la_paume, devant_poitrine, porter_a_deux_mains, repere_devant, repere_vers, saisir,
+from ..mise_en_scene import (Contact, poser_la_paume, devant_poitrine, porter_a_deux_mains, repere_devant, repere_vers, saisir,
                              tenir, vers_la_figure)
+from ..jupe import tailler_la_jupe
+from ..partition import Chemin
 from ..role import Role, _tokea, _un_cohen
 
 
@@ -39,7 +41,7 @@ def _nissoukh_hamayim():
     nom = "nissoukh_hamayim_2"
 
     def tzelohit_penchee(h):
-        bouche = vers_la_figure(MENASEKH_OU, 180.0, SEFEL_HAMAYIM, h.sol) + Vector((0.0, 0.0, 1.40))
+        bouche = vers_la_figure(MENASEKH_OU, 180.0, SEFEL_HAMAYIM, h.sol) + Vector((0.0, 0.0, 1.30))
         axe = Vector((0.0, -0.45, -0.89)).normalized()
         return repere_vers(bouche - axe * PROFIL_DE_LA_TZELOHIT[-1][0], axe, G.GAUCHE)
 
@@ -121,7 +123,7 @@ def _aravot():
 
 
 # En amot : une boucle fermée par `sommets`, coins arrondis de `rayon` ; `depart` fait partir la figure plus loin sur la boucle.
-class Boucle(Stade):
+class Boucle:
     def __init__(self, sommets, rayon, depart=0.0, pas=0.04):
         sommets, r = [Vector(s) * AMA for s in sommets], rayon * AMA
         points = []
@@ -132,15 +134,23 @@ class Boucle(Stade):
             suivant = apres + (coin - apres).normalized() * r
             m = max(2, int((suivant - fin).length / pas))
             points += [fin.lerp(suivant, j / m) for j in range(m)]
-        self.points = points
-        self.cumul = [0.0]
-        for p, q in zip(points, points[1:] + points[:1]):
-            self.cumul.append(self.cumul[-1] + (q - p).length)
-        self.longueur = self.cumul[-1]
-        self.decalage = depart * AMA
+        self.points, self.decalage = [*points, points[0]], depart * AMA
+        self.cumul = np.concatenate([[0.0], np.cumsum([(q - p).length for p, q in zip(self.points, self.points[1:])])])
+        self.longueur = float(self.cumul[-1])
 
     def en(self, s):
-        return super().en(s + self.decalage)
+        s = (s + self.decalage) % self.longueur
+        i = min(int(np.searchsorted(self.cumul, s, side="right")) - 1, len(self.points) - 2)
+        return self.points[i].lerp(self.points[i + 1], float((s - self.cumul[i]) / (self.cumul[i + 1] - self.cumul[i])))
+
+    def deroule(self, abord, sol, depart):
+        """Le tour en un chemin, précédé et suivi de `abord` mètres du même tour."""
+        lieux = [self.en(s) for s in np.linspace(-abord, self.longueur + abord, round((self.longueur + 2.0 * abord) / Chemin.PAS_DU_RELEVE) + 1)]
+        return Chemin([lieu / AMA for lieu in lieux], sol, depart, arrondis=0)
+
+    def bornes(self, marge):
+        xs, ys = [p.x for p in self.points], [p.y for p in self.points]
+        return min(xs) - marge, max(xs) + marge, min(ys) - marge, max(ys) + marge
 
 
 # « בְּכָל יוֹם וָיוֹם הָיוּ מַקִּיפִין אֶת הַמִּזְבֵּחַ בְּלוּלְבֵיהֶן בִּידֵיהֶן » (Rambam Loulav 7:23) ; les cohanim seuls, car
@@ -190,7 +200,8 @@ def _makif(k):
     nom = f"hakafot_hamizbeach_{k + 1}"
 
     def batir():
-        h = _un_cohen(nom)
+        # Pas plus âgés : les pans de l'avnet de cohen_1 pendent sous son ourlet, et la jupe s'y tromperait.
+        h = tailler_la_jupe(_un_cohen(nom, (0.35, 0.30)))
         a = G.Acteur(h.squelette, h.sol)
         tenir(h, "loulav", loulav, "hand_r", repere_du_loulav(a))
         tenir(h, "etrog", etrog, "hand_l", repere_de_l_etrog(a))

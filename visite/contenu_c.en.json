@@ -321,7 +321,7 @@
   "leviim": {
     "nom": "Leviim on the Dukhan",
     "translit": "Leviim al haDukhan",
-    "resume": "The Leviim sing standing on the Dukhan, each with his instrument; according to R. Eliezer ben Yaakov (Middot 2:6), the Dukhan stands on the step that separates the Ezrat Israel from the Ezrat Kohanim. Never fewer than twelve are counted: at least nine kinorot, two nevalim and a single tziltzal. In the days of Shlomo, the Tanakh shows the singers “clothed in linen.” The tamid tour places twelve of them, facing the Sanctuary, on either side of the axis one follows coming up from the Nikanor Gate; the free visit keeps only two, a kinor and the tziltzal, one on each side. At the tamid, Ben Arza strikes the tziltzal and the Leviim break into song: in the free visit as in the tamid tour, the tziltzal keeps the beat.",
+    "resume": "The Leviim sing standing on the Dukhan, each with his instrument; according to R. Eliezer ben Yaakov (Middot 2:6), the Dukhan stands on the step that separates the Ezrat Israel from the Ezrat Kohanim. Never fewer than twelve are counted: at least nine kinorot, two nevalim and a single tziltzal. In the days of Shlomo, the Tanakh shows the singers “clothed in linen.” The tamid tour places twelve of them, facing the Sanctuary, on either side of the axis one follows coming up from the Nikanor Gate; the free visit shows them at the hour of their song. At the tamid, Ben Arza strikes the tziltzal and the Leviim break into song: in the free visit as in the tamid tour, the tziltzal keeps the beat.",
     "cotes": [
       "twelve Leviim, never fewer",
       "nine kinorot, two nevalim, one tziltzal",
@@ -381,7 +381,7 @@
   "zerika": {
     "nom": "Zerikat hadam",
     "translit": "Zerikat hadam",
-    "resume": "The blood of the tamid, received in the mizrak at the slaughter, is carried to the north-east corner of the altar, then to the south-west corner: two applications “that are four,” each touching two faces of the altar. The rest of the blood is poured on the southern yesod. The free visit and the tamid tour place this kohen at the north-east corner, the mizrak in his right hand.",
+    "resume": "The blood of the tamid, received in the mizrak at the slaughter, is carried to the north-east corner of the altar, then to the south-west corner: two applications “that are four,” each touching two faces of the altar. The rest of the blood is poured on the southern yesod. The free visit, at the hour of the zerika, and the tamid tour place this kohen at the north-east corner, the mizrak in his right hand.",
     "cotes": [
       "north-east corner, then south-west",
       "two applications that are four",
@@ -467,7 +467,7 @@
   "shomer_levi": {
     "nom": "A Levite on guard",
     "translit": "Shomer min haLeviim",
-    "resume": "The kohanim keep watch in the Temple in three places, the Leviim in twenty-one: five at the five gates of the Temple Mount, four at its inner corners, five at the gates of the Azara, four at its outer corners, one at the Lishkat HaKorban, one at the Lishkat HaParokhet and one behind the Beit HaKapporet. The man of the Temple Mount makes his rounds with torches before him; a guard he finds asleep he strikes with his staff, and he may burn his garment. The free visit places a Levite outside the Nikanor Gate, on the steps, facing the Ezrat Nashim.",
+    "resume": "The kohanim keep watch in the Temple in three places, the Leviim in twenty-one: five at the five gates of the Temple Mount, four at its inner corners, five at the gates of the Azara, four at its outer corners, one at the Lishkat HaKorban, one at the Lishkat HaParokhet and one behind the Beit HaKapporet. The man of the Temple Mount makes his rounds with torches before him; a guard he finds asleep he strikes with his staff, and he may burn his garment. At night the free visit places a Levite outside the Nikanor Gate, on the steps, facing the Ezrat Nashim.",
     "cotes": [
       "twenty-one Levite posts",
       "five at the gates of the Azara",
@@ -484,7 +484,7 @@
   "anshei_maamad": {
     "nom": "The anshei ma'amad",
     "translit": "Anshei ma'amad",
-    "resume": "“How can a person's offering be sacrificed when he is not standing by it?” The early prophets instituted twenty-four watches, and for each priestly watch a ma'amad in Jerusalem, of kohanim, of Leviim and of Israelites: those of the ma'amad in or near Jerusalem stand by the tamid, on behalf of all Israel; the others gather in their towns. Their place is the Ezrat Israel, the eleven-ama strip east of the Ezrat Kohanim, which they cross only for semikha, shechita and tenufa. The tamid tour places two of them, facing the Sanctuary, one wrapped in a tallit; the free visit, a single one, wrapped in a tallit.",
+    "resume": "“How can a person's offering be sacrificed when he is not standing by it?” The early prophets instituted twenty-four watches, and for each priestly watch a ma'amad in Jerusalem, of kohanim, of Leviim and of Israelites: those of the ma'amad in or near Jerusalem stand by the tamid, on behalf of all Israel; the others gather in their towns. Their place is the Ezrat Israel, the eleven-ama strip east of the Ezrat Kohanim, which they cross only for semikha, shechita and tenufa. The tamid tour and the free visit, at the hours of the korbanot, place two of them, facing the Sanctuary, one wrapped in a tallit.",
     "cotes": [
       "Ezrat Israel: eleven amot wide across the 135 of the court",
       "twenty-four ma'amadot, one per watch",
@@ -1633,5 +1633,66 @@
       {"oeuvre": "Bartenura", "ref": "Para 3:7", "citation": "וְאוֹתוֹ בֵית הַטְּבִילָה נַמִּי חָלוּל הָיָה עַל גַּבֵּי כִפִּין מִפְּנֵי קֶבֶר הַתְּהוֹם… וּמְטַמְּאִים הָיוּ אֶת הַכֹּהֵן. בְּמַה שֶּׁהָיוּ סוֹמְכִים יְדֵיהֶם עָלָיו"}
     ],
     "note": "Adopted: the kohen becomes impure through the hands of the elders (Bartenura). Set aside: the Rambam, cited by the Bartenura, for whom he was made impure by a sheretz or another impurity that ends at evening. A plain kohen could burn the para; the Mishna says “my lord the Kohen Gadol” because it was sometimes done by a Kohen Gadol (Bartenura on Para 3:8). Tour's choice: the place of the mikveh, its size, its steps."
+  },
+  "shechitat_hatamid": {
+    "nom": "The shechita of the tamid",
+    "translit": "Shechitat hatamid",
+    "resume": "The lamb of the tamid is not tied: those who won its limbs hold it, a foreleg against a hind leg, its head to the south and its face to the west. The shochet stands to the east; another receives the blood in the mizrak. In the morning, once the whole east has lit up, at the second ring of the north-west corner; in the afternoon, at eight and a half hours of the day, at the second ring of the north-east corner — “facing the sun”, says the Rambam.",
+    "cotes": [
+      "in the morning, before sunrise",
+      "in the afternoon, at eight and a half hours: 2:30 pm at the equinox",
+      "the second ring, north of the altar"
+    ],
+    "sources": [
+      {
+        "oeuvre": "Tamid",
+        "ref": "4:1",
+        "citation": "לֹא הָיוּ כּוֹפְתִין אֶת הַטָּלֶה, אֶלָּא מְעַקְּדִין אוֹתוֹ. מִי שֶׁזָּכוּ בָּאֵבָרִים, אוֹחֲזִים בּוֹ. וְכָךְ הָיְתָה עֲקֵדָתוֹ: רֹאשׁוֹ לַדָּרוֹם וּפָנָיו לַמַּעֲרָב. הַשּׁוֹחֵט עוֹמֵד בַּמִּזְרָח, וּפָנָיו לַמַּעֲרָב"
+      },
+      {
+        "oeuvre": "Tamid",
+        "ref": "3:2",
+        "citation": "אָמַר לָהֶם הַמְמֻנֶּה: צְאוּ וּרְאוּ, אִם הִגִּיעַ זְמַן הַשְּׁחִיטָה"
+      },
+      {
+        "oeuvre": "Rambam Temidin",
+        "ref": "1:10-11",
+        "citation": "אוֹחֲזִין יָדָיו וְרַגְלָיו בִּידֵיהֶן… וְשֶׁל בֵּין הָעַרְבַּיִם עַל קֶרֶן צְפוֹנִית מִזְרָחִית מִמֶּנָּה עַל טַבַּעַת שְׁנִיָּה כְּדֵי שֶׁיִּהְיֶה כְּנֶגֶד הַשֶּׁמֶשׁ"
+      },
+      {
+        "oeuvre": "Pesachim",
+        "ref": "5:1",
+        "citation": "תָּמִיד נִשְׁחָט בִּשְׁמוֹנֶה וּמֶחֱצָה וְקָרֵב בְּתֵשַׁע וּמֶחֱצָה"
+      }
+    ],
+    "note": "Kept for the ring: the first of the second row, following the Mefaresh; others read the second of the first row. The tour's choice: three kohanim, only one of those who hold the lamb."
+  },
+  "birkat_cohanim": {
+    "nom": "Birkat kohanim",
+    "translit": "Birkat kohanim",
+    "resume": "The morning service is ending; the kohanim stand on the steps of the Oulam and bless the people. Outside the Mikdash the hands are raised to the shoulders and three blessings are said; here the hands rise above the head, the three verses make a single blessing, and the Name is said as it is written.",
+    "cotes": [
+      "on the steps of the Oulam",
+      "one single blessing",
+      "hands above the head"
+    ],
+    "sources": [
+      {
+        "oeuvre": "Tamid",
+        "ref": "7:2",
+        "citation": "בָּאוּ וְעָמְדוּ עַל מַעֲלוֹת הָאוּלָם… וּבֵרְכוּ אֶת הָעָם בְּרָכָה אַחַת… וּבַמִּקְדָּשׁ עַל גַּבֵּי רָאשֵׁיהֶן"
+      },
+      {
+        "oeuvre": "Rambam Temidin",
+        "ref": "6:5",
+        "citation": "וְאַחַר שֶׁמַּעֲלִין אֶת הָאֵיבָרִים. מַתְחִילִין אֵלּוּ שֶׁעַל מַעֲלוֹת הָאוּלָם וּמְבָרְכִין בִּרְכַּת כֹּהֲנִים"
+      },
+      {
+        "oeuvre": "Rambam Tefila",
+        "ref": "14:9",
+        "citation": "וּמַגְבִּיהִין יְדֵיהֶם לְמַעְלָה עַל גַּבֵּי רָאשֵׁיהֶן וְאֶצְבְּעוֹתֵיהֶן פְּשׁוּטוֹת"
+      }
+    ],
+    "note": "Kept: the Rambam's order (Temidin 6:5), after the limbs go up and before the wine; the Mishnah tells it before the limbs. The tour's choice: six kohanim, on the highest step; the five who hold the vessels to the south of their brothers are not shown."
   }
 }

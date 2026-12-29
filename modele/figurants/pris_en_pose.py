@@ -251,11 +251,24 @@ def donner_sur_la_corne(h, horloge, t):
         "bras_r": lambda m, poses: G.tourner(m, G.GAUCHE, 0.06 + 0.06 * horloge.onde(t, 6.0))})
 
 
-# La main pince une fois par battement : elle ouvre vite et revient lentement. La tête suit la mesure, à peine.
+# Une mesure de la droite : (temps, force, corde de 0 en bas à 1 en haut). L'accent au premier, une croche au dernier.
+NOTES = ((0.0, 1.0, 0.1), (1.0, 0.65, 0.6), (2.0, 0.85, 1.0), (3.0, 0.6, 0.6), (3.5, 0.75, 0.35))
+
+
+# La main ouvre vite et revient lentement, et va d'une corde à l'autre en revenant. Ses doigts tiennent au kinnor : c'est le corps, qui l'emporte, qu'on voit jouer.
 def pincer(h, horloge, t):
-    b = (t / BATTEMENT) % 1.0
-    pince = G.lisse(b / 0.22) if b < 0.22 else 1.0 - G.lisse((b - 0.22) / 0.78)
-    return h.squelette.resoudre(_tenir_en_vie(horloge, t) | {"main": lambda m, poses: G.tourner(m, G.HAUT, 0.10 * pince - 0.04)})
+    b = t / BATTEMENT % 4.0
+    k = max(i for i, (temps, _, _) in enumerate(NOTES) if temps <= b)
+    (debut, force, corde), (_, _, suivante) = NOTES[k], NOTES[(k + 1) % len(NOTES)]
+    u = (b - debut) / ((NOTES[k + 1][0] if k + 1 < len(NOTES) else 4.0) - debut)
+    revient = G.lisse((u - 0.22) / 0.78)
+    pince = force * (G.lisse(u / 0.22) - revient)
+    hauteur = corde + (suivante - corde) * revient
+    vivant, elan, mesure = _tenir_en_vie(horloge, t), 0.022 * horloge.onde(t, 4 * BATTEMENT), 0.035 * horloge.onde(t, 2 * BATTEMENT)
+    return h.squelette.resoudre({
+        "buste": lambda m, poses: G.tourner(vivant["buste"](m, poses), G.DEVANT, elan),
+        "tete": lambda m, poses: G.tourner(vivant["tete"](m, poses), G.GAUCHE, mesure),
+        "main": lambda m, poses: G.tourner(G.tourner(m, G.HAUT, 0.17 * pince - 0.05), G.DEVANT, 0.14 * (hauteur - 0.5))})
 
 
 # Un des vingt et un postes des Léviim, aux portes de l'Azara (Middot 1:1) : le regard va d'un côté de la porte à l'autre.

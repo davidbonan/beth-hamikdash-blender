@@ -140,7 +140,7 @@ VUES = [
     dict(id="vue_lishkat_chashaim", position=(-0.5, -23.0, Z_EZN), cap=215, tangage=-8),
     dict(id="vue_taim", position=(-116.0, 19.0, Z_BAT), cap=180),
     dict(id="vue_mesiba", position=(-101.0, 28.5, Z_BAT), cap=180, tangage=5),
-    dict(id="vue_aliyah", position=(-162.5, 0.0, 46.0), cap=0),
+    dict(id="vue_aliyah", position=(-162.5, 0.0, 51.0), cap=0),
     dict(id="vue_lishkat_hagazit", position=(-147.9, 59.0, Z_AZ), cap=90),
     dict(id="vue_lishkat_hagola", position=(-172.0, 55.0, Z_AZ), cap=90, tangage=-5),
     dict(id="vue_lishkat_haetz", position=(-178.3, 78.5, Z_EZN), cap=0, tangage=3),
@@ -578,17 +578,8 @@ def cuire(fusionnes, chantier, lampes):
     return (*cuire_occlusion(choisis, chantier, eclaires, lampes, gardees), empreintes)
 
 
-def exporter(chantier):
-    regles = concepts()
-    connus = {ident for _, ident in regles}
-    flammes, arche, braises = lampes("Menora_flamme"), lampes("Aron_lumiere"), lampes("Machta_braise")
-    lueurs = {salle: {"points": lampes(f"{prefixe}_lueur"), "salle": repere_de(f"{prefixe}_salle")}
-              for salle, prefixe in SALLES_A_LUEURS.items()}
-    projecteurs = vides("Kotel_projecteur_")
-    fenetres = vides("Heikhal_fenetre_")
-    lits_de_braises = foyers(regles)
-    vis_de_degres = vis()
-
+def rassembler(regles):
+    """Un maillage chanfreiné par concept, tel que la visite le reçoit : ({concept: objet}, {concept: emprise}, [volumes sans concept]). Ce qui ne se visite pas quitte la scène."""
     gardes = {o for nom in COLLECTIONS if (c := bpy.data.collections.get(nom))
               for o in c.objects if o.type == "MESH"}
     # Avant le tri : les outils des tailles (99_Outils) ne sont pas gardés, et leurs booléens les lisent.
@@ -615,6 +606,20 @@ def exporter(chantier):
             fusionnes[ident]["fibres"] = fibres
         emprises[ident] = bornes(fusionnes[ident])
         print(f"  {ident:26s} {len(objets):5d} volumes")
+    return fusionnes, emprises, orphelins
+
+
+def exporter(chantier):
+    regles = concepts()
+    connus = {ident for _, ident in regles}
+    flammes, arche, braises = lampes("Menora_flamme"), lampes("Aron_lumiere"), lampes("Machta_braise")
+    lueurs = {salle: {"points": lampes(f"{prefixe}_lueur"), "salle": repere_de(f"{prefixe}_salle")}
+              for salle, prefixe in SALLES_A_LUEURS.items()}
+    projecteurs = vides("Kotel_projecteur_")
+    fenetres = vides("Heikhal_fenetre_")
+    lits_de_braises = foyers(regles)
+    vis_de_degres = vis()
+    fusionnes, emprises, orphelins = rassembler(regles)
 
     # Avant l'aplatissement : la cuisson voit encore les matières du blockout.
     d_un_jour = [fusionnes[ident] for ident in sorted(concepts_d_un_jour() & fusionnes.keys())]
@@ -684,7 +689,7 @@ def exporter(chantier):
         "empreintes": empreintes,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    absents = sorted(connus - set(groupes))
+    absents = sorted(connus - set(fusionnes))
     if orphelins:
         # Le blockout grossit : ce relevé est la liste de ce qu'il reste à déclarer
         # dans concepts.json, et la seule chose qui empêche un ajout de disparaître
@@ -699,7 +704,7 @@ def exporter(chantier):
     if absents:
         print(f"\n{len(absents)} concepts déclarés sans géométrie : {', '.join(absents)}")
     taille = (chantier / "temple.glb").stat().st_size / 1e6
-    print(f"\n{len(groupes)} maillages · temple.glb {taille:.1f} Mo")
+    print(f"\n{len(fusionnes)} maillages · temple.glb {taille:.1f} Mo")
     return True
 
 

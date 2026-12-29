@@ -23,7 +23,7 @@ SOUFFLE_DES_BRAISES = 0.86
 # Les lueurs d'une salle, une lampe par point, sous le concept qui les porte. Les lampes de terre de la Lishkat HaGazit,
 # une par mèche : sans elles, la pierre et les gradins rendaient à plat sous la seule lumière cuite. Les suspensions de
 # l'arche de Wilson sont électriques et ne vacillent pas. Les deux foyers du Beit HaMoked brûlent jour et nuit,
-# « מדורות דולקים בה תמיד » (Bartenura sur Middot 1:5).
+# « מדורות דולקים בה תמיד » (Bartenura sur Middot 1:5) ; à 16 candelas ils noyaient d'orange le jour qui entre par la porte de vingt amot.
 LUEURS_DE = {"lishkat_hagazit": {"couleur": 0xFFD8A0, "intensite": 4.0, "vacille": True},
              "arche_wilson": {"couleur": 0xFFE2B8, "intensite": 24.0, "vacille": False},
-             "beit_hamoked": {"couleur": 0xFF9A50, "intensite": 16.0, "vacille": True}}
+             "beit_hamoked": {"couleur": 0xFFA45C, "intensite": 5.0, "vacille": True}}

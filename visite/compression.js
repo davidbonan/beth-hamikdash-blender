@@ -1,6 +1,6 @@
 // Les cartes encodées en ASTC 4 × 4 par le GPU au chargement : un octet par texel au lieu de quatre, sans alourdir les WebP téléchargés.
 import { CompressedTexture, RGBA_ASTC_4x4_Format, SRGBColorSpace } from "three";
-import { rendreLaMain } from "./fil.js";
+import { ceder } from "./fil.js";
 
 const COTE_DU_BLOC = 4;
 const OCTETS_PAR_BLOC = 16;
@@ -138,7 +138,7 @@ function ouvrirCompresseur() {
   if (!gl?.getExtension("WEBGL_compressed_texture_astc")) return null;
   const encodeurs = new Map(Object.keys(SORTES).map((sorte) => [sorte, lierLEncodeur(gl, sorte)]));
   let tour = Promise.resolve();
-  const monTour = () => (tour = tour.then(rendreLaMain));
+  const monTour = () => (tour = tour.then(ceder));
   gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
 
   // Chaque lecture part dans un tampon : attendre le GPU à chaque niveau figeait la page pendant tout le chargement.

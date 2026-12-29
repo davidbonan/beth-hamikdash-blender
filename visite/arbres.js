@@ -1,5 +1,6 @@
 // Les arbres de Jérusalem : de près un tronc et des bouquets de feuilles découpées, de loin une masse. Chacun passe de l'un à l'autre à sa propre distance, dans le nuanceur.
 import * as THREE from "three";
+import { parTranches } from "./fil.js";
 import { matiereDesArbres } from "./matiere_de_la_ville.js";
 import { porterSurLaVille } from "./ombre_de_la_ville.js";
 import { telecharger } from "./telechargement.js";
@@ -166,31 +167,33 @@ const masseDe = ({ x, y, z, hasard, taille, espece }) => {
 /** Les arbres d'`arbres.bin` posés sur le sol : `poser(est, nord)` rend leur place dans la scène. Rend `suivre(oeil)`. */
 export async function planterLesArbres({ groupe, poser, feuilles }) {
   const mots = new Int16Array(await telecharger("./arbres.bin")), tirer = semer(1);
-  const arbres = Array.from({ length: mots.length / 4 }, (_, i) => {
+  const arbres = [];
+  await parTranches(Array(mots.length / 4).keys(), (i) => {
     const [est, nord, espece, taille] = mots.subarray(4 * i, 4 * i + 4);
-    return { ...poser(est / 10, nord / 10), espece, taille: taille / 100, hasard: tirer() };
+    arbres.push({ ...poser(est / 10, nord / 10), espece, taille: taille / 100, hasard: tirer() });
   });
   const bouquet = peindreUnBouquet();
   const loin = matiereDesArbres({ bouquet, depuis: feuilles ? PORTEE_DES_FEUILLES : 0, jusque: 1e5 });
   const voisine = masse(1), lointaine = masse(0), rocher = poser(0, 0);
-  for (const [cle, carreau] of parCarreau(arbres, CARREAU_DE_LOIN)) {
+  await parTranches(parCarreau(arbres, CARREAU_DE_LOIN), ([cle, carreau]) => {
     const proche = carreau.some(({ x, z }) => Math.hypot(x - rocher.x, z - rocher.z) < PORTEE_DES_MASSES_FINES);
     const maillage = planter(proche ? voisine : lointaine, loin, carreau, masseDe);
     maillage.receiveShadow = true;
     maillage.name = `Bois_${cle}`;
     porterSurLaVille(maillage);
     groupe.add(maillage);
-  }
+  });
   if (!feuilles) return () => {};
 
   const pres = matiereDesArbres({ bouquet, depuis: 0, jusque: PORTEE_DES_FEUILLES });
   const decoupe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bouquet, alphaTest: 0.4, side: THREE.DoubleSide });
-  const parterres = ESPECES.map((espece, rang) => {
+  const parterres = [];
+  await parTranches(ESPECES.entries(), ([rang, espece]) => {
     const siens = arbres.filter((a) => a.espece === rang);
     const maillage = planter(arbreDePres(espece, rang), pres, siens.slice(0, PLACES_PAR_ESPECE), poseDe);
     Object.assign(maillage, { castShadow: true, receiveShadow: true, customDepthMaterial: decoupe, frustumCulled: false, count: 0 });
     groupe.add(maillage);
-    return { maillage, siens };
+    parterres.push({ maillage, siens });
   });
   const garni = new THREE.Vector3(Infinity, 0, 0);
   return (oeil) => {

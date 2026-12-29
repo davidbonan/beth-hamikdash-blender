@@ -1,5 +1,6 @@
 // D'où l'œil marche, les tuiles du Temple et de la ville qu'aucun regard n'atteint ne se tracent pas : leur liste est précalculée par cellule dans visibilite.json et visibilite_ville.json.
 import { json } from "./encyclopedie.js";
+import { grefferSurLesOmbres } from "./passe_des_ombres.js";
 
 // En mètres : le côté d'une cellule au sol, et la hauteur de son étage.
 export const CELLULE = { cote: 3.84, etage: 2 };
@@ -87,13 +88,12 @@ export async function voilerLInvisible({ renderer, scene, camera, marche, detail
     voiles = morceauxCaches(camera.position).filter((morceau) => morceau?.visible);
     for (const morceau of voiles) morceau.visible = false;
   };
-  const tracerLesOmbres = renderer.shadowMap.render;
   // Three dresse la liste de l'œil avant de tracer les ombres : elles, puis le miroir et les sondes, veulent le décor entier.
-  renderer.shadowMap.render = (...tracees) => {
+  grefferSurLesOmbres(renderer, (tracer, ...tracees) => {
     detail.devoiler();
     for (const morceau of voiles) morceau.visible = true;
     voiles = [];
-    tracerLesOmbres.apply(renderer.shadowMap, tracees);
-  };
+    tracer(...tracees);
+  });
   return async (groupe) => { morceauxCaches = await voilerLaVille(groupe); };
 }

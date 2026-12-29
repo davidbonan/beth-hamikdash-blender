@@ -21,6 +21,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beit_hamikdash_occlusion as cuisson  # noqa: E402
 from beit_hamikdash_figures import TROUPES  # noqa: E402
+from beit_hamikdash_recuisson import verrou  # noqa: E402
 from beit_hamikdash_reference import garder_la_visite, lampes_de_la_visite  # noqa: E402
 from beit_hamikdash_prendre_en_pose import RUGOSITE, etaler  # noqa: E402
 from beit_hamikdash_visite import AMA, DOSSIER  # noqa: E402
@@ -179,9 +180,9 @@ def cuire_la_pose(role, sources):
     CARTES.mkdir(exist_ok=True)
     chemin = CARTES / f"{role.nom}.webp"
     with tempfile.TemporaryDirectory() as brut:
-        echelle = cuisson.ecrire_lumiere(recu, chemin, pathlib.Path(brut))
-    print(f"  {role.nom} : médiane {np.median(recu[plein], axis=0).round(3)}, échelle {echelle}, {chemin.stat().st_size / 1e3:.0f} Ko", flush=True)
-    return {"carte": f"./{CARTES.name}/{chemin.name}", "echelle": echelle}
+        lecture = cuisson.ecrire_lumiere(recu, chemin, pathlib.Path(brut))
+    print(f"  {role.nom} : médiane {np.median(recu[plein], axis=0).round(3)}, échelle {lecture['echelle']}, {chemin.stat().st_size / 1e3:.0f} Ko", flush=True)
+    return {"carte": f"./{CARTES.name}/{chemin.name}", **lecture}
 
 
 def roles_a_cuire(demandes):
@@ -191,6 +192,21 @@ def roles_a_cuire(demandes):
         if not retenus:
             raise SystemExit(f"aucun figurant pour {demande}")
         yield from ((troupe, role) for role in retenus)
+
+
+def cartes_des_poses(roles, sources):
+    """{troupe: {figurant: carte}}. Le même Lévi, à la même place d'une troupe à l'autre, n'a qu'un fichier : les troupes qu'on n'a pas demandées reçoivent sa carte aussi."""
+    demandes = [(troupe, role) for troupe, role in roles if role.nom in EN_POSE]
+    places = {role.nom: role.ou for _, role in demandes}
+    partages = [(troupe, role) for troupe, role in roles_a_cuire(TROUPES) if role.nom in places]
+    for troupe, role in partages:
+        if role.ou != places[role.nom]:
+            raise SystemExit(f"{role.nom} change de place dans {troupe} : sa carte ne vaut plus")
+    cuites = {nom: cuire_la_pose(role, sources) for nom, role in {role.nom: role for _, role in demandes}.items()}
+    cartes = {troupe: {} for troupe, _ in partages}
+    for troupe, role in partages:
+        cartes[troupe][role.nom] = cuites[role.nom]
+    return cartes
 
 
 def main():
@@ -205,16 +221,8 @@ def main():
     cuisson.preparer_cycles()
     sources = cuisson.eclairer(scene, lampes_de_la_visite())
     recu = irradiances(points, sources)
-    cartes, cuites = {nom: {} for nom in noms}, {}
-    for troupe, role in roles:
-        if role.nom in EN_POSE:
-            # Le même Lévi, à la même place d'une troupe à l'autre : une seule carte.
-            place, carte = cuites.get(role.nom) or (role.ou, cuire_la_pose(role, sources))
-            if place != role.ou:
-                raise SystemExit(f"{role.nom} change de place dans {troupe} : sa carte ne vaut plus")
-            cuites[role.nom] = place, carte
-            cartes[troupe][role.nom] = carte
-    lumieres, rang = {nom: {} for nom in noms}, 0
+    cartes = cartes_des_poses(roles, sources)
+    lumieres, rang = {nom: {} for nom in (*noms, *cartes)}, 0
     for troupe, nom, places in postes:
         faces = recu[rang:rang + len(places)].mean(axis=0)
         rang += len(places)
@@ -222,7 +230,7 @@ def main():
     for troupe, lumiere in lumieres.items():
         chemin = DOSSIER / f"{troupe}.json"
         donnees = json.loads(chemin.read_text(encoding="utf-8"))
-        for cle, neuves in (("lumiere", lumiere), ("cartes", cartes[troupe])):
+        for cle, neuves in (("lumiere", lumiere), ("cartes", cartes.get(troupe, {}))):
             donnees[cle] = donnees.get(cle, {}) | neuves
         chemin.write_text(json.dumps(donnees, ensure_ascii=False, indent=2), encoding="utf-8")
         for nom, faces in lumiere.items():
@@ -231,4 +239,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Deux Cycles à la fois saturent la mémoire de Metal, et la carte sort noire sans que rien n'échoue.
+    with verrou():
+        main()

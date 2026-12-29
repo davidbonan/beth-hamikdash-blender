@@ -15,7 +15,8 @@ from beit_hamikdash_visite import AMA, DOSSIER, comprimer, en_metres  # noqa: E4
 from figurants.animation import (animer_en_danse, animer_en_marche, animer_en_pose, animer_sur_place, double_de,  # noqa: E402
                                  emprise, emprise_posee, place_en_pose, poser_objet, unir)
 from figurants.danse import Hora  # noqa: E402
-from figurants.mise_en_scene import IMAGES, Terrain, _rayon_sol  # noqa: E402
+from figurants.mise_en_scene import IMAGES, _rayon_sol  # noqa: E402
+from figurants.partition import Sol, faces_ou_l_on_marche  # noqa: E402
 from figurants.role import EN_POSE, Objet  # noqa: E402
 from figurants.troupes.figures import roles_de_la_visite  # noqa: E402
 from figurants.troupes.figures_bikkourim import roles_bikkourim  # noqa: E402
@@ -54,14 +55,15 @@ def main():
     if inconnus := set(arguments) - {r.nom for r in roles}:
         raise SystemExit(f"rôles absents de {nom_troupe} : {', '.join(sorted(inconnus))}")
     lot = [r for r in roles if not arguments or r.nom in arguments]
+    # Relevés avant de poser les figures : un rayon tiré ensuite toucherait les corps.
     terrains, sols, releves = {}, {}, {}
     for role in lot:
         if isinstance(role, Objet):
             continue
         if role.trajet:
             # Les danseurs d'une même ronde foulent le même sol : un relevé pour tous.
-            cle = (*role.trajet.bornes(0.8), role.sol_haut * AMA)
-            releves[cle] = releves.get(cle) or Terrain(*cle)
+            cle = (x0, x1, y0, y1, z) = (*role.trajet.bornes(0.8), role.sol_haut * AMA)
+            releves[cle] = releves.get(cle) or Sol(*(faces.tolist() for faces in faces_ou_l_on_marche((x0, y0, z - 1.0), (x1, y1, z + 1.0))))
             terrains[role.nom] = releves[cle]
         else:
             sols[role.nom] = role.ou[2] * AMA if role.sol_porte else _rayon_sol(role.ou[0] * AMA, role.ou[1] * AMA, role.ou[2] * AMA)

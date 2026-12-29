@@ -17,8 +17,9 @@
  */
 import * as THREE from "three";
 import { PROFIL } from "./qualite.js";
-import { OMBRE_LOINTAINE, assemblage } from "./ombres.js";
+import { LAMPE_SANS_OMBRE, OMBRE_LOINTAINE, assemblage } from "./ombres.js";
 import { LECTURE_DU_REFLET, REFLET } from "./reflet_du_dallage.js";
+import { sommetsDansLeMonde } from "./sommets_du_monde.js";
 import { AMA, APPAREIL, MARTELAGE, MIZBEACH } from "./partage.js";
 
 // Les cotes du blockout dans le GLSL, qui ne convertit pas un entier en flottant.
@@ -68,6 +69,17 @@ export const HAUTEUR_IMAGE = { value: 1 };
 export const TEINTE_CUITE = { value: new THREE.Color(1, 1, 1) };
 // La part de la lumière cuite au ciel de jour que le moment garde.
 export const CUITE_DU_MOMENT = { value: 1 };
+// Le foyer de l'autel (xyz) et ce que la cour blanche en renvoie (w), rapporté à la part de lumière cuite que le moment garde :
+// sans ce retour, tout ce que le brasier n'éclairait pas de face restait d'un noir plein à dix mètres de lui.
+export const REBOND_DU_FEU = { value: new THREE.Vector4() };
+export const RETOUR_DU_FEU = /* glsl */`
+uniform float uCuite;
+uniform vec4 uRebondDuFeu;
+vec3 retourDuFeu(vec3 monde){
+  const float PORTEE = 13.0;
+  vec3 d = monde - uRebondDuFeu.xyz;
+  return uRebondDuFeu.w * vec3(1.0, 0.44, 0.17) / pow(1.0 + dot(d, d) / (PORTEE * PORTEE), 1.5);
+}`;
 // La part du plancher et du rebond du calcaire : à plein, sous le soleil du matin, les marches et la cour à l'ombre remontaient au gris laiteux. Le banc la dose.
 export const PART_DU_CALCAIRE = { value: 0.65 };
 // xyz : la lampe unique qui tient lieu des sept mèches ; w : le carré, retenu, de leur largeur.
@@ -75,14 +87,16 @@ export const ETENDUE_DE_LA_MENORA = { value: new THREE.Vector4() };
 // Exposition du tonemapping à ciel ouvert, et celle du moment, que visite.js tient à jour à mesure que l'œil s'adapte.
 export const EXPOSITION_DEHORS = 0.80 * (PROFIL.etalonnage?.exposition ?? 1);
 export const EXPOSITION = { value: EXPOSITION_DEHORS };
-// La courbe de l'écran : PBR Neutral de Khronos. ACES rendait le ciel et le bronze gris et jaunissait les blancs ;
-// celle-ci garde la teinte de ce qu'elle reçoit jusqu'à 0,76 et ne tasse que les hautes lumières.
+// Ce que l'œil habitué à la lumière d'une salle rend à chaque couleur.
+export const BLANC = { value: new THREE.Vector3(1, 1, 1) };
+// La courbe de l'écran : PBR Neutral de Khronos, l'épaule plus longue. ACES rendait le ciel et le bronze gris et jaunissait les blancs ;
+// celle-ci garde la teinte de ce qu'elle reçoit jusqu'à 0,56, puis couche les hautes lumières : à 0,76, le marbre au soleil sortait d'un blanc sans veine ni ombre.
 export const COURBE_DE_L_ECRAN = /* glsl */`
 vec3 courbeDeLEcran(vec3 c){
   float x = min(c.r, min(c.g, c.b));
   c -= x < 0.08 ? x - 6.25 * x * x : 0.04;
   float pic = max(c.r, max(c.g, c.b));
-  const float DEBUT = 0.76;
+  const float DEBUT = 0.56;
   if (pic < DEBUT) return c;
   const float D = 1.0 - DEBUT;
   float nouveauPic = 1.0 - D * D / (pic + D - DEBUT);
@@ -112,6 +126,30 @@ const LUEUR_COULEUR = { value: Array.from({ length: SALLES_MAX }, () => new THRE
 // Du monde au cube unité de la salle ; tant qu'elle n'est pas posée, tout point tombe dehors.
 const VERS_SALLE = { value: Array.from({ length: SALLES_MAX }, () => new THREE.Matrix4().makeScale(0, 0, 0).setPosition(2, 2, 2)) };
 let sallesEclairees = 0;
+export const UNIFORMES_DES_LUEURS = { uLueurs: LUEURS, uLueurCouleur: LUEUR_COULEUR, uVersSalle: VERS_SALLE };
+export const DECLARATION_DES_LUEURS = /* glsl */`
+uniform vec4 uLueurs[${SALLES_MAX * LUEURS_MAX}];
+uniform vec3 uLueurCouleur[${SALLES_MAX}];
+uniform mat4 uVersSalle[${SALLES_MAX}];
+`;
+/** Comme des lampes ponctuelles de three, la carte d'ombre en moins ; `monde` : le nom du point éclairé, dans le nuanceur. */
+export const lueursDeLaSalle = (monde) => /* glsl */`
+#if defined( RE_Direct )
+  for (int salle = 0; salle < ${SALLES_MAX}; salle++) {
+    vec3 dansLaSalle = (uVersSalle[salle] * vec4(${monde}, 1.0)).xyz;
+    if (any(greaterThan(abs(dansLaSalle), vec3(1.0)))) continue;
+    for (int i = 0; i < ${LUEURS_MAX}; i++) {
+      vec4 lueur = uLueurs[salle * ${LUEURS_MAX} + i];
+      vec3 versLueur = (viewMatrix * vec4(lueur.xyz, 1.0)).xyz - geometryPosition;
+      float distanceLueur = length(versLueur);
+      directLight.direction = versLueur / distanceLueur;
+      directLight.color = uLueurCouleur[salle] * lueur.w * getDistanceAttenuation(distanceLueur, ${PORTEE_LUEUR.toFixed(1)}, 2.0);
+      directLight.visible = true;
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+  }
+#endif
+`;
 
 /** Pose les lueurs d'une salle ; renvoie un Vector4 par lampe, dont l'appelant règle le `w`. */
 export function eclairerLaSalle(versSalle, points, couleur) {
@@ -256,9 +294,7 @@ uniform float uTemps;
 uniform float uBrulure;
 uniform float uMartelage;
 uniform vec3 uPenombreMin, uPenombreMax;
-uniform vec4 uLueurs[${SALLES_MAX * LUEURS_MAX}];
-uniform vec3 uLueurCouleur[${SALLES_MAX}];
-uniform mat4 uVersSalle[${SALLES_MAX}];
+${DECLARATION_DES_LUEURS}
 varying float vPixel;
 uniform vec3 uTeinteCiel;
 uniform float uCalcaire;
@@ -1699,12 +1735,9 @@ void matiere(vec3 P, vec3 N, out vec3 teinte, out vec3 pente, out float rugo, ou
 
 // Three range les lampes ponctuelles sans carte d'ombre après les autres : une salle à lueurs n'en reçoit que les siennes.
 function lampesSansOmbreHorsDesSalles(morceau) {
-  const lecture = "getPointLightInfo( pointLight, geometryPosition, directLight );";
-  if (!morceau.includes(lecture)) throw new Error("three a changé lights_fragment_begin : les lampes sans ombre passent les murs des salles");
-  return morceau.replace(lecture, `${lecture}
-    #if UNROLLED_LOOP_INDEX >= NUM_POINT_LIGHT_SHADOWS
-      directLight.color *= mHorsDesSalles;
-    #endif`);
+  if (!morceau.includes(LAMPE_SANS_OMBRE)) throw new Error("la boucle des lampes a changé : celles sans ombre passent les murs des salles");
+  return morceau.replace(LAMPE_SANS_OMBRE, `if (mHorsDesSalles < 0.0) mHorsDesSalles = horsDesSalles(vMonde);
+      directLight.color *= mHorsDesSalles;`);
 }
 
 /**
@@ -1732,28 +1765,9 @@ function soleilEnPenombre() {
     + ecartee
     + "reflectedLight.directDiffuse = mix(avantSoleil.directDiffuse, reflectedLight.directDiffuse, mPenombre);\n"
     + "reflectedLight.directSpecular = mix(avantSoleil.directSpecular, reflectedLight.directSpecular, mPenombre);\n"
-    + LUEURS_DE_LA_SALLE
+    + lueursDeLaSalle("vMonde")   // la pénombre ne les touche pas
     + morceau.slice(fin);
 }
-
-// Comme une lampe ponctuelle de three, la carte d'ombre en moins : la pénombre ne les touche pas.
-const LUEURS_DE_LA_SALLE = /* glsl */`
-#if defined( RE_Direct )
-  for (int salle = 0; salle < ${SALLES_MAX}; salle++) {
-    vec3 dansLaSalle = (uVersSalle[salle] * vec4(vMonde, 1.0)).xyz;
-    if (any(greaterThan(abs(dansLaSalle), vec3(1.0)))) continue;
-    for (int i = 0; i < ${LUEURS_MAX}; i++) {
-      vec4 lueur = uLueurs[salle * ${LUEURS_MAX} + i];
-      vec3 versLueur = (viewMatrix * vec4(lueur.xyz, 1.0)).xyz - geometryPosition;
-      float distanceLueur = length(versLueur);
-      directLight.direction = versLueur / distanceLueur;
-      directLight.color = uLueurCouleur[salle] * lueur.w * getDistanceAttenuation(distanceLueur, ${PORTEE_LUEUR.toFixed(1)}, 2.0);
-      directLight.visible = true;
-      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-    }
-  }
-#endif
-`;
 
 // Un morceau que three aurait renommé laissait la greffe sans effet, et la matière nue sans rien dire.
 // Le reflet d'une sonde de cour, lu au point et non au centre : le rayon réfléchi est recoupé avec la boîte de la cour.
@@ -1819,21 +1833,19 @@ export function calerLesAssises(maillage) {
   const famille = FAMILLES[maillage.material.name.replace(/_grave$/, "")];
   const { geometry } = maillage;
   if (!PROFIL.textures.assises || !CALEES.has(famille) || !geometry.index) return;
-  const position = geometry.attributes.position;
-  const racines = rattacherAuxMurs(composantes(geometry.index.array, position.count), geometry.attributes.color);
-  const min = new Map(), max = new Map(), p = new THREE.Vector3();
+  const { count } = geometry.attributes.position;
+  const racines = rattacherAuxMurs(composantes(geometry.index.array, count), geometry.attributes.color);
   maillage.updateWorldMatrix(true, false);
-  for (let i = 0; i < position.count; i++) {
-    p.fromBufferAttribute(position, i).applyMatrix4(maillage.matrixWorld);
-    const r = racines[i];
-    if (!min.has(r)) { min.set(r, p.clone()); max.set(r, p.clone()); continue; }
-    min.get(r).min(p);
-    max.get(r).max(p);
+  const sommets = sommetsDansLeMonde(maillage), min = new Float64Array(count * 3).fill(Infinity), max = new Float64Array(count * 3).fill(-Infinity);
+  for (let i = 0; i < count; i++) for (let axe = 0; axe < 3; axe++) {
+    const valeur = sommets[i * 3 + axe], borne = racines[i] * 3 + axe;
+    if (valeur < min[borne]) min[borne] = valeur;
+    if (valeur > max[borne]) max[borne] = valeur;
   }
-  const bornesMin = new Float32Array(position.count * 3), bornesMax = new Float32Array(position.count * 3);
-  for (let i = 0; i < position.count; i++) {
-    min.get(racines[i]).toArray(bornesMin, i * 3);
-    max.get(racines[i]).toArray(bornesMax, i * 3);
+  const bornesMin = new Float32Array(count * 3), bornesMax = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) for (let axe = 0; axe < 3; axe++) {
+    bornesMin[i * 3 + axe] = min[racines[i] * 3 + axe];
+    bornesMax[i * 3 + axe] = max[racines[i] * 3 + axe];
   }
   geometry.setAttribute("bornesMin", new THREE.BufferAttribute(bornesMin, 3));
   geometry.setAttribute("bornesMax", new THREE.BufferAttribute(bornesMax, 3));
@@ -1873,6 +1885,9 @@ export function orienterLeTissage(maillage) {
   geometry.deleteAttribute("tangent");
 }
 
+// Une pièce du Temple mise en mouvement (pieces_du_decor.js) garde le grain de l'endroit où elle repose.
+const AU_REPOS = "#ifdef PIECE_MOBILE\nvarying vec3 vRepos;\nvarying vec3 vNRepos;\n#endif\n";
+
 export function habiller(materiau, horloges, jeux) {
   // Une matière `_grave` est sa matière de base, plus la carte des gravures.
   const gravure = materiau.name.endsWith("_grave");
@@ -1884,7 +1899,7 @@ export function habiller(materiau, horloges, jeux) {
   const uniformes = { uTemps: { value: 0 },
                       uHauteurImage: HAUTEUR_IMAGE,
                       uExposition: EXPOSITION, uPenombreMin: PENOMBRE_MIN, uPenombreMax: PENOMBRE_MAX,
-                      uLueurs: LUEURS, uLueurCouleur: LUEUR_COULEUR, uVersSalle: VERS_SALLE,
+                      ...UNIFORMES_DES_LUEURS,
                       ...OMBRE_LOINTAINE };
   if (famille === EAU || famille === BRAISE) horloges.push(uniformes.uTemps);
   if (famille === METAL || famille === MIKSHE) {
@@ -1926,6 +1941,7 @@ export function habiller(materiau, horloges, jeux) {
   const refletDuDallage = materiau.userData.refletDuDallage === true;
   if (refletDuDallage) Object.assign(uniformes, REFLET);
   uniformes.uTeinteCiel = TEINTE_CUITE;
+  if (materiau.userData.recoitLeFeu) Object.assign(uniformes, { uCuite: CUITE_DU_MOMENT, uRebondDuFeu: REBOND_DU_FEU });
   uniformes.uCalcaire = PART_DU_CALCAIRE;
   const { sonde } = materiau.userData;
   if (sonde) Object.assign(uniformes, { uSondeMin: { value: sonde.min }, uSondeMax: { value: sonde.max }, uSondeCentre: { value: sonde.centre } });
@@ -1942,6 +1958,7 @@ export function habiller(materiau, horloges, jeux) {
   const drapeaux = `#define FAMILLE ${rendue}\n`
     + (nom === "Pierre_posee" || nom === "Sol_pose" ? "#define PIERRE_POSEE\n" : "")
     + (directionCuite ? "#define CIEL_ORIENTE\n" : "")
+    + (materiau.userData.recoitLeFeu ? `#define RECOIT_LE_FEU\n${RETOUR_DU_FEU}\n` : "")
     + (materiau.userData.pierreDeCour ? "#define PIERRE_DE_COUR\n" : "")
     + (origineNikanor ? "#define MARCHES_NIKANOR\n" : "")
     + (PROFIL.grainLeger ? "#define GRAIN_LEGER\n" : "")
@@ -1968,14 +1985,14 @@ export function habiller(materiau, horloges, jeux) {
   materiau.onBeforeCompile = (nuanceur) => {
     Object.assign(nuanceur.uniforms, uniformes);
     nuanceur.vertexShader = greffable(nuanceur.vertexShader)
-      .greffer("#include <common>", "#include <common>\n" + drapeaux + PIXEL + FIL + "varying vec3 vMonde;\nvarying vec3 vNMonde;\n"
+      .greffer("#include <common>", "#include <common>\n" + drapeaux + PIXEL + FIL + "varying vec3 vMonde;\nvarying vec3 vNMonde;\n" + AU_REPOS
                + "#ifdef PIERRE_POSEE\nvarying float vChamp;\nflat varying float vBloc;\n#endif\n"
                + "#ifdef GRAVURE\nvarying vec2 vGravure;\n#endif\n#ifdef PAROKHET\nattribute vec4 _tissage;\nvarying vec2 vParokhet;\nvarying vec3 vVersU;\nvarying vec3 vVersV;\n#endif\n"
                + "#ifdef ASSISES\nattribute vec3 bornesMin;\nattribute vec3 bornesMax;\nvarying vec3 vBornesMin;\nvarying vec3 vBornesMax;\n#endif\n"
                + "#ifdef FIBRE\nattribute vec3 _fibre;\nattribute vec3 _coeur;\nflat varying vec3 vFibre;\nflat varying vec3 vCoeur;\n#endif\n")
       .greffer("#include <begin_vertex>",
                "#include <begin_vertex>\n#ifdef FIL\ntransformed = grossirFil(transformed, objectNormal);\n#endif\n" +
-               "vMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPixel = pixelVu(transformed);\n" +
+               "vMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef PIECE_MOBILE\nvRepos = transformed;\nvNRepos = objectNormal;\n#endif\nvPixel = pixelVu(transformed);\n" +
                // L'exporteur glTF retourne v (0 en haut) ; l'atlas se lit v montant, comme
                // Blender l'a écrit et comme la parokhet — sinon la plaque keruv lit la tuile
                // fleuron, et la timora un quart vide.
@@ -1986,7 +2003,7 @@ export function habiller(materiau, horloges, jeux) {
       .source;
 
     nuanceur.fragmentShader = greffable(nuanceur.fragmentShader)
-      .greffer("#include <common>", "#include <common>\n" + drapeaux + refletDuCiel + COMMUN + LECTURE_DU_REFLET + "#ifdef FIL\nvarying float vCouverture;\nuniform float uRayonFil;\n" + REFLET_DU_FIL + "#endif\n")
+      .greffer("#include <common>", "#include <common>\n" + drapeaux + refletDuCiel + AU_REPOS + "#ifdef PIECE_MOBILE\nuniform mat4 modelMatrix;\n#endif\n" + COMMUN + LECTURE_DU_REFLET + "#ifdef FIL\nvarying float vCouverture;\nuniform float uRayonFil;\n" + REFLET_DU_FIL + "#endif\n")
       .greffer("#include <shadowmap_pars_fragment>", assemblage("vMonde", "normalize(vNMonde)", "vPixel"))
       // Les maillages sont exportés sans normales : three les tire des dérivées.
       // La normale de monde se prend donc au même endroit, pas d'un attribut absent.
@@ -1997,9 +2014,14 @@ export function habiller(materiau, horloges, jeux) {
       .greffer("#include <clipping_planes_fragment>", /* glsl */`
         #include <clipping_planes_fragment>
         vec3 mTeinte, mPente, mFeu; float mRugo;
-        matiere(vMonde, normalize(vNMonde), mTeinte, mPente, mRugo, mFeu);
+        #ifdef PIECE_MOBILE
+          matiere(vRepos, normalize(vNRepos), mTeinte, mPente, mRugo, mFeu);
+          mPente = mat3(modelMatrix) * mPente;
+        #else
+          matiere(vMonde, normalize(vNMonde), mTeinte, mPente, mRugo, mFeu);
+        #endif
         float mPenombre = penombre(vMonde);
-        float mHorsDesSalles = horsDesSalles(vMonde);`)
+        float mHorsDesSalles = -1.0;`)
       // Le soleil et le rebond sont des lumières directionnelles, qui ne connaissent
       // aucun mur : la pénombre reprend ce que leur boucle a ajouté. Les lampes
       // ponctuelles — braises, Menora, lampe de tête — passent avant elle et restent.
@@ -2071,7 +2093,11 @@ export function habiller(materiau, horloges, jeux) {
           #else
             vec3 mCuite = lightMapIrradiance * mRelief * mReliefCuit * mPenombre;
           #endif
-          mCuite *= uTeinteCiel;
+          #ifdef RECOIT_LE_FEU
+            mCuite *= uTeinteCiel + retourDuFeu(vMonde);
+          #else
+            mCuite *= uTeinteCiel;
+          #endif
           #ifdef REBOND_DU_CALCAIRE
             // Le plancher apporte le ciel : seulement à découvert, sans quoi il grise une salle vue par sa porte.
             float mDecouvert = smoothstep(0.55, 0.85, mPartDuCiel) * uCalcaire;
@@ -2091,6 +2117,9 @@ export function habiller(materiau, horloges, jeux) {
           mPlan = refleterLaCour(radiance, vMonde, normalize(vNMonde), normal, material.roughness);
         #endif
         irradiance *= mPenombre;
+        #if defined(RECOIT_LE_FEU) && !defined(USE_LIGHTMAP)
+          irradiance += uCuite * retourDuFeu(vMonde);
+        #endif
         iblIrradiance *= mPenombre;
         radiance *= mPenombre;
         #ifdef FOYER

@@ -509,6 +509,43 @@
     ],
     "note": "Retenu : l'avis anonyme de la michna (Middot 4:6) — un garde-corps de trois amot et un kaleh orev d'une ama. Écarté : R. Yehouda, pour qui le garde-corps fait quatre amot et le kaleh orev ne compte pas."
   },
+  "tefahot": {
+    "he": "טְפָחוֹת",
+    "translit": "Tefa'hot",
+    "resume": "La corniche du bâtiment. Là où un plafond pose ses poutres, les pierres sortent du mur : une sous chaque tête de poutre, puis un rebord qui court d'un seul tenant. On en voit une au sommet, sous le garde-corps, et une seconde à mi-hauteur du corps, au plafond de la salle basse.",
+    "cotes": [
+      "au plafond de la salle basse, à 46 amot, et sous le toit, de 91 à 96",
+      "saillie du larmier : 1,6 ama"
+    ],
+    "sources": [
+      {
+        "oeuvre": "Melakhim I",
+        "ref": "7:9",
+        "citation": "וּמִמַּסָּד עַד הַטְּפָחוֹת"
+      },
+      {
+        "oeuvre": "Radak sur Melakhim I",
+        "ref": "7:9",
+        "citation": "האבנים שמניחין ראשי הקורות עליהם יוצאים חוץ לכותל כמדת טפח מבית ומחוץ"
+      },
+      {
+        "oeuvre": "Ralbag sur Melakhim I",
+        "ref": "7:9",
+        "citation": "בטור העליון אשר עליו תושם התקרה יוציאו האבנים יותר מהשער כמדת טפח או יותר מעט"
+      },
+      {
+        "oeuvre": "Metsoudat David sur Melakhim I",
+        "ref": "7:9",
+        "citation": "כעין לבזבז בשעור טפח, בולט מהכותל אצל התקרה, והוא מתפארת המלאכה"
+      },
+      {
+        "oeuvre": "Middot",
+        "ref": "4:6",
+        "citation": ""
+      }
+    ],
+    "note": "Retenu : la lecture du Radak, du Ralbag et de Metsoudat David, pour qui les tefa'hot sont des pierres en saillie à l'endroit du plafond, dehors comme dedans. Écarté : Rashi (Melakhim I 7:9), pour qui le mot désigne la poutre elle-même. Le verset décrit les bâtiments de Shlomo. Choix de la visite : plusieurs ressauts au lieu d'un seul tefa'h, le galbe et l'écart des corbeaux, d'après « on l'embellit autant qu'on le peut » (Rambam, Beit HaBe'hira 1:11)."
+  },
   "menora": {
     "he": "מנורה",
     "translit": "Menora",

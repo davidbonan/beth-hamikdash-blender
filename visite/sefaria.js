@@ -64,6 +64,7 @@ const OUVRAGES = {
   avot: "Pirkei Avot",
   zekharia: "Zechariah", "melakhim ii": "II Kings",
   "rashi sur divrei hayamim ii": "Rashi on II Chronicles",
+  "radak sur melakhim i": "Radak on I Kings", "ralbag sur melakhim i": "Ralbag on I Kings", "metsoudat david sur melakhim i": "Metzudat David on I Kings",
   "rashi sur menachot": "Rashi on Menachot",
   "rambam sur menahot": "Rambam on Mishnah Menachot", "rambam sur menachot": "Rambam on Mishnah Menachot",
   "shemot rabba": "Shemot Rabbah", "shir hashirim rabba": "Shir HaShirim Rabbah",

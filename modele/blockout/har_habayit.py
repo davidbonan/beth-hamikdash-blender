@@ -78,7 +78,7 @@ for _sens in (-1, 1):
                     (TADI_X + _sens * TADI_APPUI, Z_HAR + 20 - 0.6)],
                    -MUR_HAR, 0.0, "00_HarHabayit", MAT_MURAILLE())
 # « טָדִי מִן הַצָּפוֹן, לֹא הָיָה מְשַׁמֵּשׁ כְּלוּם » (Middot 1:3) : ses vantaux sont fermés, taillés à la baie sous les deux pierres.
-TADI_Y, TADI_JEU = HY1 - MUR_HAR / 2, 0.1
+TADI_Y, TADI_JEU = HY1 - MUR_HAR / 2, 0.03
 TADI_SOMMET = 20 - 0.6 - TADI_JEU
 
 
@@ -110,6 +110,11 @@ for _sens in (-1, 1):
                 box(f"{_nom}_{_face}_clou_{_k}{_j}", _u - VANTAIL_CLOU, _u + VANTAIL_CLOU, *sorted((_nu, _nu + _f * 0.08)),
                     Z_HAR + _z + VANTAIL_CADRE / 2 - VANTAIL_CLOU, Z_HAR + _z + VANTAIL_CADRE / 2 + VANTAIL_CLOU,
                     "00_HarHabayit", MAT_BRONZE())
+# Un couvre-joint sur chaque face : le jour passait entre les deux vantaux en un trait blanc du seuil au sommet. CHOIX.
+for _face, _f in (("S", -1), ("N", 1)):
+    _nu = TADI_Y + _f * VANTAIL_EP / 2
+    box(f"HarHabayit_porte_Tadi_vantail_{_face}_couvre_joint", TADI_X - 0.14, TADI_X + 0.14, *sorted((_nu, _nu + _f * (VANTAIL_RELIEF + 0.04))),
+        Z_HAR, Z_HAR + TADI_SOMMET, "00_HarHabayit", MAT_BRONZE())
 # « שַׁעַר הַמִּזְרָחִי, עָלָיו שׁוּשַׁן הַבִּירָה צוּרָה » (Middot 1:3) : Suse au-dessus de la porte est, vers le mont des Oliviers.
 # Un bas-relief dans la pierre, entre le cadre de la porte et les merlons : rempart, six tours, porte, et la בירה au milieu. Tout : CHOIX.
 SHUSHAN_Z, SHUSHAN_H, SHUSHAN_L = Z_HAR + 21.05, 2.9, 8.5

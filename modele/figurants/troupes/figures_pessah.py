@@ -8,12 +8,13 @@ from blockout.primitives.parametres import Z_MAARAKHA
 from ..matieres import ARGENT, CHENE, OR
 from ..corps import _alea
 from ..genere import plier_la_robe
-from ..maillage import Maillage, pave
+from ..maillage import Maillage
 from ..habillage import porter
 from ..ustensiles import tourner_profil, tube_simple
 from ..mise_en_scene import (Accessoire, Contact, assis, dans_la_poigne, ecouter, incliner_a_deux_mains, mains_aux_genoux,
-                             mains_autour, repere_devant, repere_mizrak, repere_vers, poser_la_paume, saisir, tenir, vers_la_figure, zerika)
+                             poser_la_paume, repere_devant, repere_mizrak, repere_vers, tenir, vers_la_figure, zerika)
 from ..role import LEVIIM_INSTRUMENTS, Role, cohen_en_pose, _israelite, _levi, _tokea, _un_cohen
+from ..shechita import RAYON_DU_MANCHE_DE_SAKIN, recevoir_le_sang, sakin, shechita
 from ..betes import DEMI_EPAISSEUR_DU_SEH, VENTRE_DU_PENDU, poser_seh, seh_couche, seh_debout, seh_pendu
 
 
@@ -33,58 +34,23 @@ def magis(mm, repere):
                                 (0.048, RAYON_DU_MAGIS - 0.003)), ARGENT)
 
 
-# Le couteau de la she'hita, la lame sortant du poing côté petit doigt ; tout : CHOIX.
-RAYON_DU_MANCHE_DE_SAKIN = 0.012
-
-
-def sakin(mm, repere):
-    manche = [Vector((0.0, 0.0, z)) for z in np.linspace(-0.05, 0.06, 4)]
-    mm.nappe([[repere @ p for p in a] for a in tube_simple(manche, RAYON_DU_MANCHE_DE_SAKIN)], CHENE, "objet")
-    pave(mm, repere @ Vector((0.0, 0.0, -0.17)), repere.to_3x3() @ Vector((0.0, 1.0, 0.0)),
-         repere.to_3x3() @ Vector((0.0, 0.0, 1.0)), (0.028, 0.23), 0.003, ARGENT, "objet")
-
-
 # « מַקְלוֹת דַּקִּים חֲלָקִים » (Pesa'him 5:9) : le long du z du repère, centrée ; longueur et section : CHOIX.
 def makel(mm, repere, longueur=1.90):
     chemin = [Vector((0.0, 0.0, z)) for z in np.linspace(-longueur / 2, longueur / 2, 5)]
     mm.nappe([[repere @ p for p in a] for a in tube_simple(chemin, 0.014)], CHENE, "objet")
 
 
-# « שָׁחַט יִשְׂרָאֵל וְקִבֵּל הַכֹּהֵן » (Pesa'him 5:6) : penché sur l'agneau, le bazikh tenu sous la gorge — « שֶׁמָּא יַנִּיחוּם ».
-def recevoir_le_sang(pied_de_la_coupe):
-    def geste(h, a, horloge, t):
-        return G.composer(G.pied(a, "l", G.GAUCHE * 0.08), G.pied(a, "r", -G.GAUCHE * 0.08), G.respiration(horloge, t),
-                          G.bassin(Vector((0.0, 0.18, -0.44)), tangage=0.50), G.buste(flexion=0.75), G.tete(flexion=0.30),
-                          mains_autour(a, lambda poses: Matrix.Translation(pied_de_la_coupe), 0.09, 0.06))
-    return geste
-
-
-# Penché, la gauche sur la tête de l'agneau, la droite mène le couteau à la gorge.
-def shechita(gorge):
-    def geste(h, a, horloge, t):
-        va = horloge.onde(t, 1.4)
-        corps = G.composer(G.pied(a, "l", G.GAUCHE * 0.10), G.pied(a, "r", -G.GAUCHE * 0.10), G.respiration(horloge, t),
-                           G.bassin(Vector((0.0, 0.18, -0.46)), tangage=0.50), G.buste(flexion=0.80), G.tete(flexion=0.25))
-        sur_la_tete = Contact(gorge + Vector((0.16, 0.0, -0.01)), -G.HAUT, G.DEVANT - G.HAUT * 0.4)
-        corps = G.composer(corps, poser_la_paume(a, "l", sur_la_tete), G.doigts(a, "l", 0.35))
-        # La lame sort du côté du petit doigt, couchée en travers de la gorge.
-        return saisir(a, corps, RAYON_DU_MANCHE_DE_SAKIN, {"r": gorge + Vector((-0.17, 0.05 * va, 0.06))}, {"r": Vector((-1.0, 0.0, 0.25))})
-    return geste
-
-
 # « תּוֹלִין וּמַפְשִׁיטִין » (Pesa'him 5:9) : les mains au ventre de la bête pendue, qui tirent la peau tour à tour ;
 # `main_libre`, s'il y en a une, fait autre chose.
 def depouiller(ventre, main_libre=None):
+    def main_sur_la_peau(a, cote, s, hauteur, tire):
+        sur_le_flanc = Contact(ventre + Vector((0.07 * s, 0.015 * (1.0 + tire), hauteur + 0.06 * tire)), G.DEVANT, G.HAUT - G.GAUCHE * (0.6 * s))
+        return [poser_la_paume(a, cote, sur_le_flanc), G.doigts(a, cote, 0.35)]
+
     def geste(h, a, horloge, t):
-        l, r = horloge.onde(t, 2.2), horloge.onde(t, 2.2, 0.5)
         regles = [G.debout(a, horloge, t, 0.2, regard=0.0), G.buste(flexion=0.14), G.tete(flexion=0.20),
-                  G.bras(a, "l", ventre + Vector((0.07, 0.03 * l, -0.05 + 0.06 * l))),
-                  G.paume(a, "l", G.DEVANT - G.GAUCHE), G.doigts(a, "l", 0.55)]
-        if main_libre is None:
-            regles += [G.bras(a, "r", ventre + Vector((-0.07, 0.03 * r, 0.02 + 0.06 * r))),
-                       G.paume(a, "r", G.DEVANT + G.GAUCHE), G.doigts(a, "r", 0.55)]
-        else:
-            regles += main_libre(a)
+                  *main_sur_la_peau(a, "l", 1.0, -0.05, horloge.onde(t, 2.2))]
+        regles += main_sur_la_peau(a, "r", -1.0, 0.02, horloge.onde(t, 2.2, 0.5)) if main_libre is None else main_libre(a)
         return G.composer(*regles)
     return geste
 
@@ -204,7 +170,7 @@ def _hallel():
 CROCHET = (-38.8, 52.85, 3.35)
 TOLE_OU = (-38.8, 51.6, Z_AZ)
 BAGUETTE_Y = 47.5
-BAGUETTE_A, BAGUETTE_B = (-45.6, BAGUETTE_Y, Z_AZ), (-42.4, BAGUETTE_Y, Z_AZ)
+BAGUETTE_A, BAGUETTE_B = (-45.25, BAGUETTE_Y, Z_AZ), (-42.75, BAGUETTE_Y, Z_AZ)
 SUR_L_EPAULE = Vector((-0.18, 0.0, 0.07))
 
 
@@ -217,7 +183,7 @@ def _tolin_umafshitin():
         return h
 
     def tole(h, a, horloge, t):
-        ventre = crochet(a.sol) + Vector((0.0, VENTRE_DU_PENDU + 0.02, -0.40))
+        ventre = crochet(a.sol) + Vector((0.0, VENTRE_DU_PENDU, -0.40))
         return depouiller(ventre)(h, a, horloge, t)
 
     # Sur l'épaule droite du premier, la gauche du second : du même côté, face à face.
@@ -233,8 +199,9 @@ def _tolin_umafshitin():
         return h
 
     def tole_sous_la_baguette(h, a, horloge, t):
-        ventre = milieu(h) + Vector((0.0, VENTRE_DU_PENDU + 0.02, -0.42))
-        return depouiller(ventre, main_sur_la_baguette("r"))(h, a, horloge, t)
+        ventre = milieu(h) + Vector((0.0, VENTRE_DU_PENDU, -0.34))
+        # La bête pend devant l'épaule qui porte : la main gauche n'y va que le buste tourné.
+        return G.composer(depouiller(ventre, main_sur_la_baguette("r"))(h, a, horloge, t), G.buste(torsion=-0.18), G.tete(lacet=0.06))
 
     return [_israelite("tolin_umafshitin_1", tole, TOLE_OU, 90.0, "tolin_umafshitin", apres=au_crochet),
             _israelite("tolin_umafshitin_2", tole_sous_la_baguette, BAGUETTE_A, 0.0, "tolin_umafshitin",

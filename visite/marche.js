@@ -35,7 +35,12 @@ const DESCENTE = 0.1;     // m/s : en deçà, on vole à niveau
 // m/s à l'image près se lit en saccade, et c'est elle qu'on prend pour un manque de
 // framerate. 0,09 s, c'est trente centimètres de glissé à l'arrêt — le pied qui se pose.
 const REPONSE = 0.09;
+// m/s² : la réponse seule lançait un homme à la course en un dixième de seconde.
+const DEPART = 7, FREINAGE = 9;
+// Des degrés s'annoncent un grand pas devant ; le dernier quitté, l'allure se reprend sur le palier.
+const DEVANT = [0.95, 0.5], RAIDE = 0.36, RESTE = 0.75, SONDE = 0.12;   // m
 const LISSAGE_REGARD = 0.045;
+const REGARD_QUI_ACCOMPAGNE = 0.7;   // s
 const HAUT_DU_MONDE = 400;   // m : au-dessus du plus haut toit
 const BAS_DU_MONDE = -200;   // m : sous le fond de la ville basse
 
@@ -156,9 +161,28 @@ export function marcheur(camera, murs, vis) {
 
   const ALLURE = { pas: PAS, course: COURSE };
   let allure = ALLURE;
+  // `marches` : m qui restent à faire du pas des degrés ; `depuis` : m faits depuis la dernière sonde.
+  const escalier = { marches: 0, depuis: Infinity };
+
+  function guetterLesMarches(direction, distance) {
+    escalier.marches -= distance;
+    escalier.depuis += distance;
+    if (escalier.depuis < SONDE) return;
+    escalier.depuis = 0;
+    const { x, z } = camera.position, sols = DEVANT.map((loin) => solEn(x + direction.x * loin, z + direction.z * loin, piedsY));
+    if (sols.some((sol) => sol !== null && Math.abs(sol - piedsY) > RAIDE)) escalier.marches = RESTE;
+  }
+
+  const allureAuSol = () => (escalier.marches > 0 ? allure.marches : null) ?? allure;
+
+  function elancer(dt) {
+    ecart.subVectors(voulu, lisse).multiplyScalar(1 - Math.exp(-dt / REPONSE));
+    if (!vol) ecart.clampLength(0, (voulu.lengthSq() > lisse.lengthSq() ? DEPART : FREINAGE) * dt);
+    lisse.add(ecart);
+  }
 
   function vitesseVoulue(manette, vert) {
-    const { pas: auPas, course } = vol ? { ...ALLURE, pas: vitesseEnVol() } : allure;
+    const { pas: auPas, course } = vol ? { ...ALLURE, pas: vitesseEnVol() } : allureAuSol();
     const vitesse = auPas * (manette.course ? course : 1);
     camera.getWorldDirection(avant);
     if (!vol) avant.y = 0;
@@ -284,6 +308,7 @@ export function marcheur(camera, murs, vis) {
     const vitesse = pas.length();
     if (vitesse < 0.02) return;
     pas.divideScalar(vitesse);
+    if (allure.marches) guetterLesMarches(pas, vitesse * dt);
     // Le pas se découpe : à bas framerate un seul bond franchirait la garde.
     let reste = Math.min((visSous() ? Math.min(vitesse, VIS_PAS) : vitesse) * dt, 1.2);
     while (reste > 1e-4) {
@@ -307,7 +332,7 @@ export function marcheur(camera, murs, vis) {
     if (vert > 0) solTraverse = null;
     if (vert !== 0 && !vol) quitterLeSol(vert);
     vitesseVoulue(manette, vert);
-    lisse.lerp(voulu, 1 - Math.exp(-dt / REPONSE));
+    elancer(dt);
     if (lisse.lengthSq() < 4e-4) lisse.set(0, 0, 0);
     if (!vol) return marcher(dt);
     camera.position.addScaledVector(lisse, dt);
@@ -346,8 +371,10 @@ export function marcheur(camera, murs, vis) {
   const TANGAGE_MAX = Math.PI / 2 - 0.02;
   const regard = new THREE.Euler(0, 0, 0, "YXZ");
   const capVise = { lacet: 0, tangage: 0 };
+  let aTourneLaTete = false;
 
   function tourner(dLacet, dTangage) {
+    aTourneLaTete = true;
     capVise.lacet -= dLacet;
     capVise.tangage = THREE.MathUtils.clamp(capVise.tangage - dTangage, -TANGAGE_MAX, TANGAGE_MAX);
   }
@@ -355,10 +382,20 @@ export function marcheur(camera, murs, vis) {
   // Après un `lookAt`, la consigne est ce que la caméra montre : sans ça le lissage
   // ramènerait aussitôt le regard là où il était avant le déplacement.
   function accorderRegard() {
+    aTourneLaTete = false;
     regard.setFromQuaternion(camera.quaternion);
     regard.z = 0;
     capVise.lacet = regard.y;
     capVise.tangage = regard.x;
+  }
+
+  /** Le regard accompagne `point`, sans hâte, jusqu'à ce que le visiteur tourne la tête lui-même. */
+  function suivreDuRegard({ x, y, z }, dt) {
+    if (aTourneLaTete) return;
+    const dx = x - camera.position.x, dz = z - camera.position.z, part = 1 - Math.exp(-dt / REGARD_QUI_ACCOMPAGNE);
+    const ecart = Math.atan2(-dx, -dz) - capVise.lacet;
+    capVise.lacet += Math.atan2(Math.sin(ecart), Math.cos(ecart)) * part;
+    capVise.tangage += (Math.atan2(y - camera.position.y, Math.hypot(dx, dz)) - capVise.tangage) * part;
   }
 
   function lisserRegard(dt) {
@@ -370,12 +407,13 @@ export function marcheur(camera, murs, vis) {
   }
 
   return {
-    solSous, solEn, solsLibres, avancer, poser, orienterCap, orienterVers, tourner, accorderRegard, lisserRegard,
+    solSous, solEn, solsLibres, avancer, poser, orienterCap, orienterVers, tourner, suivreDuRegard, accorderRegard, lisserRegard,
     tenirLeVol,
-    accorderLePas(voulue) { allure = voulue ?? ALLURE; },
+    accorderLePas(voulue) { allure = voulue; },
     suivreLaCamera() { piedsY = camera.position.y - OEIL; },
     get piedsY() { return piedsY; },
     get vol() { return vol; },
+    get surLesMarches() { return escalier.marches > 0; },
     get elan() { return lisse.lengthSq(); },
   };
 }

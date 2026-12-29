@@ -67,7 +67,7 @@ export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
 
     const float HAUTEUR_COLONNE = ${nombre(COLONNE.hauteur)};
     // Par mètre traversé : la fumée au col de la colonne, la flamme à son plus vif, et ce que la flamme arrête.
-    const float DENSITE_FUMEE = 1.1, ECLAT_FLAMME = 1.7, OPACITE_FLAMME = 2.2;
+    const float DENSITE_FUMEE = 1.5, ECLAT_FLAMME = 1.7, OPACITE_FLAMME = 2.2;
     const vec3 ALBEDO_FUMEE = vec3(0.80, 0.79, 0.78), ALBEDO_SUIE = vec3(0.34, 0.31, 0.29);
     const vec3 COULEUR_DE_L_AIR = vec3(1.0, 0.36, 0.08);
     const vec3 CIEL_SUR_LA_FUMEE = vec3(0.16, 0.19, 0.25), LUEUR_DU_FEU = vec3(0.30, 0.12, 0.03);
@@ -140,7 +140,8 @@ export const FEU_DE_L_AUTEL = PROFIL.feuDeLAutel && {
       vec3 q = vec3(d.x * 2.2, 3.0 * pow(montee + 0.4, 0.6) - uTemps * 0.6, d.y * 2.2);
       float volutes = fbm(q + (bruit(q * 0.5 + 3.0) - 0.5) * 1.6);
       float corps = 1.0 - smoothstep(0.15, 1.15, rr);
-      float pleine = smoothstep(0.0, 0.35, corps * 1.25 - (1.0 - volutes) * 1.45 + 0.12);
+      // Une volute n'a pas de bord : seuillée trop raide, la colonne semblait découpée dans du coton.
+      float pleine = smoothstep(-0.08, 0.72, corps * 1.25 - (1.0 - volutes) * 1.45 + 0.12);
       float dilution = pow(rayonDeLaColonne(0.0) / R, 1.1);
       return DENSITE_FUMEE * pleine * dilution * smoothstep(0.0, 1.8, montee) * (1.0 - smoothstep(0.55, 1.0, montee / HAUTEUR_COLONNE));
     }

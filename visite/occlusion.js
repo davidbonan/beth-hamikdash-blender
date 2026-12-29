@@ -4,6 +4,15 @@ import { avecLeCompresseur, niveauxNoirs, textureCompressee } from "./compressio
 import { PROFIL, plafonner } from "./qualite.js";
 import { reduire } from "./textures.js";
 
+const LUE = "vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;";
+const sansRacine = THREE.ShaderChunk.lights_fragment_maps;
+THREE.ShaderChunk.lights_fragment_maps = sansRacine.replace(LUE, `
+#ifdef CARTE_EN_RACINE
+  lightMapTexel.rgb *= lightMapTexel.rgb;
+#endif
+${LUE}`);
+if (THREE.ShaderChunk.lights_fragment_maps === sansRacine) throw new Error("three a changé lights_fragment_maps : cartes en racine mal lues");
+
 const chargeur = new THREE.ImageBitmapLoader()
   .setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
 
@@ -73,13 +82,13 @@ export async function cartesOcclusion(cartes) {
     [concept, await textureBrute(carte, THREE.RedFormat, THREE.NoColorSpace, PROFIL.textures.decor)])));
 }
 
-// L'irradiance, divisée par son échelle et encodée en sRGB pour tenir les ombres sur huit bits.
+// L'irradiance, divisée par son échelle puis, pour tenir les ombres sur huit bits, mise en racine et encodée en sRGB ; les cartes d'avant n'ont pas de racine.
 export function cartesLumiere(cartes) {
   return avecUnCompresseur(async (compresseur) => new Map(await Promise.all(Object.entries(cartes).map(async ([concept, carte]) => {
     const [energie, direction] = await Promise.all([
       textureDeLumiere(compresseur, carte),
       carte.direction && PROFIL.textures.fines ? textureDeDirection(carte.direction, carte.canal) : null,
     ]);
-    return [concept, { texture: energie, echelle: carte.echelle, canal: carte.canal, direction }];
+    return [concept, { texture: energie, echelle: carte.echelle, racine: carte.racine, canal: carte.canal, direction }];
   }))));
 }

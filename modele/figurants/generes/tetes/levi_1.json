@@ -1,0 +1,13 @@
+{
+ "prompt": "Tight head-and-neck studio reference photograph for 3D scanning: strict frontal view, camera at eye level, long lens; the head, the whole beard and the bare neck down to the collarbones fill the frame, nothing cropped. A Levite musician of about fifty, olive skin, hazel eyes, dark brown wavy hair, long dark brown beard with grey strands, gentle thoughtful face. A Jewish man of Judea in the Second Temple period: peot, long curled sidelocks falling in front of both ears down to the jaw; a full, uncut beard with a full thick moustache covering the upper lip and joining the beard; clear smooth forehead, no mark or callus on it. On his head a soft cap of plain woven white linen, folded and wound like a low turban, no knitting, no lace, no embroidery. Neutral relaxed expression, mouth closed, eyes open looking straight ahead. Real skin with visible pores and fine wrinkles, individual beard hairs. Bare skin at the neck and collarbones, no garment. Flat shadowless even lighting, plain light grey seamless background, photorealistic, sharp focus.",
+ "portrait": "https://v3b.fal.media/files/b/0ab79bee/ah_BQaRio4Mh6vpEJdZ3N_fa5c2bde0eee45ed88117ff9d6ce80f7.png",
+ "rodin": {
+  "TAPose": true,
+  "geometry_file_format": "glb",
+  "material": "PBR",
+  "quality_mesh_option": "20K Triangle",
+  "tier": "Gen-2.5-Medium",
+  "texture_delight": true
+ },
+ "modele": "https://v3b.fal.media/files/b/0ab79c11/Ht7x8_0jthg3R7G7MEeNA_base_basic_pbr.glb"
+}

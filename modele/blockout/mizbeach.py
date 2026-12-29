@@ -1,7 +1,7 @@
 import bmesh
 import bpy
 import math
-from mathutils import Vector, noise
+from mathutils import Vector
 
 from .primitives import tissage
 from .primitives.parametres import MODELE, TEFAH, Z_AZ, Z_EZN, Z_MAARAKHA, Z_SOVEV, Z_YESSOD, m
@@ -11,7 +11,7 @@ from .primitives.matieres import (MAT_ARGENT, MAT_BOIS_CHARBON, MAT_BOIS_MAARAKH
                                   MAT_BRONZE, MAT_CEDRE, MAT_CENDRE, MAT_CHAUX, MAT_CHENE, MAT_CHAUX_FEU, MAT_EAU,
                                   MAT_FER, MAT_MARBRE, MAT_PIERRE, MAT_SEL, MAT_SIKRA, braise, nuee)
 from .primitives.volumes import (PLI_TOURNE, _lisser, _objet, _poser, alea, box, braises, crochet, cyl, cyl_between, fil, gzir,
-                                 lampe, link_to, mesh_from_pydata, revolution, revolution_axe, sphere, tore)
+                                 lampe, link_to, mesh_from_pydata, revolution, revolution_axe, sphere, tas, tore)
 from .primitives.ouvrages import table_de_service
 
 
@@ -408,29 +408,6 @@ def biais_du_yessod(v):
 
 bloc_de_chaux("Kevesh_katan_yessod", YESSOD_X_BAS, YESSOD_X_BAS + 2, KY0, YESSOD_Y1, Z_AZ, Z_YESSOD, "30_Mizbeach", MAT_CHAUX(),
               ouvert=("y0",), forme=biais_du_yessod)
-TOURS_TAS, RAYONS_TAS = 28, 7
-
-def tas(name, centre, z0, hauteur, rayon, mat):
-    """Un tas versé — cendre, sel : un talus qui s'affaisse, au pourtour inégal, jamais un cône."""
-    verts, faces = [(centre[0], centre[1], z0 + hauteur)], []
-    for j in range(1, RAYONS_TAS + 1):
-        part = j / RAYONS_TAS
-        for i in range(TOURS_TAS):
-            angle = 2 * math.pi * i / TOURS_TAS
-            bord = 1.0 + 0.22 * noise.noise(Vector((centre[0] + 2.0 * math.cos(angle), centre[1] + 2.0 * math.sin(angle), z0)))
-            grain = 0.05 * hauteur * noise.noise(Vector((part * 6.0 * math.cos(angle), part * 6.0 * math.sin(angle), centre[0])) )
-            talus = (1.0 - part) ** 1.3 * (1.0 + 0.6 * part)
-            verts.append((centre[0] + rayon * bord * part * math.cos(angle), centre[1] + rayon * bord * part * math.sin(angle),
-                          z0 + hauteur * talus + (grain if j < RAYONS_TAS else 0.0)))
-    faces += [[0, 1 + i, 1 + (i + 1) % TOURS_TAS] for i in range(TOURS_TAS)]
-    for j in range(RAYONS_TAS - 1):
-        a, b = 1 + j * TOURS_TAS, 1 + (j + 1) * TOURS_TAS
-        faces += [[a + i, b + i, b + (i + 1) % TOURS_TAS, a + (i + 1) % TOURS_TAS] for i in range(TOURS_TAS)]
-    o = mesh_from_pydata(name, verts, faces, "30_Mizbeach", mat)
-    o.data.shade_smooth()
-    o["sans_biseau"] = True
-    return o
-
 # « וּשְׁנַיִם בְּמַעֲרַב הַכֶּבֶשׁ, אֶחָד שֶׁל שַׁיִשׁ וְאֶחָד שֶׁל כֶּסֶף; עַל שֶׁל שַׁיִשׁ הָיוּ נוֹתְנִים אֶת הָאֵבָרִים, עַל
 # שֶׁל כֶּסֶף כְּלֵי שָׁרֵת » (Shekalim 6:4 ; Rambam 2:15). Cotes, celles des tables du Beit
 # HaMitba'haïm ; place, à l'ouest de la rampe du yessod : CHOIX.
@@ -485,17 +462,17 @@ for k, sens in enumerate((-1, 1)):
         cyl_between(f"Pesakhter_shalshelet_{k}_{j}", p, q, 0.03, "30_Mizbeach", MAT_BRONZE(), verts=6)
 # « הָפַךְ פָּנָיו לַצָּפוֹן, הָלַךְ לְמִזְרָחוֹ שֶׁל כֶּבֶשׁ כְּעֶשֶׂר אַמּוֹת. צָבַר אֶת הַגֶּחָלִים עַל גַּבֵּי הָרִצְפָה רָחוֹק
 # מִן הַכֶּבֶשׁ שְׁלשָׁה טְפָחִים » (Tamid 1:4) : trois tefa'him, une demi-ama. Taille du tas : CHOIX.
-tas("Kevesh_makom_deshen", (KX1 + 1.5, KY0 + 10), Z_AZ, 0.5, 1.0, MAT_CENDRE())
-tas("Maarakha_tapuach", TAPUACH, Z_MAARAKHA, H_TAPUACH, R_TAPUACH, MAT_CENDRE())
+tas("Kevesh_makom_deshen", (KX1 + 1.5, KY0 + 10), Z_AZ, 0.5, 1.0, "30_Mizbeach", MAT_CENDRE())
+tas("Maarakha_tapuach", TAPUACH, Z_MAARAKHA, H_TAPUACH, R_TAPUACH, "30_Mizbeach", MAT_CENDRE())
 # « בִּשְׁלֹשָׁה מְקוֹמוֹת הַמֶּלַח נְתוּנָה… וְעַל גַּבֵּי הַכֶּבֶשׁ » (Mena'hot 21b), là où l'on sale les membres,
 # posés « מֵחֲצִי הַכֶּבֶשׁ וּלְמַטָּה בְּמַעֲרָבוֹ, וּמְלָחוּם » (Tamid 4:3). Un tas, sa taille et sa place dans
 # cette moitié : CHOIX. Son fond plat s'enfonce dans la pente côté haut.
 MELACH_X, MELACH_Y, MELACH_R = KX0 + 2.5, KY0 + 9, 0.8
 tas("Kevesh_melach", (MELACH_X, MELACH_Y), z_kevesh(MELACH_Y - MELACH_R) - 0.05, 0.4 + z_kevesh(MELACH_Y + MELACH_R) - z_kevesh(MELACH_Y - MELACH_R),
-    MELACH_R, MAT_SEL())
+    MELACH_R, "30_Mizbeach", MAT_SEL())
 # « בְּרֹאשׁוֹ שֶׁל מִזְבֵּחַ – שֶׁשָּׁם מוֹלְחִין הַקּוֹמֶץ וְהַלְּבוֹנָה וְהַקְּטוֹרֶת » (Mena'hot 21b). Sa place sur le sommet : CHOIX,
 # dans l'ama de passage du sud, à l'est de l'arrivée du kevesh, hors du feu.
-tas("Mizbeach_melach", (xc + 4, HAUT[2] + 1.5), Z_MAARAKHA, 0.4, 0.4, MAT_SEL())
+tas("Mizbeach_melach", (xc + 4, HAUT[2] + 1.5), Z_MAARAKHA, 0.4, 0.4, "30_Mizbeach", MAT_SEL())
 # « עָלָה בַכֶּבֶשׁ וּפָנָה לִשְׂמֹאלוֹ, שְׁנֵי סְפָלִים שֶׁל כֶּסֶף הָיוּ שָׁם… מַעֲרָבִי שֶׁל מַיִם, מִזְרָחִי שֶׁל יָיִן »
 # (Soucca 4:9 ; Rambam Temidin ouMousafin 10:7), « נתונים אצל הקרן… סמוכין זה לזה » (Rashi Soucca 48b),
 # la corne sud-ouest. Le bec de l'eau plus fin que celui du vin, « כְּדֵי שֶׁיִּכְלֶה הַמַּיִם עִם הַיַּיִן

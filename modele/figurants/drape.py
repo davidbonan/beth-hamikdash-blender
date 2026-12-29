@@ -103,15 +103,19 @@ def _normales_soudees(co, faces):
 
 
 def _affiner(objet, bas, haut):
-    """Le générateur ne donne que de grands triangles à une jupe unie."""
+    """Le générateur ne donne que de grands triangles à une jupe unie ; la peau n'a pas de plis."""
     maille = bmesh.new()
     maille.from_mesh(objet.data)
+    nue = maille.verts.layers.int.new("nue")
+    for v, peau in zip(maille.verts, _est_peau(_couleurs_des_sommets(objet))):
+        v[nue] = int(peau)
     for _ in range(3):
-        longues = [e for e in maille.edges if e.calc_length() > ARETE and all(bas < v.co.z < haut for v in e.verts)]
+        longues = [e for e in maille.edges if e.calc_length() > ARETE and all(bas < v.co.z < haut for v in e.verts) and not all(v[nue] for v in e.verts)]
         if not longues:
             break
         bmesh.ops.subdivide_edges(maille, edges=longues, cuts=1)
         bmesh.ops.triangulate(maille, faces=[f for f in maille.faces if len(f.verts) > 3])
+    maille.verts.layers.int.remove(nue)
     maille.to_mesh(objet.data)
     maille.free()
     objet.data.update()

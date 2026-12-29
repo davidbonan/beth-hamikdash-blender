@@ -572,7 +572,8 @@
       "nom": "Portes du Heikhal",
       "zone": "heikhal",
       "prefixes": [
-        "Heikhal_porte"
+        "Heikhal_porte",
+        "Heikhal_pishpash"
       ]
     },
     {
@@ -626,6 +627,14 @@
       "zone": "heikhal",
       "prefixes": [
         "Maake"
+      ]
+    },
+    {
+      "id": "tefahot",
+      "nom": "Tefa'hot (la corniche)",
+      "zone": "heikhal",
+      "prefixes": [
+        "Tefahot"
       ]
     },
     {
@@ -1279,9 +1288,21 @@
       "prefixes": []
     },
     {
+      "id": "shechitat_hatamid",
+      "nom": "La che'hita du tamid",
+      "zone": "mizbeach",
+      "prefixes": []
+    },
+    {
       "id": "zerika",
       "nom": "Zerikat hadam",
       "zone": "mizbeach",
+      "prefixes": []
+    },
+    {
+      "id": "birkat_cohanim",
+      "nom": "Birkat cohanim",
+      "zone": "oulam",
       "prefixes": []
     },
     {

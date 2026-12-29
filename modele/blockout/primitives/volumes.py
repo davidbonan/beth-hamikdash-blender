@@ -1,7 +1,7 @@
 import bpy
 import math
 import zlib
-from mathutils import Matrix, Vector, geometry
+from mathutils import Matrix, Vector, geometry, noise
 
 from .parametres import AMA, m
 from .matieres import MAT_COLONNE, MAT_FER, MAT_OR, MAT_PIERRE, MAT_TERRE_CUITE, braise
@@ -110,6 +110,17 @@ def _face(indices):
     """Face débarrassée de ses sommets répétés — pointes de cône et pôles de sphère."""
     return [i for k, i in enumerate(indices) if i != indices[k - 1]]
 
+# L'écart au vrai cercle, en mètres : de près, une jarre ou un mât à seize pans montrait ses facettes.
+FLECHE_DU_ROND = 0.0025
+PANS_MAX = 96
+
+def _pans(r, verts):
+    """Assez de pans pour qu'un rayon `r` se lise rond ; à huit et moins, c'est un fil ou un polygone voulu."""
+    if verts <= 8:
+        return verts
+    demi_pas = math.acos(max(1 - FLECHE_DU_ROND / m(r), 0.0))
+    return max(verts, min(PANS_MAX, math.ceil(math.pi / demi_pas)))
+
 def _cercle(x, y, r, verts):
     """Polygone régulier inscrit, sens direct, premier sommet à midi (amot).
 
@@ -199,7 +210,7 @@ def fondre(morceaux):
 
 
 def cyl(name, x, y, z0, z1, r, col="20_Azara", mat=None, verts=32):
-    return _lisser(prism(name, _cercle(x, y, r, verts), min(z0, z1), max(z0, z1), col, mat), verts)
+    return _lisser(prism(name, _cercle(x, y, r, _pans(r, verts)), min(z0, z1), max(z0, z1), col, mat), verts)
 
 def plaque(name, quad, epaisseur, col, mat=None):
     """Plaque mince : un quadrilatère plan (4 points en amot, sens direct vu du côté
@@ -256,6 +267,7 @@ def revolution(name, x, y, z0, profil, col="20_Azara", mat=None, verts=32, capot
     `capots=False` : profil refermé sur lui-même — un bandeau creux, ouvert en haut
     comme en bas, que les deux disques d'extrémité boucheraient.
     """
+    pli, verts = verts, _pans(max(r for r, _ in profil), verts)
     anneaux = [_cercle(x, y, r, verts) if r else [(x, y)] for r, _ in profil]
     sommets, debut = [], []
     for (_, dz), anneau in zip(profil, anneaux):
@@ -271,7 +283,49 @@ def revolution(name, x, y, z0, profil, col="20_Azara", mat=None, verts=32, capot
         for k in range(verts):
             faces.append(_face([debut[a] + k % n0, debut[a] + (k + 1) % n0,
                                 debut[a + 1] + (k + 1) % n1, debut[a + 1] + k % n1]))
-    return _lisser(mesh_from_pydata(name, sommets, faces, col, mat), verts)
+    return _lisser(mesh_from_pydata(name, sommets, faces, col, mat), pli)
+
+TOURS_TAS, RAYONS_TAS = 28, 7
+
+def tas(name, centre, z0, hauteur, rayon, col, mat):
+    """Un tas versé — cendre, sel : un talus qui s'affaisse, au pourtour inégal, jamais un cône."""
+    verts, faces = [(centre[0], centre[1], z0 + hauteur)], []
+    for j in range(1, RAYONS_TAS + 1):
+        part = j / RAYONS_TAS
+        for i in range(TOURS_TAS):
+            angle = 2 * math.pi * i / TOURS_TAS
+            bord = 1.0 + 0.22 * noise.noise(Vector((centre[0] + 2.0 * math.cos(angle), centre[1] + 2.0 * math.sin(angle), z0)))
+            grain = 0.05 * hauteur * noise.noise(Vector((part * 6.0 * math.cos(angle), part * 6.0 * math.sin(angle), centre[0])) )
+            talus = (1.0 - part) ** 1.3 * (1.0 + 0.6 * part)
+            verts.append((centre[0] + rayon * bord * part * math.cos(angle), centre[1] + rayon * bord * part * math.sin(angle),
+                          z0 + hauteur * talus + (grain if j < RAYONS_TAS else 0.0)))
+    faces += [[0, 1 + i, 1 + (i + 1) % TOURS_TAS] for i in range(TOURS_TAS)]
+    for j in range(RAYONS_TAS - 1):
+        a, b = 1 + j * TOURS_TAS, 1 + (j + 1) * TOURS_TAS
+        faces += [[a + i, b + i, b + (i + 1) % TOURS_TAS, a + (i + 1) % TOURS_TAS] for i in range(TOURS_TAS)]
+    o = mesh_from_pydata(name, verts, faces, col, mat)
+    o.data.shade_smooth()
+    o["sans_biseau"] = True
+    return o
+
+def coussin(name, x0, x1, y0, y1, z0, z1, col, mat, bosse=0.12):
+    """Une literie posée à plat : bords ronds, dessus bombé, creusée de plis ; `bosse`, la part de l'épaisseur que les plis prennent."""
+    nu, nv = 14, 14
+    verts = []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            # Les rangs se serrent au bord, là où l'étoffe tourne.
+            u, v = math.sin(math.pi / 2 * (2 * i / nu - 1)), math.sin(math.pi / 2 * (2 * j / nv - 1))
+            x, y = (x0 + x1) / 2 + u * (x1 - x0) / 2, (y0 + y1) / 2 + v * (y1 - y0) / 2
+            plein = ((1 - abs(u) ** 5) * (1 - abs(v) ** 5)) ** 0.5
+            pli = noise.noise(Vector((x * 1.6, y * 1.6, z0 + x0))) + 0.5 * noise.noise(Vector((x * 4.1, y * 4.1, z0 + y0)))
+            verts.append((x, y, z0 + (z1 - z0) * plein * (1 - bosse + bosse * pli)))
+    ligne = nu + 1
+    faces = [[j * ligne + i, j * ligne + i + 1, (j + 1) * ligne + i + 1, (j + 1) * ligne + i] for j in range(nv) for i in range(nu)]
+    o = mesh_from_pydata(name, verts, faces, col, mat)
+    o.data.shade_smooth()
+    o["sans_biseau"] = True
+    return o
 
 PLI_TOURNE = math.radians(31)
 
@@ -294,6 +348,7 @@ def revolution_axe(name, base, axe, profil, col, mat=None, verts=32, depart=None
     u = (u - a * u.dot(a)).normalized()
     v = a.cross(u)
     haut = max(h for _, h in profil)
+    pli, verts = verts, _pans(max(r for r, _ in profil), verts)
     sommets, debut = [], []
     for r, h in profil:
         debut.append(len(sommets))
@@ -316,7 +371,7 @@ def revolution_axe(name, base, axe, profil, col, mat=None, verts=32, depart=None
         for k in range(verts):
             faces.append(_face([debut[i] + k % n0, debut[i] + (k + 1) % n0,
                                 debut[i + 1] + (k + 1) % n1, debut[i + 1] + k % n1]))
-    return _lisser(mesh_from_pydata(name, sommets, faces, col, mat), verts)
+    return _lisser(mesh_from_pydata(name, sommets, faces, col, mat), pli)
 
 def cone(name, x, y, z0, z1, r0, r1, col="20_Azara", mat=None, verts=32):
     """Tronc de cône : rayon r0 en bas, r1 en haut. Un rayon nul donne une pointe."""
@@ -538,6 +593,17 @@ def gzir(cle, p0, p1, rayon, col, mat, fentes=FENTES_GZIR):
     o["moelle"] = [m(c) for c in (*p0, *p1)]
     return o
 
+def billot(cle, pied, hauteur, rayon, col, mat):
+    """Un tronçon de tronc debout, scié à plat : le rond à peine inégal, l'écorce un peu évasée au pied."""
+    x, y, z = pied
+    phases = [2 * math.pi * alea(cle, k) for k in range(3)]
+    # Sans dessous : posé au sol il cuit noir, et une facette d'écorce trop fine pour la carte irait y lire sa lumière.
+    ecorce = lambda th, t: 1 + 0.035 * math.sin(2 * th + phases[0]) + 0.025 * math.sin(3 * th + phases[1]) + 0.012 * math.sin(11 * th + phases[2])
+    o = revolution_axe(cle, pied, (0, 0, 1), [(1.06 * rayon, 0.0), (0.99 * rayon, 0.25 * hauteur), (0.97 * rayon, hauteur), (0.0, hauteur)], col, mat, 48, forme=ecorce, capots=False)
+    o["sans_biseau"] = True
+    o["moelle"] = [m(c) for c in (x, y, z, x, y, z + hauteur)]
+    return o
+
 def fil(points, rayon, cotes=3):
     """Un tube sans fond le long de la polyligne (Vector, amot), ses normales parties de l'axe : la visite les suit pour le tenir à un pixel."""
     # Chaque anneau garde l'orientation du précédent, tournée du seul virage : refaite à chaque pas
@@ -561,7 +627,7 @@ def tube_between(name, p0, p1, r, col, mat=None, verts=16):
     a, b = Vector([m(c) for c in p0]), Vector([m(c) for c in p1])
     d = b - a
     demi = d.length / AMA / 2
-    cercle = _cercle(0, 0, r, verts)
+    cercle = _cercle(0, 0, r, _pans(r, verts))
     n = len(cercle)
     sommets = [(x, y, -demi) for x, y in cercle] + [(x, y, demi) for x, y in cercle]
     faces = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]

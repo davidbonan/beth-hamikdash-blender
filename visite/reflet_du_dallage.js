@@ -1,6 +1,7 @@
 // Un dallage reflète ce qui l'entoure, pas seulement le ciel : la scène rendue une seconde fois, en miroir sous le sol où l'œil se tient.
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { auFilDesImages } from "./fil.js";
 import { PROFIL } from "./qualite.js";
 import { teinteMoyenne } from "./textures.js";
 
@@ -57,7 +58,7 @@ float refleterLaCour(inout vec3 radiance, vec3 P, vec3 nPlan, vec3 nVue, float r
 #endif
 `;
 
-const SANS_REFLET = { confier() {}, confierMobiles() {}, rendre() {}, redimensionner() {}, allumer() {} };
+const SANS_REFLET = { preparer() {}, confier() {}, confierMobiles() {}, oublier() {}, rendre() {}, redimensionner() {}, allumer() {} };
 
 // Changer de matière à chaque dessin est ce que le miroir coûtait : flou, il n'en garde qu'une poignée, une par teinte voisine.
 const ECART_DE_TEINTE = 0.12;
@@ -288,7 +289,7 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
     }
   }
 
-  let allume = true;
+  let allume = true, pret = !PROFIL.repos?.reflets;
   const tenu = { plan: null, oeil: new THREE.Vector3(), regard: new THREE.Vector3() };
   const regard = new THREE.Vector3();
   function tientEncore(plan) {
@@ -296,12 +297,23 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
   }
 
   function rendre() {
-    const plan = allume ? plans.find(voitLOeil) ?? null : null;
+    const plan = allume && pret ? plans.find(voitLOeil) ?? null : null;
     REFLET.uRefletActif.value = plan ? 1 : 0;
     if (plan && !tientEncore(plan)) {
       tracer(plan);
       Object.assign(tenu, { plan, oeil: tenu.oeil.copy(camera.position), regard: camera.getWorldDirection(tenu.regard) });
     } else tenu.plan = null;
+  }
+
+  // Un double par matière du miroir et par forme de sommets : ce que Metal prépare une fois pour toutes.
+  function* vetirChacun() {
+    const doubles = new Map();
+    for (const { refletes, vetir } of plans) for (const maillage of refletes) {
+      const material = vetir(maillage), cle = [material.uuid, maillage.isSkinnedMesh, ...Object.keys(maillage.geometry.attributes)].join();
+      if (!doubles.has(cle)) doubles.set(cle, Object.assign(maillage.clone(false), { material }));
+      yield;
+    }
+    return [...doubles.values()];
   }
 
   function redimensionner(largeur, hauteur) {
@@ -319,22 +331,34 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
   REFLET.tProfondeurReflet.value = cible.depthTexture;
   // Cheveux et barbes sont des cartes découpées : épurées elles feraient des plaques, et le flou ne les montre pas.
   const decoupe = ({ material }) => material.isMeshStandardMaterial && (material.transparent || material.alphaTest > 0);
-  const refleterSur = ({ calque, refletes, uni }) => (maillage) => {
+  const refleterSur = (plan) => (maillage) => {
     if (decoupe(maillage)) return;
-    if (uni) unies.preparer(maillage);
-    maillage.layers.enable(calque);
-    refletes.push(maillage);
+    if (plan.uni) unies.preparer(maillage);
+    maillage.layers.enable(plan.calque);
+    plan.refletes.push(maillage);
   };
 
   return {
     rendre, redimensionner,
     allumer(voulu) { allume = voulu; },
+    // Éteint jusque-là : au premier arrêt, ses matières se préparaient toutes dans la même image, deux secondes de gel sur un iPhone.
+    async preparer(rendu) {
+      if (pret) return;
+      await rendu.preparer(new THREE.Group().add(...await auFilDesImages(vetirChacun())), { vers: cible });
+      flou.flouter(cible);
+      renderer.setRenderTarget(null);
+      pret = true;
+    },
     // À confier avant les niveaux de détail, dont les tuiles prennent les calques et les attributs de leur maillage et lisent sa matière.
     confier(maillages) {
       for (const plan of plans) maillages.filter(seVoitDe(plan)).forEach(refleterSur(plan));
     },
     confierMobiles(maillages) {
       for (const plan of plans) maillages.forEach(refleterSur(plan));
+    },
+    oublier(maillages) {
+      const partants = new Set(maillages);
+      for (const plan of plans) plan.refletes = plan.refletes.filter((maillage) => !partants.has(maillage));
     },
   };
 }

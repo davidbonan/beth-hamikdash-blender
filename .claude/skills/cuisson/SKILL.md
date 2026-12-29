@@ -87,5 +87,12 @@ Blender sort en code 0 même sur une erreur Python : chercher `Traceback` dans l
 La visite servie garde ses cartes pendant la cuisson : `livrer` ne remplace `visite/` qu'à la fin.
 Les lignes `lumière <concept> … s` disent l'avancement ; la dernière, le total.
 
+Si `portes_heikhal`, `shaarei_beit_hamoked` ou un de leurs vantaux d'`avodot.json` a changé, refaire
+ensuite la lumière des portes fermées (5 min, même verrou) :
+
+```bash
+$BLENDER -b modele/beit_hamikdash.blend --python-exit-code 1 -P modele/beit_hamikdash_portes_fermees.py
+```
+
 Après : `git status visite/` montre les cartes recuites et `reperes.json`. Commiter les deux
 ensemble — sans les empreintes, la prochaine recuisson referait tout.

@@ -38,14 +38,14 @@
     },
     "anshei_maamad": {
       "min": [
-        -2.8722493648529053,
-        -1.3484095335006714,
-        12.049641609191895
+        -2.8532090187072754,
+        -1.347424864768982,
+        12.019210815429688
       ],
       "max": [
-        -2.0259742736816406,
+        -2.025528907775879,
         0.7162386178970337,
-        12.931419372558594
+        12.947930335998535
       ]
     },
     "shomer_levi": {
@@ -248,19 +248,23 @@
   "cartes": {
     "leviim_6": {
       "carte": "./lumiere_des_figurants/leviim_6.webp",
-      "echelle": 1.25
+      "echelle": 1.0,
+      "racine": true
     },
     "leviim_7": {
       "carte": "./lumiere_des_figurants/leviim_7.webp",
-      "echelle": 1.75
+      "echelle": 1.75,
+      "racine": true
     },
     "zerika": {
       "carte": "./lumiere_des_figurants/zerika.webp",
-      "echelle": 1.0
+      "echelle": 1.0,
+      "racine": true
     },
     "shomer_levi": {
       "carte": "./lumiere_des_figurants/shomer_levi.webp",
-      "echelle": 3.25
+      "echelle": 3.0,
+      "racine": true
     }
   }
 }

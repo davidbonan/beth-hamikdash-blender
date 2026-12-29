@@ -1,15 +1,17 @@
 // Le cohen que le visiteur accompagne : il marche ou court où vont ses pieds, et la caméra se tient droit derrière lui.
 import * as THREE from "three";
+import { appuisDe } from "./appuis.js";
+import { mettreLaFigureEnMouvement } from "./corps_en_mouvement.js";
+import { FOULEE_DES_DEGRES, IMMOBILE, demarcheDe } from "./demarche.js";
+import { elanDe } from "./elan.js";
+import { jupeDe } from "./jupe.js";
 import { eclairerEnMarche } from "./lumiere_des_figurants.js";
 import { lumiereDuSol } from "./lumiere_du_sol.js";
 import { appuyerAuSol } from "./ombre_de_contact.js";
+import { regardDe } from "./regard.js";
 
 // Un homme marche moins vite que l'œil seul ne se déplace : au pas de la visite, ses jambes couraient.
-export const PAS_DU_COHEN = { pas: 2.0, course: 2.4 };
-// m par cycle : FOULEE et FOULEE_DE_COURSE de modele/beit_hamikdash_marcheur.py ; à une autre cadence, le pied glisserait.
-const FOULEES = { pas: 1.5, course: 3.2 };
-const IMMOBILE = 0.12;             // m/s
-const IL_COURT = 3.2;              // m/s : entre son pas et sa course
+export const PAS_DU_COHEN = { pas: 2.0, course: 2.4, marches: { pas: 0.75, course: 1.4 } };
 
 // Droit derrière lui, sinon d'un peu plus haut : sans écart de côté, il reste au milieu de l'image.
 const PLACES = [[0, 0.35, 3.0], [0, 0.9, 2.5]].map((place) => new THREE.Vector3(...place));
@@ -22,13 +24,13 @@ const DOS_VISIBLE = 0.6;
 const PLONGEE = 0.9, CONTRE_PLONGEE = 0.12;
 const SAUT = 1.5;                  // m en une image : on l'a posé ailleurs, il n'y a pas marché
 const PREMIERS_PAS = 0.4;          // m : posé devant une vue, il reste dans ses yeux tant qu'il n'a pas marché
-const APPROCHE = 10, RECULADE = 3, DEMI_TOUR = 9, MARCHE_LISSEE = 12, FONDU_DU_PAS = 8, CHANGEMENT_DE_PLACE = 4, CHANGEMENT_DE_LUMIERE = 6;
+const APPROCHE = 10, RECULADE = 3, DEMI_TOUR = 9, PIVOT = 6.5, MARCHE_LISSEE = 12, CHANGEMENT_DE_PLACE = 4, CHANGEMENT_DE_LUMIERE = 6;
 
 const rejoindre = (dt, reponse) => 1 - Math.exp(-dt * reponse);
 
 export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre, preparer, accompagne }) {
-  let corps = null, descente = null, voulu = false, auLarge = false;
-  let distance = 0, piedsY = 0, poids = 0, course = 0, cycle = 0, depuisLeSaut = PREMIERS_PAS;
+  let corps = null, auLarge = false;
+  let distance = 0, piedsY = 0, depuisLeSaut = PREMIERS_PAS;
   const avant = new THREE.Vector3(), recul = new THREE.Vector3(), pas = new THREE.Vector3(), place = PLACES[0].clone();
   let placePrise = PLACES[0];
   const cap = new THREE.Euler(0, 0, 0, "YXZ");
@@ -37,19 +39,16 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
 
   async function construire() {
     const [{ scene: figure, animations }, lumiereEn] = await Promise.all([descendre(), lumiereDuSol()]);
+    mettreLaFigureEnMouvement(figure);
     const recu = eclairerEnMarche(figure);
     const melangeur = new THREE.AnimationMixer(figure);
-    const [marcher, courir, attendre] = ["pas", "course", "attente"].map((nom) => melangeur.clipAction(THREE.AnimationClip.findByName(animations, nom)));
-    for (const action of [marcher, courir, attendre]) action.play();
-    // Leur temps suit la distance parcourue, pas l'horloge.
-    marcher.timeScale = courir.timeScale = 0;
+    const avancer = demarcheDe(melangeur, animations), pencher = elanDe(), appuis = appuisDe(figure, marche.solEn), tomber = jupeDe(figure), regarder = regardDe(figure);
     melangeur.update(0);
-    figure.traverse((o) => { if (o.isMesh) Object.assign(o, { frustumCulled: false, castShadow: true, receiveShadow: true }); });
     figure.visible = false;
     scene.add(figure);
     appuyerAuSol(figure, null);
     await preparer(figure);
-    return { figure, melangeur, marcher, courir, attendre, recu, lumiereEn };
+    return { figure, avancer, pencher, appuis, tomber, regarder, recu, lumiereEn };
   }
 
   function reculVers(voulue) {
@@ -74,7 +73,7 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
   }
 
   function reculer(dt) {
-    const libre = voulu && corps && !marche.vol && depuisLeSaut >= PREMIERS_PAS && accompagne() ? placeLibre(dt) : 0;
+    const libre = corps && !marche.vol && depuisLeSaut >= PREMIERS_PAS && accompagne() ? placeLibre(dt) : 0;
     auLarge = libre > (auLarge ? TROP_PRES : AU_LARGE);
     const cible = auLarge ? libre : 0;
     distance += (cible - distance) * rejoindre(dt, cible < distance ? APPROCHE : RECULADE);
@@ -82,25 +81,31 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
     if (distance < 0.01) distance = 0;
   }
 
-  // Le pas et la course partagent leur cycle : de l'un à l'autre, le même pied reste devant.
-  function avancerLeCycle(dt, vitesse) {
-    cycle = (cycle + vitesse * dt / THREE.MathUtils.lerp(FOULEES.pas, FOULEES.course, course)) % 1;
-    for (const action of [corps.marcher, corps.courir]) action.time = cycle * action.getClip().duration;
+  function seTourner(dt) {
+    const tour = Math.atan2(pas.x, pas.z) - corps.figure.rotation.y, part = Math.atan2(Math.sin(tour), Math.cos(tour)) * rejoindre(dt, DEMI_TOUR);
+    corps.figure.rotation.y += THREE.MathUtils.clamp(part, -PIVOT * dt, PIVOT * dt);
+  }
+
+  // Il regarde où regarde le visiteur.
+  function porterLeRegard(dt) {
+    tete.getWorldDirection(avant);
+    corps.regarder(dt, Math.atan2(avant.x, avant.z) - corps.figure.rotation.y);
   }
 
   function animer(dt, vitesse) {
-    const fondu = rejoindre(dt, FONDU_DU_PAS);
-    poids += ((vitesse > IMMOBILE ? 1 : 0) - poids) * fondu;
-    course += ((vitesse > IL_COURT ? 1 : 0) - course) * fondu;
-    corps.marcher.setEffectiveWeight(poids * (1 - course));
-    corps.courir.setEffectiveWeight(poids * course);
-    corps.attendre.setEffectiveWeight(1 - poids);
-    avancerLeCycle(dt, vitesse);
-    if (vitesse > IMMOBILE) {
-      const tour = Math.atan2(pas.x, pas.z) - corps.figure.rotation.y;
-      corps.figure.rotation.y += Math.atan2(Math.sin(tour), Math.cos(tour)) * rejoindre(dt, DEMI_TOUR);
-    }
-    corps.melangeur.update(dt);
+    const { figure, avancer, pencher, appuis, tomber } = corps;
+    if (vitesse > IMMOBILE) seTourner(dt);
+    appuis.poser(dt, avancer(dt, vitesse, marche.surLesMarches ? FOULEE_DES_DEGRES : Infinity), pencher(dt, vitesse, figure.rotation.y));
+    porterLeRegard(dt);
+    tomber(dt);
+  }
+
+  // Posé là sans y avoir marché : ni élan, ni pieds restés en arrière, ni robe qui vole.
+  function seTenirLa() {
+    const { figure, avancer, pencher, appuis, tomber } = corps;
+    appuis.lacher();
+    appuis.poser(0, avancer(0, 0), pencher(Infinity, 0, figure.rotation.y));
+    tomber(Infinity);
   }
 
   function eclairer(dt) {
@@ -131,28 +136,17 @@ export function compagnonDeMarche({ camera, tete, marche, murs, scene, descendre
     }
     corps.figure.position.set(tete.position.x, piedsY, tete.position.z);
     eclairer(saute ? Infinity : dt);
-    animer(dt, saute || dt === 0 ? 0 : pas.length() / dt);
+    if (saute || etaitCache) seTenirLa();
+    else animer(dt, dt === 0 ? 0 : pas.length() / dt);
   }
 
-  // Il descend la première fois qu'on l'appelle : qui visite seul ne le télécharge pas.
-  async function appeler(present) {
-    voulu = present;
-    if (!present) return marche.accorderLePas(null);
-    descente ??= construire();
-    try {
-      corps = await descente;
-    } catch (echec) {
-      voulu = false;
-      descente = null;
-      throw echec;
-    }
-    if (voulu) marche.accorderLePas(PAS_DU_COHEN);
+  async function appeler() {
+    corps = await construire();
+    marche.accorderLePas(PAS_DU_COHEN);
   }
 
   return {
     suivre, appeler,
     rejoindre() { depuisLeSaut = PREMIERS_PAS; },
-    get voulu() { return voulu; },
-    get figure() { return corps?.figure ?? null; },
   };
 }
