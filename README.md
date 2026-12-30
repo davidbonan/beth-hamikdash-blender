@@ -134,6 +134,7 @@ Trois dossiers portent le dépôt : `modele/` bâtit le Temple dans Blender, `vi
 | `visite/journee.js`, `visite/journee.json` | Les services du jour, leurs heures, leurs textes et l'avoda que chacun joue |
 | `visite/cours_du_jour.js`, `visite/heure.js` | L'heure qui passe d'elle-même dès le voile levé, et sa fenêtre : le curseur, l'arrêt, et la frise des services, où l'on arrive une seconde après son début, quand quelqu'un y est entré |
 | `visite/service_du_moment.js` | Le service en cours, en sous-titre : il dit chaque geste quand il commence, puis s'efface ; « Aller voir » y mène, la croix le tait jusqu'au service suivant ; au téléphone il tient sous le manche et les flèches |
+| `visite/gestes_du_jour.js` | Quel geste du service se fait à cette heure, avec ou sans figurants pour le faire |
 | `visite/frise_du_jour.js` | La journée en frise, une case par service, au doigt, à la souris et aux flèches du clavier |
 | `visite/voix_du_jour.js`, `visite/voix/`, `visite/voix.json` | La voix qui dit chaque geste, une fois le son allumé : elle finit sa phrase avant la suivante, et se coupe quand on change d'heure. Artefacts d'ElevenLabs — `modele/voix_du_jour.py` les fait dire, et ne redit que ce qui a changé ; une langue sans enregistrement n'a pas de bouton |
 | `visite/bouton_du_son.js` | Le bouton « Récit audio » de la barre, coupé à chaque arrivée ; au téléphone, où il n'a que son icône, une bulle le montre une fois et se touche comme lui |

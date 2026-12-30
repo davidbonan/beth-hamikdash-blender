@@ -21,7 +21,7 @@ const HEURE_POSEE = 0.4;           // s : le curseur qui traverse la journée ne
 
 const MIDI = 12;
 // L'après-midi rejoue l'ordre du matin, sans ce qui n'appartient qu'à lui.
-const etapeA = ({ etapes }, t, service) => etapes.findLast((etape) => etape.debut <= t && !(etape.du_matin && service.debut >= MIDI)) ?? null;
+export const etapeA = ({ etapes }, t, service) => etapes.findLast((etape) => etape.debut <= t && !(etape.du_matin && service.debut >= MIDI)) ?? null;
 const maillagesDe = (racine) => {
   const maillages = [];
   racine.traverse((o) => { if (o.isMesh) maillages.push(o); });
@@ -50,9 +50,9 @@ const vantauxDe = (acte) => (acte?.choses ?? []).filter(({ bord }) => bord)
   .map(({ figure: { position, quaternion }, bord }) => ({ gond: position, bord: bord.clone().applyQuaternion(quaternion).add(position) }));
 const aDesPortes = ({ pieces }) => Object.values(pieces).some(({ ferme }) => ferme);
 
-/** `suivre(dt, service, part, prochaine)` place chacun et fait descendre l'avoda `prochaine` ; `changerDEtape(etape)` quand un autre geste commence, `changerDeVue(vue, vantaux)` quand celui qui sert s'arrête ailleurs, null quand plus rien ne se joue, `vantaux()` : où en sont les portes qu'il mène, `regarder(pieds, dt)` tant qu'on le voit ; `oeil()` : d'où l'on regarde. */
-export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublier, changerDEtape, changerDeVue, regarder, oeil }) {
-  let troupe = null, descente = null, descenteManquee = false, enCours = null, etape = null, vue = null, attendue = null, posee = 0, paru = 0, instant = 0;
+/** `suivre(dt, service, part, prochaine)` place chacun et fait descendre l'avoda `prochaine` ; `changerDeVue(vue, vantaux)` quand celui qui sert s'arrête ailleurs, null quand plus rien ne se joue, `vantaux()` : où en sont les portes qu'il mène, `regarder(pieds, dt)` tant qu'on le voit ; `oeil()` : d'où l'on regarde. */
+export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublier, changerDeVue, regarder, oeil }) {
+  let troupe = null, descente = null, descenteManquee = false, enCours = null, vue = null, attendue = null, posee = 0, paru = 0, instant = 0;
   const ici = new THREE.Vector3(), pieces = piecesDuDecor(decor, Object.values(fiches).flatMap(({ remplace }) => remplace));
   const actes = new Map();
 
@@ -219,14 +219,6 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
     if (regardee !== vue) changerDeVue(vue = regardee, () => vantauxDe(actes.get(enCours)?.acte));
   }
 
-  // Le geste se dit à son heure, que ceux qui le font soient descendus ou non : un réseau lent ne le tait pas.
-  function annoncer(service, part) {
-    const nom = service?.avoda;
-    const connue = nom && (posee >= HEURE_POSEE || actes.get(nom)?.acte);
-    const voulue = connue ? etapeA(fiches[nom], instantDuClip(service, part, fiches[nom]), service) : null;
-    if (voulue !== etape) changerDEtape(etape = voulue);
-  }
-
   function accompagnerCeluiQuiSert(dt) {
     const servant = vue && troupe.corps.find(({ rang }) => rang === vue.rang);
     if (servant?.figure.visible) regarder(servant.figure.position, dt);
@@ -241,7 +233,6 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
       descente ??= habiller().catch((echec) => { descenteManquee = true; console.warn("cohanim des avodot", echec); });
       garder(voulue, prochaine);
     }
-    annoncer(service, part);
     if (!troupe) return;
     const nom = actes.get(voulue)?.acte ? voulue : null;
     if (nom !== enCours) changerDAvoda(nom);

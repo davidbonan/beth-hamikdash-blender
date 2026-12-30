@@ -20,14 +20,18 @@ export function serviceDuMoment({ rejoindre, estSurPlace, voix }) {
   // Un service sans avoda ne se découpe pas en gestes : son récit entier en tient lieu, comme à la voix.
   const ceQuiSeDit = () => (geste ?? (present.avoda ? null : present))?.texte;
 
-  function ecrireLeService() {
+  function ecrireLeSousTitre() {
+    if (!present) return;
+    const dit = ceQuiSeDit();
+    remplir(sousTitre, { titre: traduit(present.titre), geste: dit ? traduit(dit) : "" });
+  }
+
+  function ecrireLaFenetre() {
     detail.classList.toggle("entre-deux", !present);
     const titre = detail.querySelector(".titre");
     if (!present) return ecrire(titre, "service_aucun");
     delete titre.dataset.texte;
     remplir(detail, { titre: traduit(present.titre), texte: traduit(present.texte), source: sourceDe(present) });
-    const dit = ceQuiSeDit();
-    remplir(sousTitre, { titre: traduit(present.titre), geste: dit ? traduit(dit) : "" });
   }
 
   // Masqué par les premiers pas, une fenêtre ou un parcours, personne ne l'a encore lu : son temps ne court pas.
@@ -50,29 +54,30 @@ export function serviceDuMoment({ rejoindre, estSurPlace, voix }) {
     extinction = setInterval(() => { if (estLisible() && --restantes === 0) effacer(); }, 1000);
   }
 
-  // Chaque geste d'une avoda se dit quand il commence, avec la source qui le demande.
-  function montrerLeGeste(etape) {
-    geste = etape;
-    ecrireLeService();
-    voix.dire(present, geste);
-    if (geste) annoncer();
+  function sousTitrer() {
+    ecrireLeSousTitre();
+    if (present) annoncer(); else effacer();
   }
 
-  /** `aSaute` : le visiteur a changé d'heure ; la voix ne finit pas la phrase d'un service qu'il a quitté. */
-  function montrer(service, { aSaute = false } = {}) {
+  // La voix finit parfois sa phrase après que le geste suivant a commencé : on lit ce qu'on entend.
+  const dire = () => voix.dire({ service: present, geste, aSonTour: sousTitrer });
+
+  function montrerLeGeste(etape) {
+    geste = etape;
+    dire();
+  }
+
+  function montrer(service) {
     if (service !== present) ferme = null;
     present = service;
     geste = null;
-    ecrireLeService();
-    if (aSaute) voix.couper();
-    voix.dire(present, geste);
-    if (service) annoncer(); else effacer();
+    ecrireLaFenetre();
+    dire();
   }
 
   function taire() {
-    effacer();
     voix.couper();
-    voix.dire(null, null);
+    voix.dire({ service: null, geste: null, aSonTour: effacer });
   }
 
   function rouvrir() {
@@ -94,8 +99,8 @@ export function serviceDuMoment({ rejoindre, estSurPlace, voix }) {
   const auClic = (bouton, action) => { bouton.onclick = () => { bouton.blur(); action(); }; };
   for (const racine of [sousTitre, detail]) auClic(racine.querySelector(".aller"), yAller);
   auClic(sousTitre.querySelector(".fermer"), fermer);
-  suivreLangue(ecrireLeService);
-  ecrireLeService();
+  suivreLangue(() => { ecrireLaFenetre(); ecrireLeSousTitre(); });
+  ecrireLaFenetre();
 
   return { montrer, montrerLeGeste, rouvrir, taire };
 }

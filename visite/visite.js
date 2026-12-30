@@ -25,6 +25,7 @@ import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from
 import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
 import { brancherJauge, signalerSaccade } from "./jauge.js";
 import { regulerEchelle } from "./echelle.js";
+import { gestesDuJour } from "./gestes_du_jour.js";
 import { guetterLeRepos } from "./repos.js";
 import { commandes } from "./pilotage.js";
 import { panneau } from "./fiche.js";
@@ -657,8 +658,12 @@ function laisserPasserLHeure(heure) {
 
 const cours = coursDuJour({
   journee, depart: heureDu(eclairage.moment), retenue: heureRetenue, passerA: laisserPasserLHeure,
-  changerDeService: (service, passage) => {
-    if (!guides.ouvert()) servir(service, passage);
+  changerDeService: (service) => {
+    if (!guides.ouvert()) servir(service);
+  },
+  sauter: () => {
+    voix.couper();
+    gestes.sauter();
   },
 });
 function poserDevant(pieds, cible) {
@@ -682,11 +687,22 @@ const serviceMontre = serviceDuMoment({
 });
 const son = boutonDuSon({ voix, quandAllume: serviceMontre.rouvrir });
 // Une avoda jouée de bout en bout n'a plus besoin de celui qui en tenait la pose.
-function servir(service, passage) {
+function servir(service) {
   troupes.appeler((avodot && service?.avoda ? service.autour : service?.figurants) ?? []);
   troupes.deplacer(service?.ailleurs);
-  serviceMontre.montrer(service, passage);
+  serviceMontre.montrer(service);
+  if (service) proposerLeRecit();
 }
+function proposerLeRecit() {
+  if (initiationSuivie() && !initiationEnCours()) son.inviter();
+}
+const gestes = gestesDuJour({
+  fiches: AVODOT,
+  changerDeGeste: (geste) => {
+    serviceMontre.montrerLeGeste(geste);
+    proposerLeRecit();
+  },
+});
 curseurDuTemps.montrer(cours.heure);
 curseurDuTemps.montrerLeCours(cours.passe);
 
@@ -697,10 +713,6 @@ const cohanim = !CINEMA && PROFIL.journee?.marcheurs ? cohanimEnMarche({
 const avodot = !CINEMA && PROFIL.journee?.marcheurs ? avodotDuJour({
   scene, fiches: AVODOT, decor: maillagesDe(gltf.scene), preparer: preparerUnMarcheur, oublier: quitterLaTroupe,
   descendre: (nom) => chargeurDeFigurants.loadAsync(`./avodot/${nom}.glb`),
-  changerDEtape: (etape) => {
-    serviceMontre.montrerLeGeste(etape);
-    if (etape && initiationSuivie() && !initiationEnCours()) son.inviter();
-  },
   changerDeVue: aupres.suivre,
   regarder: aupres.regarder,
   oeil: () => tete.position,
@@ -1065,6 +1077,7 @@ function avancer(dt) {
   passants?.(dt, tete.position);
   depuisLOmbre += dt;
   cours.suivre(dt);
+  gestes.suivre(dt, guides.ouvert() ? null : cours.service, cours.part);
   cohanim?.(dt, guides.ouvert() ? null : cours.service, cours.part);
   avodot?.(dt, guides.ouvert() ? null : cours.service, cours.part, guides.ouvert() ? null : journee.prochaineAvoda(cours.heure));
   suivreLesNerot?.(guides.ouvert() ? null : cours.heure);

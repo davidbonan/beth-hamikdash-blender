@@ -4,15 +4,15 @@ import { lireRetenu, retenir } from "./memoire.js";
 const MEMOIRE = "visite.heure";
 const ARRETEE = "arretee";
 
-/** `passerA(heure)` à chaque image, `changerDeService(service, { aSaute })` quand un autre commence, ou null quand plus rien ne se fait ; `aSaute` : l'heure n'y est pas venue d'elle-même. */
-export function coursDuJour({ journee, depart, retenue, passerA, changerDeService }) {
+/** `passerA(heure)` à chaque image, `changerDeService(service)` quand un autre commence, ou null quand plus rien ne se fait, `sauter()` avant cela quand l'heure n'y vient pas d'elle-même. */
+export function coursDuJour({ journee, depart, retenue, passerA, changerDeService, sauter }) {
   let heure = depart, service, passe = lireRetenu(MEMOIRE) !== ARRETEE;
 
-  function annoncerLeService({ aSaute }) {
+  function annoncerLeService() {
     const present = journee.serviceA(heure);
     if (present === service) return;
     service = present;
-    changerDeService(service, { aSaute });
+    changerDeService(service);
   }
 
   return {
@@ -26,13 +26,14 @@ export function coursDuJour({ journee, depart, retenue, passerA, changerDeServic
     },
     mettreA(voulue) {
       heure = voulue;
-      annoncerLeService({ aSaute: true });
+      sauter();
+      annoncerLeService();
     },
     suivre(secondes) {
       if (!passe || retenue()) return;
       heure = journee.plusTard(heure, secondes);
       passerA(heure);
-      annoncerLeService({ aSaute: false });
+      annoncerLeService();
     },
   };
 }

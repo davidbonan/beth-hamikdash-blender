@@ -4,14 +4,30 @@ import { langue, suivreLangue } from "./langue.js";
 // Safari ne laisse parler qu'un lecteur mis en route sous le doigt, fût-ce sur du silence.
 const SILENCE = "data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==";
 
+const PATIENCE_MS = 8000;           // aucune phrase ne déborde autant sur le geste suivant : au-delà, c'est le réseau qui cale
+
 /** `enregistrements` : par langue, l'empreinte de chaque phrase dite ; `fiches` : les avodot et leurs gestes. */
 export function voixDuJour({ enregistrements, fiches }) {
   const lecteur = new Audio();
   const dites = new Set();
-  let ecoutee = false, parle = false, service = null, phrase = null;
+  let ecoutee = false, parle = false, service = null, phrase = null, enAttente = null, patience = 0;
 
   // Une avoda qui se reprend rejoue ses gestes : chacun ne se dit qu'une fois par service.
   const phraseDe = (geste) => (geste ? `${service.avoda}_${fiches[service.avoda].etapes.indexOf(geste)}` : service.id);
+
+  function laisserPasserLaSuite() {
+    clearTimeout(patience);
+    patience = 0;
+    const suite = enAttente;
+    enAttente = null;
+    suite?.();
+  }
+
+  function finir() {
+    parle = false;
+    laisserPasserLaSuite();
+    direLaPhrase();
+  }
 
   async function lire(adresse) {
     parle = true;
@@ -20,8 +36,9 @@ export function voixDuJour({ enregistrements, fiches }) {
       await lecteur.play();
     } catch (echec) {
       if (echec.name === "AbortError") return;
-      parle = false;
       console.warn("voix", adresse.slice(0, 60), echec);
+      parle = false;
+      laisserPasserLaSuite();
     }
   }
 
@@ -33,17 +50,18 @@ export function voixDuJour({ enregistrements, fiches }) {
   }
 
   function couper() {
-    lecteur.pause();
     parle = false;
+    lecteur.pause();
+    dites.clear();
+    laisserPasserLaSuite();
   }
 
-  lecteur.onended = () => {
-    parle = false;
-    direLaPhrase();
-  };
+  lecteur.onended = finir;
+  // Un appel, l'écran qui se verrouille, le réseau qui tombe : la phrase ne finira pas, la suivante se dira.
+  lecteur.onpause = () => { if (parle && lecteur.paused && !lecteur.ended) finir(); };
+  lecteur.onerror = () => { if (parle) finir(); };
   suivreLangue(() => {
     couper();
-    dites.clear();
     direLaPhrase();
   });
 
@@ -53,16 +71,20 @@ export function voixDuJour({ enregistrements, fiches }) {
     couper,
     ecouter(voulu) {
       ecoutee = voulu;
-      if (!voulu) return couper();
-      dites.clear();
+      couper();
+      if (!voulu) return;
       direLaPhrase();
       if (!parle) lire(SILENCE);
     },
-    dire(leService, geste) {
+    /** `aSonTour()` : tout de suite, ou quand la phrase en cours est finie. */
+    dire({ service: leService, geste, aSonTour }) {
       if (leService !== service) dites.clear();
       service = leService;
       phrase = service && phraseDe(geste);
-      if (!parle) direLaPhrase();
+      enAttente = aSonTour;
+      if (parle) { patience ||= setTimeout(finir, PATIENCE_MS); return; }
+      laisserPasserLaSuite();
+      direLaPhrase();
     },
   };
 }
