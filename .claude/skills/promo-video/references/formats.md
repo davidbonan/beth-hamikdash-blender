@@ -36,7 +36,7 @@ Tester un format nouveau par lot ; garder ce qui retient l'attention (journal, `
 
 - **Visite réelle seulement.** Toutes les images sortent de `capter.mjs` ; aucune image générée par IA.
 - **Toujours en mouvement.** Aucun plan figé : au moins une poussée lente (`zoom` 1 → 1,06). Un seul mouvement de caméra par plan.
-- **Cadrer à la capture, pas au montage.** `plan` en focale réelle (`focale` 28–45 mm ; la focale de la visite, ≈ 17 mm, fait jeu vidéo), capté en `--taille 2560x1440`. Au montage, `camera` 1 → 1,05 au plus.
+- **Cadrer à la capture, pas au montage.** `plan` en focale réelle (`focale` 28–45 mm ; la focale de la visite, ≈ 20 mm, fait jeu vidéo), capté en `--taille 2560x1440`. Au montage, `camera` 1 → 1,05 au plus.
 - **Plans de 6–9 s**, une course lente et continue (travelling, grue, poussée) avec un premier plan qui défile pour la profondeur. Regarder la planche : le sujet ne sort pas du cadre, le plan ne finit ni dans le noir ni sur un mur.
 - **Mots.** Un plan sur deux sans libellé ; un libellé n'est jamais sur le sujet. ≤ 7 mots, majuscule en début de phrase seulement, verbes concrets, pas de point sauf sur la chute. Aucun mot de pub (*stunning, epic, breathtaking*). Aucun emoji. Les noms comme sur le site (Mizbeach, Heikhal), glosés une fois si l'accroche ne le fait pas.
 - **La source à l'écran.** `cite` sur le plan qui montre ce que la source dit : "Mishnah Middot 3:1", "Yoma 31a", "Rambam, Beit HaBechirah 2:5".

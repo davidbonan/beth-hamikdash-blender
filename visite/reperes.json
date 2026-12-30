@@ -1639,7 +1639,7 @@
       "id": "face_porte_est",
       "nom": "Face à la porte orientale",
       "cap": 180,
-      "tangage": 16,
+      "tangage": 18,
       "position": [
         84.47999999999999,
         -7.68,
@@ -2241,7 +2241,7 @@
     {
       "id": "vue_beit_hanitzotz",
       "cap": 97,
-      "tangage": 20,
+      "tangage": 23,
       "position": [
         -55.007999999999996,
         0.0,

@@ -151,6 +151,7 @@ Trois dossiers portent le dépôt : `modele/` bâtit le Temple dans Blender, `vi
 | `visite/initiation.js` | Les premiers pas : regarder, avancer, interroger un élément — chaque geste montré là où il se fait et validé quand le visiteur l'a fait. Au premier passage, et depuis « Aide » dans la barre ; la carte de fin propose de suivre une visite guidée, les dix degrés de sainteté. Quitter le sol, monter et redescendre s'apprennent à part, la première fois qu'on décolle. |
 | `visite/parcours.js`, `visite/parcours.json` | Les parcours guidés, au choix dans le menu « Visites guidées… » : le tamid du matin (neuf stations, Tamid 1–7), le seder ha'avoda de Yom Kippour (dix-sept stations, de la Lishkat Parhedrin au Heikhal du soir, Yoma 1–7), la nuit de Sim'hat Beit HaSho'éva (Soucca 5:1–4), le korban Pessa'h (7 stations, Pessa'him 5:5–10), les bikkourim (5 stations, Bikkourim 3:2–6), les dix degrés de sainteté (9 stations, Kelim 1:6–9, sans figurants), Souccot au matin (4 stations, Soucca 4:5, 4:9), Hakhel (5 stations, Sota 7:8) et le nazir et le metzora (5 stations, Middot 2:5 ; Nega'im 14:7–10). La visite marche seule d'une station à la suivante — au pas, ×2 ou ×4 — sauf vers les hauts qu'aucun escalier ne dessert (l'étage du Beit Avtinas, les tevilot du Sha'ar HaMayim et du Beit HaParva), rejoints en fondu, et dit ce qu'on y voit ; chaque station ne montre que ses `figurants` ; la fiche du concept attend derrière le lien « Lire la fiche » de la carte. Les stations, en amot comme `cinema.json`, portent leurs points de passage et leur source. |
 | `visite/trajet.js` | Le pas du marcheur et le trajet d'une caméra qui marche seule : la vitesse, le sous-pas qui ne saute aucune contremarche, la polyligne des points de passage — ce que la marche libre, les parcours et le cinéma ont en commun. |
+| `visite/champ.js` | Le champ de la caméra : serré à la marche, plus ouvert dans la course et le vol rapide. |
 | `visite/cadrage.js` | D'où un élément tient entier dans le champ de l'écran : le recul le long d'un cap, borné. |
 | `visite/plan.js` | Le plan : minicarte qui suit le visiteur ; la carte entière qu'elle ouvre, du Temple à la place du Kotel dans la vieille ville, en niveaux (surface, coupe du Heikhal où l'on entre en zoomant, souterrains), où un point visé pose une épingle et « Aller ici » y mène, tourné dans le sens du trajet. |
 | `visite/gestes_du_plan.js` | La carte se manie comme une carte : glisser avec inertie, pincer, molette, double appui, flèches ; un appui bref vise un point. |
@@ -230,8 +231,13 @@ recommence dans les deux minutes.
 le prend là où il touche et marche à sa course ; pousser au-delà du cercle, c'est
 courir. Le pouce droit tourne la tête. Un appui bref interroge l'élément touché. La fiche monte alors du bas en deux crans, l'aperçu laissant voir l'élément
 dont elle parle ; en paysage, où c'est la hauteur qui manque, elle redevient un panneau
-latéral. Le champ de vision est fixé à l'horizontale et non à la verticale : un champ
-vertical constant vaut 94° de large en 16/9 et 31° sur un téléphone tenu debout.
+latéral.
+
+**Le champ.** Fixé à l'horizontale et non à la verticale : le champ vertical d'un
+écran 16/9 ne laisserait que 26° de large à un téléphone tenu debout. À la marche, 20 mm
+en équivalent 24 × 36 (24 debout) ; dans la course et le vol rapide il s'ouvre peu à peu
+jusqu'à 17 mm (21 debout), puis se resserre à l'arrêt. Qui a demandé moins de mouvement
+garde le champ de la marche. Une vue se cadre toujours pour le visiteur arrêté.
 
 **La matière.** Le blockout n'a pas d'UV — `export_texcoords=False` — et n'en aura pas :
 ses volumes sont refusionnés par concept à chaque export, et aucun dépliage n'y

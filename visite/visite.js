@@ -36,6 +36,7 @@ import { AMA, OEIL, marcheur } from "./marche.js";
 import { ombresMobiles } from "./ombres_mobiles.js";
 import { regrefferLesOmbres } from "./passe_des_ombres.js";
 import { mesurerLesLots, trierLesTriangles } from "./collisions.js";
+import { champDe } from "./champ.js";
 import { compagnonDeMarche } from "./compagnon.js";
 import { passantsDeLaVille } from "./passants.js";
 import { installerLangue, langue, langueChoisie, suivreLangue, texte } from "./langue.js";
@@ -148,13 +149,8 @@ const HORIZON = 90000;         // m : les monts de Moab ferment la vue à soixan
 const ciel = domeVu(renderer, HORIZON * 0.9);
 scene.add(ciel);
 
-// Le champ est fixé à l'HORIZONTALE, pas à la verticale. Un champ vertical constant
-// vaut 94° de large en 16/9 et 31° sur un téléphone tenu debout : on y visiterait le
-// Temple par une paille. Le vertical est donc déduit du format, et seulement borné —
-// au-delà de 80° un portrait étroit tournerait au fisheye.
-const FOV_HORIZONTAL = 94;
-const FOV_VERTICAL = [50, 80];
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, HORIZON);
+const champ = champDe(camera);
 // La lampe de tête, là seulement où la lumière cuite laisse noir ; l'emprise du Heikhal couvre aussi ses cellules.
 const LAMPE_TETE = 6;
 // L'étage fait vingt amot sur soixante et une, haut de quarante, sans un jour : une lampe de tête n'en éclairait que le pied des murs.
@@ -246,11 +242,7 @@ function taillerLaToile(definition) {
 }
 
 function dimensionner() {
-  camera.aspect = innerWidth / innerHeight;
-  const vertical = THREE.MathUtils.radToDeg(
-    2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV_HORIZONTAL) / 2) / camera.aspect));
-  camera.fov = THREE.MathUtils.clamp(vertical, FOV_VERTICAL[0], FOV_VERTICAL[1]);
-  camera.updateProjectionMatrix();
+  champ.cadrer(innerWidth / innerHeight);
   toileAuRepos = guetteur?.repos ?? false;
   const definition = toileAuRepos ? definitionAuRepos : Math.min(DPR, PROFIL.definitionMax) * echelle;
   taillerLaToile(DEFINITION_DE_LA_TOILE ?? (toileAuRepos ? definition : DPR * Math.min(echelle, 1)));
@@ -433,7 +425,7 @@ dallage.confier(maillagesDe(gltf.scene));
 const fenetresDuJour = fenetresDuHeikhal(reperes.fenetres);
 scene.add(fenetresDuJour);
 
-const vues = vuesDuTemple({ camera, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
+const vues = vuesDuTemple({ camera, champ, marche, emprises: EMPRISES, reperes, obstacles, tenirLeVol: marche.tenirLeVol });
 const depart = reperes.vues.find((v) => v.id === "depart") || reperes.entrees[0];
 performance.mark("ouverture:matieres");
 const sansOrdre = obstacles.filter(({ geometry }) => !rangeesAuBuild.has(geometry));
@@ -1037,6 +1029,7 @@ function conduire(dt) {
   avantLePas.copy(tete.position);
   const enVol = marche.vol;
   marche.avancer(dt, manette);
+  champ.suivre(dt, marche.partDeCourse);
   if (marche.vol !== enVol) noterChangementDeMode();
   noterDeplacement(tete.position.distanceTo(avantLePas));
   if (marche.vol) noterAltitude(tete.position.y - avantLePas.y);

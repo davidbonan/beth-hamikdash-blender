@@ -76,7 +76,7 @@ REPERES = [
     dict(id="har_habayit", nom="Har HaBayit, sur l'axe est",
          position=(185.0, 0.0, Z_HAR), cadre=["oulam"]),
     dict(id="face_porte_est", nom="Face à la porte orientale",
-         position=(176.0, 0.0, Z_HAR), cap=180, tangage=16),
+         position=(176.0, 0.0, Z_HAR), cap=180, tangage=18),
     dict(id="ezrat_nashim", nom="Ezrat Nashim",
          position=(137.0, 0.0, Z_EZN), cadre=["oulam"]),
     dict(id="quinze_marches", nom="Pied des quinze marches",
@@ -165,7 +165,7 @@ VUES = [
     dict(id="vue_shaar_hanitzotz", position=(-121.5, 65.6, Z_AZ), cap=90, tangage=-8),
     # Le Beit Avtinas et le Beit HaNitzotz sont à l'étage de leur porte : ils se montrent depuis la cour.
     dict(id="vue_beit_avtinas", position=(-12.1, -33.3, Z_AZ), cap=270, tangage=20),
-    dict(id="vue_beit_hanitzotz", position=(-114.6, 41.7, Z_AZ), cap=97, tangage=20),
+    dict(id="vue_beit_hanitzotz", position=(-114.6, 41.7, Z_AZ), cap=97, tangage=23),
     dict(id="vue_shaar_tadi", position=(-100.0, 158.3, Z_HAR), cap=90, tangage=8),
     dict(id="vue_mesiba_bira", position=(-18.25, 70.0, -15.5), cap=270),
     dict(id="vue_beit_hatevila", position=(-162.0, 38.0, -12.0), cap=146),

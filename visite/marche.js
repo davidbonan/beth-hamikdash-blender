@@ -160,7 +160,7 @@ export function marcheur(camera, murs, vis) {
   }
 
   const ALLURE = { pas: PAS, course: COURSE };
-  let allure = ALLURE;
+  let allure = ALLURE, partDeCourse = 0;
   // `marches` : m qui restent à faire du pas des degrés ; `depuis` : m faits depuis la dernière sonde.
   const escalier = { marches: 0, depuis: Infinity };
 
@@ -303,6 +303,12 @@ export function marcheur(camera, murs, vis) {
     return true;
   }
 
+  // 0 au pas ou moins, 1 à pleine course, à pied comme en vol ; des degrés gravis en courant vont moins vite que le pas.
+  function mesurerLaCourse() {
+    const auPas = vol ? vitesseEnVol() : allure.pas;
+    return THREE.MathUtils.clamp((lisse.length() / auPas - 1) / (allure.course - 1), 0, 1);
+  }
+
   function marcher(dt) {
     pas.set(lisse.x, 0, lisse.z);
     const vitesse = pas.length();
@@ -334,6 +340,7 @@ export function marcheur(camera, murs, vis) {
     vitesseVoulue(manette, vert);
     elancer(dt);
     if (lisse.lengthSq() < 4e-4) lisse.set(0, 0, 0);
+    partDeCourse = mesurerLaCourse();
     if (!vol) return marcher(dt);
     camera.position.addScaledVector(lisse, dt);
     piedsY = camera.position.y - OEIL;
@@ -415,5 +422,6 @@ export function marcheur(camera, murs, vis) {
     get vol() { return vol; },
     get surLesMarches() { return escalier.marches > 0; },
     get elan() { return lisse.lengthSq(); },
+    get partDeCourse() { return partDeCourse; },
   };
 }

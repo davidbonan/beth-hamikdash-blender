@@ -14,7 +14,7 @@ import { regardDe } from "./regard.js";
 export const PAS_DU_COHEN = { pas: 2.0, course: 2.4, marches: { pas: 0.75, course: 1.4 } };
 
 // Droit derrière lui, sinon d'un peu plus haut : sans écart de côté, il reste au milieu de l'image.
-const PLACES = [[0, 0.35, 3.0], [0, 0.9, 2.5]].map((place) => new THREE.Vector3(...place));
+const PLACES = [[0, 0.4, 3.5], [0, 1.05, 2.9]].map((place) => new THREE.Vector3(...place));
 const PREFERENCE = 0.5;            // m de recul qu'une autre place doit gagner pour qu'on la prenne
 const PEAU = 0.25;                 // m : ce que la caméra garde entre elle et un mur
 // Plus près, son dos remplit l'image : la vue rentre dans ses yeux, et n'en ressort qu'une fois au large.

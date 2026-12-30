@@ -6,13 +6,14 @@ const ECART_DE_LUMIERE = 0.02;
 
 export function guetterLeRepos(camera) {
   const vue = camera.matrixWorld.clone();
-  let lumiere = [], immobile = 0, repos = false;
+  let champ = camera.fov, lumiere = [], immobile = 0, repos = false;
 
-  const vueChangee = () => camera.matrixWorld.elements.some((e, i) => Math.abs(e - vue.elements[i]) > ECART_DE_VUE);
+  const vueChangee = () => camera.fov !== champ || camera.matrixWorld.elements.some((e, i) => Math.abs(e - vue.elements[i]) > ECART_DE_VUE);
   const lumiereChangee = (valeurs) => valeurs.some((v, i) => !(Math.abs(v - lumiere[i]) <= ECART_DE_LUMIERE));
 
   function reprendre() {
     vue.copy(camera.matrixWorld);
+    champ = camera.fov;
     immobile = 0;
     repos = false;
   }

@@ -33,12 +33,12 @@ const RECALAGES = (() => {
 const centreDe = (boite) => boite.getCenter(new THREE.Vector3());
 const contientAPlat = (boite, x, z) => x >= boite.min.x && x <= boite.max.x && z >= boite.min.z && z <= boite.max.z;
 
-export function vuesDuTemple({ camera, marche, emprises, reperes, obstacles, tenirLeVol }) {
+export function vuesDuTemple({ camera, champ, marche, emprises, reperes, obstacles, tenirLeVol }) {
   const viseur = new THREE.Raycaster();
 
   function piedsDe(vue) {
     if (vue.position) return vue.position;
-    const oeil = oeilQuiCadre(camera, unirEmprises(emprises, vue.cadre),
+    const oeil = oeilQuiCadre(champ.aLArret, unirEmprises(emprises, vue.cadre),
       { cap: vue.cap, hauteur: vue.sol + OEIL, reculMax: vue.recul_max ?? RECUL_AUTO });
     return [oeil.x, vue.sol, oeil.z];
   }
@@ -61,16 +61,16 @@ export function vuesDuTemple({ camera, marche, emprises, reperes, obstacles, ten
     const centre = centreDe(boite);
     let repli = null;
     for (const cap of CAPS_AUTO) {
-      const approche = oeilQuiCadre(camera, boite, { cap, hauteur: centre.y, reculMax: RECUL_AUTO });
+      const approche = oeilQuiCadre(champ.aLArret, boite, { cap, hauteur: centre.y, reculMax: RECUL_AUTO });
       const sol = marche.solSous(new THREE.Vector3(approche.x, centre.y + OEIL, approche.z), Infinity);
       if (sol === null) continue;
-      const oeil = oeilQuiCadre(camera, boite, { cap, hauteur: sol + OEIL, reculMax: RECUL_AUTO });
+      const oeil = oeilQuiCadre(champ.aLArret, boite, { cap, hauteur: sol + OEIL, reculMax: RECUL_AUTO });
       const pieds = [oeil.x, sol, oeil.z];
       repli ??= pieds;
       if (voitLeConcept(oeil, centre, id)) return pieds;
     }
     if (repli) return repli;
-    const oeil = oeilQuiCadre(camera, boite, { cap: CAPS_AUTO[0], hauteur: centre.y, reculMax: RECUL_AUTO });
+    const oeil = oeilQuiCadre(champ.aLArret, boite, { cap: CAPS_AUTO[0], hauteur: centre.y, reculMax: RECUL_AUTO });
     return [oeil.x, centre.y - OEIL, oeil.z];
   }
 

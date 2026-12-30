@@ -253,6 +253,7 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
     p[2] = coupe.x; p[6] = coupe.y; p[10] = coupe.z + 1; p[14] = coupe.w;
     miroir.projectionMatrixInverse.copy(miroir.projectionMatrix).invert();
     REFLET.uDeReflet.value.copy(miroir.matrixWorld).multiply(miroir.projectionMatrixInverse);
+    REFLET.uFocaleReflet.value = cible.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     REFLET.uCoteReflet.value = cote;
     REFLET.uLobeReflet.value = lobe;
     REFLET.uForceReflet.value = force;
@@ -324,7 +325,6 @@ export function refleterLesDallages(renderer, scene, camera, { dallages, caches 
     Object.assign(cible.depthTexture.image, { width: cible.width, height: cible.height });
     flou.redimensionner(cible.width, cible.height);
     REFLET.uTexelReflet.value.set(1 / cible.width, 1 / cible.height);
-    REFLET.uFocaleReflet.value = cible.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   }
 
   REFLET.tReflet.value = flou.texture;

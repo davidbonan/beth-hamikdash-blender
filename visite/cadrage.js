@@ -30,9 +30,9 @@ function tientDansLeCadre(boite) {
   return true;
 }
 
-// L'œil le plus proche d'où la boîte tient entière dans le champ de `camera`, à rebours du cap.
-export function oeilQuiCadre(camera, boite, { cap, hauteur, reculMax }) {
-  essai.copy(camera, false);
+// L'œil le plus proche d'où la boîte tient entière dans le champ de `objectif`, à rebours du cap.
+export function oeilQuiCadre(objectif, boite, { cap, hauteur, reculMax }) {
+  Object.assign(essai, objectif);
   essai.updateProjectionMatrix();
   const centre = boite.getCenter(new THREE.Vector3());
   const a = THREE.MathUtils.degToRad(cap);
