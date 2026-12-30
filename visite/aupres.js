@@ -63,7 +63,7 @@ function placeAupresDe({ place: [x, y, z], cap, voisins = [] }, { solEn, murs, o
   return meilleure;
 }
 
-/** `seTenir(pieds, cible)` y mène le visiteur, `place()` dit où il est, `suivreDuRegard(point, dt)` tourne sa tête. `suivre(vue, vantaux)` à chaque arrêt de celui qui sert, `regarder(pieds, dt)` tant qu'il est là ; `rejoindre()` rend faux quand rien ne le montre, `attendre()` l'attend là où l'on est. */
+/** `seTenir(pieds, cible)` y mène le visiteur, `place()` dit où il est, `suivreDuRegard(point, dt)` tourne sa tête. `suivre(vue, vantaux)` à chaque arrêt de celui qui sert, `regarder(pieds, dt)` tant qu'il est là ; `rejoindre()` rend faux quand rien ne le montre, `attendre()` l'attend là où l'on est ; `estAMoinsDe(portee)`, nul quand personne ne sert. */
 export function aupresDeCeluiQuiSert({ seTenir, place, suivreDuRegard, ...lieux }) {
   let tenue = null, vue = null, vantaux = () => [], perduDepuis = 0;
   const poitrine = new THREE.Vector3(), avant = new THREE.Vector3(), regard = Object.assign(new THREE.Raycaster(), { firstHitOnly: true });
@@ -92,6 +92,7 @@ export function aupresDeCeluiQuiSert({ seTenir, place, suivreDuRegard, ...lieux 
   }
   return {
     rejoindre,
+    estAMoinsDe: (portee) => (vue ? new THREE.Vector3(...vue.place).distanceTo(place()) < portee : null),
     // On est venu voir quelqu'un qui n'est pas encore là : on le rejoint à son premier arrêt.
     attendre() { tenue = place().clone(); },
     suivre(nouvelle, lesVantaux = () => []) {

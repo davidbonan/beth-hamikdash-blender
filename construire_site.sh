@@ -12,6 +12,7 @@ rsync -a --delete \
   --include='*.js' --include='*.json' --include='mini_*.png' \
   --include='matieres/' --include='matieres/*.webp' \
   --include='occlusion/' --include='occlusion/*.webp' \
+  --include='voix/' --include='voix/*/' --include='voix/*/*.mp3' \
   --include='lumiere/' --include='lumiere/*.webp' \
   --include='lumiere_des_portes/' --include='lumiere_des_portes/*.webp' \
   --include='lumiere_des_figurants/' --include='lumiere_des_figurants/*.webp' --exclude='*' \

@@ -1,6 +1,6 @@
 // Le curseur de l'heure : le bouton de la barre le déroule, le glisser fait tourner le ciel, et la journée passe d'elle-même tant qu'on ne l'arrête pas.
 import { friseDuJour } from "./frise_du_jour.js";
-import { langue, suivreLangue, titrer } from "./langue.js";
+import { ecrire, langue, suivreLangue, titrer } from "./langue.js";
 
 const MINUTES_PAR_JOUR = 24 * 60;
 const bouton = document.querySelector("#moment");
@@ -8,8 +8,7 @@ const lectureCourte = bouton.querySelector(".lecture");
 const fenetre = document.querySelector("#heure-choix");
 const curseur = fenetre.querySelector("input");
 const lecture = fenetre.querySelector(".lecture");
-const passer = fenetre.querySelector(".passer");
-const precedent = fenetre.querySelector(".precedent"), suivant = fenetre.querySelector(".suivant");
+const passer = fenetre.querySelector(".passer"), croix = fenetre.querySelector(".fermer");
 
 const lireLHeure = (heure) => new Intl.DateTimeFormat(langue(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
   .format(Date.UTC(2000, 0, 1, 0, Math.round(heure * 60) % MINUTES_PAR_JOUR));
@@ -41,6 +40,7 @@ export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
     passe = voulu;
     passer.setAttribute("aria-pressed", String(passe));
     passer.querySelector("use").setAttribute("href", passe ? "#icone-pause" : "#icone-lecture");
+    ecrire(passer.querySelector("span"), passe ? "heure_pause" : "heure_reprendre");
     titrer(passer, passe ? "heure_arretee" : "heure_passe");
   }
 
@@ -66,14 +66,13 @@ export function curseurDeLHeure({ glisser, lacher, laisserPasser, journee }) {
 
   const heureDuCurseur = () => Number(curseur.value) / 60;
   bouton.onclick = (e) => { e.currentTarget.blur(); if (fenetre.hidden) ouvrir(); else fermer(); };
+  croix.onclick = fermer;
   curseur.oninput = () => { tenu = true; montrer(heureDuCurseur()); glisser(heureDuCurseur()); };
   curseur.onchange = () => { tenu = false; lacher(heureDuCurseur()); };
   function allerA(heure) {
     montrer(heure);
     lacher(heure);
   }
-  precedent.onclick = () => allerA(journee.heureDuPrecedent(heureMontree));
-  suivant.onclick = () => allerA(journee.heureDuSuivant(heureMontree));
   passer.hidden = !laisserPasser;
   passer.onclick = (e) => { e.currentTarget.blur(); montrerLeCours(!passe); laisserPasser(passe); };
   addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#heure-choix, #moment")) fermer(); });

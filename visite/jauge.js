@@ -86,10 +86,10 @@ export function brancherJauge({ recharger }) {
     montrerChoix();
   }
 
-  // Sous la jauge au large ; toute la largeur sur un téléphone debout, que la feuille de style décide.
+  // Sous la jauge au large ; sous la barre quand « ⋯ », qui la porte, se replie ; toute la largeur sur un téléphone debout, que la feuille de style décide.
   function placer() {
     const cadre = bouton.getBoundingClientRect();
-    fenetre.style.setProperty("--qualite-haut", `${cadre.bottom + 6}px`);
+    fenetre.style.setProperty("--qualite-haut", `${document.querySelector("#barre").getBoundingClientRect().bottom + 6}px`);
     fenetre.style.setProperty("--qualite-ancre", `${document.dir === "rtl" ? innerWidth - cadre.right : cadre.left}px`);
   }
 

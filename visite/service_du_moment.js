@@ -1,71 +1,101 @@
-// Le service qui se fait : son nom et sa source paraissent sous la barre quand il commence, puis s'effacent ; la fenêtre de l'heure les garde.
+// Le service qui se fait : un sous-titre dit chacun de ses gestes quand il commence, puis s'efface ; masqué, il attend le service suivant. La fenêtre de l'heure garde son récit entier.
 import { ecrire, langue, libelle, suivreLangue } from "./langue.js";
 
-const SECONDES_A_LIRE = 14;
-const marque = document.querySelector("#service");
+// Lire en découvrant l'écran : le temps d'apercevoir le sous-titre, puis une lecture lente.
+const SECONDES_POUR_LA_VOIR = 8, LETTRES_PAR_SECONDE = 12;
+const sousTitre = document.querySelector("#service");
 const detail = document.querySelector("#heure-choix .service");
-const dans = (racine) => Object.fromEntries(["titre", "source", "geste", "texte", "aller"].map((nom) => [nom, racine.querySelector(`.${nom}`)]));
-const MARQUE = dans(marque), DETAIL = dans(detail);
 
-/** `rejoindre(service)` : le visiteur demande à y aller. */
-export function serviceDuMoment({ rejoindre }) {
-  let present = null, geste = null, extinction = 0;
+/** `rejoindre(service)` : le visiteur demande à y aller ; `estSurPlace(service)` : il y est déjà ; `voix` : celle qui dit ce que le sous-titre écrit. */
+export function serviceDuMoment({ rejoindre, estSurPlace, voix }) {
+  let present = null, geste = null, ferme = null, extinction = 0;
 
-  const traduit = (champ) => champ[langue()] ?? champ.fr;
+  // Un « ; » ou un guillemet ne commence jamais une ligne seul.
+  const traduit = (champ) => (champ[langue()] ?? champ.fr).replace(/ (?=[;:!?»])|(?<=«) /g, "\u00a0");
   const sourceDe = ({ source: { oeuvre, ref } }) => `${libelle("oeuvres", oeuvre) ?? oeuvre} ${ref}`;
+  const remplir = (racine, champs) => {
+    for (const [classe, contenu] of Object.entries(champs)) racine.querySelector(`.${classe}`).textContent = contenu;
+  };
+
+  // Un service sans avoda ne se découpe pas en gestes : son récit entier en tient lieu, comme à la voix.
+  const ceQuiSeDit = () => (geste ?? (present.avoda ? null : present))?.texte;
 
   function ecrireLeService() {
     detail.classList.toggle("entre-deux", !present);
-    if (!present) return ecrire(DETAIL.titre, "service_aucun");
-    for (const champs of [MARQUE, DETAIL]) {
-      delete champs.titre.dataset.texte;
-      champs.titre.textContent = traduit(present.titre);
-      champs.source.textContent = sourceDe(geste ?? present);
-      champs.geste.textContent = geste ? traduit(geste.texte) : "";
-    }
-    DETAIL.texte.textContent = traduit(present.texte);
+    const titre = detail.querySelector(".titre");
+    if (!present) return ecrire(titre, "service_aucun");
+    delete titre.dataset.texte;
+    remplir(detail, { titre: traduit(present.titre), texte: traduit(present.texte), source: sourceDe(present) });
+    const dit = ceQuiSeDit();
+    remplir(sousTitre, { titre: traduit(present.titre), geste: dit ? traduit(dit) : "" });
   }
 
-  // Masquée par les premiers pas, une fenêtre ou un parcours, personne ne l'a encore lue : son temps ne court pas.
+  // Masqué par les premiers pas, une fenêtre ou un parcours, personne ne l'a encore lu : son temps ne court pas.
   function estLisible() {
-    const { visibility, display } = getComputedStyle(marque);
+    const { visibility, display } = getComputedStyle(sousTitre);
     return visibility === "visible" && display !== "none";
   }
 
-  function taire() {
+  function effacer() {
     clearInterval(extinction);
-    marque.classList.remove("vue");
+    sousTitre.classList.remove("vue");
   }
 
   function annoncer() {
     clearInterval(extinction);
-    marque.classList.add("vue");
-    let restantes = SECONDES_A_LIRE;
-    extinction = setInterval(() => { if (estLisible() && --restantes === 0) taire(); }, 1000);
+    if (!present || present === ferme) return;
+    sousTitre.classList.toggle("sur-place", estSurPlace(present));
+    sousTitre.classList.add("vue");
+    let restantes = SECONDES_POUR_LA_VOIR + Math.ceil(sousTitre.querySelector(".geste").textContent.length / LETTRES_PAR_SECONDE);
+    extinction = setInterval(() => { if (estLisible() && --restantes === 0) effacer(); }, 1000);
   }
 
   // Chaque geste d'une avoda se dit quand il commence, avec la source qui le demande.
   function montrerLeGeste(etape) {
     geste = etape;
-    if (!present) return;
     ecrireLeService();
+    voix.dire(present, geste);
     if (geste) annoncer();
   }
 
-  function montrer(service) {
+  /** `aSaute` : le visiteur a changé d'heure ; la voix ne finit pas la phrase d'un service qu'il a quitté. */
+  function montrer(service, { aSaute = false } = {}) {
+    if (service !== present) ferme = null;
     present = service;
     geste = null;
     ecrireLeService();
-    if (service) annoncer(); else taire();
+    if (aSaute) voix.couper();
+    voix.dire(present, geste);
+    if (service) annoncer(); else effacer();
   }
 
-  for (const { aller } of [MARQUE, DETAIL]) aller.onclick = (e) => {
-    e.currentTarget.blur();
-    taire();
-    if (present) rejoindre(present);
-  };
+  function taire() {
+    effacer();
+    voix.couper();
+    voix.dire(null, null);
+  }
+
+  function rouvrir() {
+    ferme = null;
+    annoncer();
+  }
+
+  async function yAller() {
+    if (!present) return;
+    await rejoindre(present);
+    rouvrir();
+  }
+
+  function fermer() {
+    ferme = present;
+    effacer();
+  }
+
+  const auClic = (bouton, action) => { bouton.onclick = () => { bouton.blur(); action(); }; };
+  for (const racine of [sousTitre, detail]) auClic(racine.querySelector(".aller"), yAller);
+  auClic(sousTitre.querySelector(".fermer"), fermer);
   suivreLangue(ecrireLeService);
   ecrireLeService();
 
-  return { montrer, montrerLeGeste, taire };
+  return { montrer, montrerLeGeste, rouvrir, taire };
 }

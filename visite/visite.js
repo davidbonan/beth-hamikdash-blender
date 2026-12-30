@@ -18,6 +18,8 @@ import { coursDuJour } from "./cours_du_jour.js";
 import { curseurDeLHeure } from "./heure.js";
 import { avecLeurStation, journeeDuTemple, joue } from "./journee.js";
 import { serviceDuMoment } from "./service_du_moment.js";
+import { voixDuJour } from "./voix_du_jour.js";
+import { boutonDuSon } from "./bouton_du_son.js";
 import { cibleEnM } from "./trajet.js";
 import { epargner as epargnerOmbres, porterAuLoin, regler as reglerOmbres } from "./ombres.js";
 import { CADENCE, ECHELLE_A_L_AISE, NIVEAU, PROFIL, marquerChargementAcheve, seRelever, seReplierSurLaLenteur } from "./qualite.js";
@@ -86,9 +88,9 @@ installerLangue(textes);
 // Encadrée par l'accueil, la scène marche seule et se tait : ni barre, ni fiche, ni initiation.
 const CINEMA = new URLSearchParams(location.search).has("cinema");
 document.documentElement.classList.toggle("cinema", CINEMA);
-const [reperes, DESSIN_DU_PLAN, PLAN_DE_LA_VILLE, haltesCinema, { parcours: PARCOURS }, { marches: MARCHES, ...horaire }, AVODOT, ...distributions] =
+const [reperes, DESSIN_DU_PLAN, PLAN_DE_LA_VILLE, haltesCinema, { parcours: PARCOURS }, { marches: MARCHES, ...horaire }, AVODOT, VOIX, ...distributions] =
   await Promise.all([json("./reperes.json"), json("./plan.json"), json("./plan_de_la_ville.json"), CINEMA ? json("./cinema.json") : null,
-    json("./parcours.json"), json("./journee.json"), json("./avodot.json"), ...Object.values(TROUPES).map((t) => json(t.json))]);
+    json("./parcours.json"), json("./journee.json"), json("./avodot.json"), json("./voix.json"), ...Object.values(TROUPES).map((t) => json(t.json))]);
 const figurants = Object.fromEntries(Object.keys(TROUPES).map((nom, i) => [nom, distributions[i]]));
 // Ce que la scène du Temple cadre d'elle-même, avant que les troupes n'y ajoutent leurs figurants.
 const REPERES_DU_TEMPLE = new Set([...Object.keys(reperes.emprises), ...reperes.entrees.map((e) => e.id), ...reperes.vues.map((v) => v.id)]);
@@ -655,8 +657,8 @@ function laisserPasserLHeure(heure) {
 
 const cours = coursDuJour({
   journee, depart: heureDu(eclairage.moment), retenue: heureRetenue, passerA: laisserPasserLHeure,
-  changerDeService: (service) => {
-    if (!guides.ouvert()) servir(service);
+  changerDeService: (service, passage) => {
+    if (!guides.ouvert()) servir(service, passage);
   },
 });
 function poserDevant(pieds, cible) {
@@ -668,15 +670,22 @@ const seTenir = (pieds, cible) => fondu(() => poserDevant(pieds, cible));
 // D'où un service se regarde : les pieds, puis ce qu'on vise.
 const placeDuService = ({ point: [x, z], sol, cible }) => [[x * AMA, sol * AMA, z * AMA], cibleEnM(AMA, cible)];
 const aupres = aupresDeCeluiQuiSert({ seTenir, place: () => tete.position, suivreDuRegard: marche.suivreDuRegard, solEn: marche.solEn, murs, oeil: OEIL });
-const serviceMontre = serviceDuMoment({ rejoindre: async (service) => {
-  curseurDuTemps.fermer();
-  if (!await aupres.rejoindre()) seTenir(...placeDuService(service));
-} });
+const voix = voixDuJour({ enregistrements: VOIX, fiches: AVODOT });
+const SUR_PLACE = 8;               // m
+const serviceMontre = serviceDuMoment({
+  voix,
+  rejoindre: async (service) => {
+    curseurDuTemps.fermer();
+    if (!await aupres.rejoindre()) await seTenir(...placeDuService(service));
+  },
+  estSurPlace: (service) => aupres.estAMoinsDe(SUR_PLACE) ?? new THREE.Vector3(...placeDuService(service)[0]).distanceTo(tete.position) < SUR_PLACE,
+});
+const son = boutonDuSon({ voix, quandAllume: serviceMontre.rouvrir });
 // Une avoda jouée de bout en bout n'a plus besoin de celui qui en tenait la pose.
-function servir(service) {
+function servir(service, passage) {
   troupes.appeler((avodot && service?.avoda ? service.autour : service?.figurants) ?? []);
   troupes.deplacer(service?.ailleurs);
-  serviceMontre.montrer(service);
+  serviceMontre.montrer(service, passage);
 }
 curseurDuTemps.montrer(cours.heure);
 curseurDuTemps.montrerLeCours(cours.passe);
@@ -688,7 +697,10 @@ const cohanim = !CINEMA && PROFIL.journee?.marcheurs ? cohanimEnMarche({
 const avodot = !CINEMA && PROFIL.journee?.marcheurs ? avodotDuJour({
   scene, fiches: AVODOT, decor: maillagesDe(gltf.scene), preparer: preparerUnMarcheur, oublier: quitterLaTroupe,
   descendre: (nom) => chargeurDeFigurants.loadAsync(`./avodot/${nom}.glb`),
-  changerDEtape: serviceMontre.montrerLeGeste,
+  changerDEtape: (etape) => {
+    serviceMontre.montrerLeGeste(etape);
+    if (etape && initiationSuivie() && !initiationEnCours()) son.inviter();
+  },
   changerDeVue: aupres.suivre,
   regarder: aupres.regarder,
   oeil: () => tete.position,

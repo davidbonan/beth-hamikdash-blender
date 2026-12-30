@@ -16,7 +16,6 @@ export function friseDuJour({ journee, lireLHeure, annoncer, choisir }) {
   const cases = services.map((service) => {
     const bouton = document.createElement("button");
     bouton.type = "button";
-    bouton.tabIndex = -1;
     bouton.style.setProperty("--debut", service.debut);
     bouton.append(...["quand", "nom"].map((classe) => Object.assign(document.createElement("span"), { className: classe })));
     bouton.onclick = () => choisir(journee.entreeDans(service));
@@ -32,7 +31,11 @@ export function friseDuJour({ journee, lireLHeure, annoncer, choisir }) {
     });
   }
 
-  const marquer = (courant) => cases.forEach((bouton, rang) => bouton.toggleAttribute("aria-current", rang === courant));
+  // Une seule case s'atteint au clavier, celle du milieu : trente-quatre arrêts barreraient la route au récit.
+  const marquer = (courant) => cases.forEach((bouton, rang) => {
+    bouton.toggleAttribute("aria-current", rang === courant);
+    bouton.tabIndex = rang === auMilieu ? 0 : -1;
+  });
 
   function centrer(behavior) {
     sousLeDoigt = false;
@@ -43,10 +46,10 @@ export function friseDuJour({ journee, lireLHeure, annoncer, choisir }) {
     if (defile) return;
     const present = journee.serviceA(heure);
     const rang = services.indexOf(present ?? journee.dernierCommence(heure));
-    marquer(present ? rang : -1);
-    if (rang === auMilieu) return;
+    const change = rang !== auMilieu;
     auMilieu = rang;
-    centrer("smooth");
+    marquer(present ? rang : -1);
+    if (change) centrer("smooth");
   }
 
   function tenir(voulu) {
@@ -76,6 +79,15 @@ export function friseDuJour({ journee, lireLHeure, annoncer, choisir }) {
     annoncer(journee.entreeDans(services[rang]));
   }, { passive: true });
   frise.addEventListener("scrollend", arreter);
+  frise.addEventListener("keydown", (e) => {
+    const sens = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!sens) return;
+    e.preventDefault();
+    const pas = document.dir === "rtl" ? -sens : sens;
+    const voisin = (auMilieu + pas + services.length) % services.length;
+    choisir(journee.entreeDans(services[voisin]));
+    cases[voisin].focus({ preventScroll: true });
+  });
 
   return { ecrire, suivre, recentrer: () => centrer("auto"), get defile() { return defile; } };
 }

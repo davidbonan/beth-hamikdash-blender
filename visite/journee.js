@@ -10,9 +10,8 @@ export function journeeDuTemple({ secondesParHeure, services }) {
 
   const lePlusProche = (parmi, ecart) => parmi.reduce((a, b) => (ecart(b) < ecart(a) ? b : a), parmi[0]);
   const dernierCommence = (heure) => lePlusProche(services, ({ debut }) => depuis(debut, heure));
-  // Celui qui commence à l'instant est à un tour d'ici : il n'est ni le prochain ni le précédent.
-  const prochain = (parmi, heure) => lePlusProche(parmi, ({ debut }) => depuis(heure, debut) || TOUR);
-  const precedent = (heure) => lePlusProche(services, ({ debut }) => depuis(debut, heure) || TOUR);
+  // Celui qui commence à l'instant est à un tour d'ici : il n'est pas le prochain.
+  const prochaine = (heure) => lePlusProche(jouees, ({ debut }) => depuis(heure, debut) || TOUR);
   const jouees = services.filter(({ avoda }) => avoda);
   const aube = services.find(({ debut, fin }) => fin < debut)?.fin ?? 0;
   const desLAube = [...services].sort((a, b) => depuis(aube, a.debut) - depuis(aube, b.debut));
@@ -29,9 +28,7 @@ export function journeeDuTemple({ secondesParHeure, services }) {
 
   return {
     services, desLAube, serviceA, dernierCommence, partFaite, plusTard, entreeDans,
-    heureDuSuivant: (heure) => entreeDans(prochain(services, heure)),
-    heureDuPrecedent: (heure) => entreeDans(precedent(serviceA(heure)?.debut ?? heure)),
-    prochaineAvoda: (heure) => prochain(jouees, heure)?.avoda ?? null,
+    prochaineAvoda: (heure) => prochaine(heure)?.avoda ?? null,
   };
 }
 

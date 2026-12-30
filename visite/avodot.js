@@ -214,9 +214,16 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
     });
   }
 
-  function annoncer(voulue, t) {
-    const regardee = voulue && (voulue.vues.findLast(({ debut }) => debut <= t) ?? voulue.vues[0]);
+  function cadrer(etapeJouee, t) {
+    const regardee = etapeJouee && (etapeJouee.vues.findLast(({ debut }) => debut <= t) ?? etapeJouee.vues[0]);
     if (regardee !== vue) changerDeVue(vue = regardee, () => vantauxDe(actes.get(enCours)?.acte));
+  }
+
+  // Le geste se dit à son heure, que ceux qui le font soient descendus ou non : un réseau lent ne le tait pas.
+  function annoncer(service, part) {
+    const nom = service?.avoda;
+    const connue = nom && (posee >= HEURE_POSEE || actes.get(nom)?.acte);
+    const voulue = connue ? etapeA(fiches[nom], instantDuClip(service, part, fiches[nom]), service) : null;
     if (voulue !== etape) changerDEtape(etape = voulue);
   }
 
@@ -234,10 +241,11 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
       descente ??= habiller().catch((echec) => { descenteManquee = true; console.warn("cohanim des avodot", echec); });
       garder(voulue, prochaine);
     }
+    annoncer(service, part);
     if (!troupe) return;
     const nom = actes.get(voulue)?.acte ? voulue : null;
     if (nom !== enCours) changerDAvoda(nom);
-    if (!nom) return annoncer(null);
+    if (!nom) return cadrer(null);
     const fiche = fiches[nom], { acte } = actes.get(nom), t = instantDuClip(service, part, fiche);
     paru += dt;
     const aSaute = t < instant || t - instant > SAUT_DU_CURSEUR;
@@ -251,7 +259,7 @@ export function avodotDuJour({ scene, fiches, decor, descendre, preparer, oublie
       eclairer(un, dt, HAUTEUR_DE_POITRINE);
     }
     for (const chose of acte.choses) if (!chose.duDecor) eclairer(chose, dt, 0.1);
-    annoncer(etapeA(fiche, t, service), t);
+    cadrer(etapeA(fiche, t, service), t);
     accompagnerCeluiQuiSert(dt);
   };
 }
